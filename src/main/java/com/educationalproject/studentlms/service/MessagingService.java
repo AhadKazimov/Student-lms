@@ -4,6 +4,7 @@ import com.educationalproject.studentlms.dto.ConversationResponse;
 import com.educationalproject.studentlms.dto.MessageResponse;
 import com.educationalproject.studentlms.dto.SendMessageRequest;
 import com.educationalproject.studentlms.dto.StartConversationRequest;
+import com.educationalproject.studentlms.dto.UserSummaryResponse;
 import com.educationalproject.studentlms.entity.Conversation;
 import com.educationalproject.studentlms.entity.ConversationParticipant;
 import com.educationalproject.studentlms.entity.Message;
@@ -13,6 +14,7 @@ import com.educationalproject.studentlms.repository.ConversationRepository;
 import com.educationalproject.studentlms.repository.MessageRepository;
 import com.educationalproject.studentlms.repository.UserRepository;
 import jakarta.persistence.EntityManager;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -125,6 +127,27 @@ public class MessagingService {
         entityManager.refresh(message); // load DB-generated sent_at
 
         return toMessageResponse(message);
+    }
+
+    /** Finds people to message by name or email. Needs at least 2 characters; returns up to 20 users. */
+    @Transactional(readOnly = true)
+    public List<UserSummaryResponse> searchUsers(String email, String query) {
+        User me = findUser(email);
+        String q = query == null ? "" : query.strip();
+        if (q.length() < 2) {
+            throw new IllegalArgumentException("Search query must be at least 2 characters");
+        }
+
+        return userRepository.searchActiveUsers(q, me.getId(), PageRequest.of(0, 20)).stream()
+                .map(u -> {
+                    UserSummaryResponse r = new UserSummaryResponse();
+                    r.setUserId(u.getId());
+                    r.setFullName(u.getFirstName() + " " + u.getLastName());
+                    r.setEmail(u.getEmail());
+                    r.setRole(u.getRole().name());
+                    return r;
+                })
+                .toList();
     }
 
     private User findUser(String email) {
