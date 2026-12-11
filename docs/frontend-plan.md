@@ -10,7 +10,7 @@
 | Frontend | Vite dev server on port 5173, with instant reload | Built into static files and served by Spring Boot itself, so it is one app on one port |
 | API calls | Vite forwards `/api/...` to port 8080, so no CORS setup is needed | Same origin, so no CORS either |
 
-**Tools:** Vite, React, TypeScript, React Router (pages), TanStack Query (loading and caching API data), and a small CSS approach (CSS modules or Tailwind; decided in phase 1). Tests use Vitest and React Testing Library.
+**Tools:** Vite, React, TypeScript, React Router (pages), TanStack Query (loading and caching API data), and plain CSS with variables (light and dark follow the system setting). Tests use Vitest and React Testing Library.
 
 **Login:** `POST /api/auth/login` returns a token. The app keeps it in `sessionStorage` (cleared when the tab closes), sends it as `Authorization: Bearer ...`, and goes back to the login page on any 401. Every screen checks the role, so a teacher who logs in is told the teacher screens aren't built yet.
 
@@ -30,7 +30,7 @@ The student screens need data the API doesn't return yet. Each item gets tests l
 
 Still to do with Phase 3 (packaging): Spring serves `frontend/dist` as static files, and any non-`/api` path falls back to `index.html`, so that page reloads work with React Router.
 
-## Phase 1: setup and login
+## Phase 1: setup and login ✅ done
 - Install Node.js LTS (`winget install OpenJS.NodeJS.LTS`), then create `frontend/` with Vite's React + TypeScript template.
 - API client with the token, 401 handling and error messages; login page; a layout with header, menu and logout.
 - GitHub Actions: a second job that installs, type-checks, tests and builds the frontend.

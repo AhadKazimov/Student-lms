@@ -1,0 +1,24 @@
+import { createContext, useContext } from 'react'
+import type { Me } from '../api/types'
+
+export interface AuthState {
+  /** The logged-in user; null while loading or when logged out. */
+  user: Me | null
+  /** True while a stored token is being checked against /api/account/me. */
+  loading: boolean
+  /** Set when the session ended on its own (token expired or account deactivated). */
+  expired: boolean
+  /** Set when the stored token could not be checked for another reason (e.g. server down). */
+  error: string | null
+  retry: () => void
+  login: (email: string, password: string) => Promise<Me>
+  logout: () => void
+}
+
+export const AuthContext = createContext<AuthState | null>(null)
+
+export function useAuth(): AuthState {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider')
+  return ctx
+}

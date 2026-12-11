@@ -4,7 +4,10 @@
 
 A REST API for a university learning management system. Admins set up courses, sections, rooms and timetables; teachers post materials, create assessments, grade work and take attendance; students enroll, submit work, see grades and transcripts, and rate their teachers. Everyone can message each other.
 
+A React web app in `frontend/` is being built on top of it, starting with the student screens (see [docs/frontend-plan.md](docs/frontend-plan.md)).
+
 **Stack:** Java 25 · Spring Boot 4.1 · Spring Security with JWT · Spring Data JPA · MySQL 8 · springdoc (Swagger UI) · Maven (wrapper included)
+**Frontend:** React 19 · TypeScript · Vite · React Router · TanStack Query · Vitest
 
 ---
 
@@ -13,6 +16,7 @@ A REST API for a university learning management system. Admins set up courses, s
 ### 1. Requirements
 - JDK 25
 - MySQL 8 running on `localhost:3306`
+- Node.js 24 or newer, for the frontend only (`winget install OpenJS.NodeJS.LTS`)
 
 ### 2. Create the database
 
@@ -49,6 +53,18 @@ The database URL and user are in `application.properties` (`jdbc:mysql://localho
 ```
 
 The API listens on `http://localhost:8080`. On first start an admin account is created: **`admin@university.edu`** with the password from `app.admin.password`. That setting is only used when the account is first created; to change the admin password later, log in and use `POST /api/account/password`.
+
+### 5. Run the frontend (optional)
+
+With the backend running, in a second terminal:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open **http://localhost:5173**. The dev server forwards `/api` calls to the backend on port 8080, so both work as one site. Only the student screens exist so far; teachers and admins who log in see a note saying so.
 
 ---
 
@@ -239,9 +255,11 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-396 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Six test classes need MySQL running with the settings above:
+Backend: 396 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Six test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests` and `ApiDocsTest` start the whole app against `lms_db`.
 - `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest` and `StudentCourseServiceDbTest` run the timetable, clash, attendance, admin and student list queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
+
+Frontend (in `frontend/`): `npm test` runs the tests (a fake backend, no server needed), `npm run typecheck` and `npm run lint` check the code. GitHub runs these and a production build too.
 
 ---
 
@@ -260,6 +278,12 @@ src/main/java/com/educationalproject/studentlms/
 db/
   schema.sql     every table; load this into a new database
   *.sql          dated changes, for databases created before that change
+frontend/src/
+  api/           the API client (token, errors) and endpoint functions
+  auth/          login state and the route guard
+  components/    the layout (header, menu)
+  pages/         one file per screen
+  test/          test helpers: a fake backend and an app renderer
 ```
 
 When you change an entity, change the database to match (the app will not do it), add a dated script to `db/`, and update `db/schema.sql`.
