@@ -1,5 +1,7 @@
 # Student LMS
 
+[![Tests](https://github.com/AhadKazimov/Student-lms/actions/workflows/tests.yml/badge.svg)](https://github.com/AhadKazimov/Student-lms/actions/workflows/tests.yml)
+
 A REST API for a university learning management system. Admins set up courses, sections, rooms and timetables; teachers post materials, create assessments, grade work and take attendance; students enroll, submit work, see grades and transcripts, and rate their teachers. Everyone can message each other.
 
 **Stack:** Java 25 · Spring Boot 4.1 · Spring Security with JWT · Spring Data JPA · MySQL 8 · Maven (wrapper included)
@@ -182,7 +184,7 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-307 tests. Almost all use mocks and need no database. Two test classes need MySQL running with the settings above:
+307 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Two test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests` starts the whole app against `lms_db`.
 - `ClassScheduleRepositoryDbTest` runs the timetable queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
 
