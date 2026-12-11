@@ -1,0 +1,25 @@
+import type { UseQueryResult } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+
+/**
+ * Shows loading and error states for a query, then renders children with the data.
+ * `empty` decides whether the data counts as empty, and `emptyText` is shown then.
+ */
+export function QueryState<T>({ query, children, empty, emptyText }: {
+  query: UseQueryResult<T>
+  children: (data: T) => ReactNode
+  empty?: (data: T) => boolean
+  emptyText?: string
+}) {
+  if (query.isPending) return <p className="muted" role="status">Loading…</p>
+  if (query.isError) {
+    return (
+      <div className="error-box" role="alert">
+        <span>{query.error.message}</span>
+        <button type="button" className="link" onClick={() => void query.refetch()}>Try again</button>
+      </div>
+    )
+  }
+  if (empty?.(query.data)) return <p className="muted">{emptyText ?? 'Nothing here yet.'}</p>
+  return <>{children(query.data)}</>
+}

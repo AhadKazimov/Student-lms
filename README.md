@@ -64,7 +64,7 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:5173**. The dev server forwards `/api` calls to the backend on port 8080, so both work as one site. Only the student screens exist so far; teachers and admins who log in see a note saying so.
+Open **http://localhost:5173**. The dev server forwards `/api` calls to the backend on port 8080, so both work as one site. Students get a dashboard, weekly timetable, their courses (assessments, submitting work, materials, grade breakdown, rating teachers), enrolling with seat counts and time-clash warnings, attendance, transcript, messages and a change-password page. Teacher and admin screens are not built yet; they see a note saying so.
 
 ---
 

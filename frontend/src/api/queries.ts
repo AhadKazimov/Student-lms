@@ -1,0 +1,30 @@
+import { useQuery } from '@tanstack/react-query'
+import {
+  fetchAssessments, fetchAttendance, fetchEnrollments, fetchGrade, fetchMaterials, fetchOpenSections,
+  fetchSchedule, fetchTranscript,
+} from './endpoints'
+
+// One hook per API read, so every screen shares the same cache keys.
+
+export const keys = {
+  schedule: ['schedule'] as const,
+  enrollments: ['enrollments'] as const,
+  openSections: ['open-sections'] as const,
+  assessments: (id: number) => ['assessments', id] as const,
+  materials: (id: number) => ['materials', id] as const,
+  grade: (id: number) => ['grade', id] as const,
+  transcript: ['transcript'] as const,
+  attendance: ['attendance'] as const,
+  conversations: ['conversations'] as const,
+  messages: (id: number) => ['messages', id] as const,
+}
+
+export const useSchedule = () => useQuery({ queryKey: keys.schedule, queryFn: fetchSchedule })
+export const useEnrollments = () => useQuery({ queryKey: keys.enrollments, queryFn: fetchEnrollments })
+export const useOpenSections = () => useQuery({ queryKey: keys.openSections, queryFn: fetchOpenSections })
+export const useAssessments = (id: number) =>
+  useQuery({ queryKey: keys.assessments(id), queryFn: () => fetchAssessments(id) })
+export const useMaterials = (id: number) => useQuery({ queryKey: keys.materials(id), queryFn: () => fetchMaterials(id) })
+export const useGrade = (id: number) => useQuery({ queryKey: keys.grade(id), queryFn: () => fetchGrade(id) })
+export const useTranscript = () => useQuery({ queryKey: keys.transcript, queryFn: fetchTranscript })
+export const useAttendance = () => useQuery({ queryKey: keys.attendance, queryFn: fetchAttendance })

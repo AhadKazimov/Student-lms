@@ -35,7 +35,7 @@ Still to do with Phase 3 (packaging): Spring serves `frontend/dist` as static fi
 - API client with the token, 401 handling and error messages; login page; a layout with header, menu and logout.
 - GitHub Actions: a second job that installs, type-checks, tests and builds the frontend.
 
-## Phase 2: student screens
+## Phase 2: student screens ✅ done
 
 | Screen | Uses |
 |---|---|

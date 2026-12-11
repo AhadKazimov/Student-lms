@@ -1,0 +1,94 @@
+// Display helpers. Server dates have no time zone: they are shown as given.
+
+const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']
+
+/** 0 for Monday … 6 for Sunday; unknown days sort last. */
+export function dayIndex(day: string): number {
+  const i = DAYS.indexOf(day.toUpperCase())
+  return i === -1 ? 7 : i
+}
+
+/** The weekday name the API uses for a date, e.g. "MONDAY". */
+export function apiDay(date: Date): string {
+  return DAYS[(date.getDay() + 6) % 7]
+}
+
+/** "MONDAY" -> "Monday" */
+export function dayName(day: string): string {
+  return day.charAt(0) + day.slice(1).toLowerCase()
+}
+
+/** "09:00:00" -> "09:00" */
+export function time(value: string | null | undefined): string {
+  return value ? value.slice(0, 5) : ''
+}
+
+/** A local Date from "2026-09-07" or "2026-10-15T23:59:00" without time-zone shifts. */
+export function parseLocal(value: string): Date {
+  const [d, t = '00:00:00'] = value.split('T')
+  const [y, m, day] = d.split('-').map(Number)
+  const [h, min, s] = t.split(':').map(Number)
+  return new Date(y, m - 1, day, h || 0, min || 0, Math.floor(s || 0))
+}
+
+export function date(value: string | null | undefined): string {
+  if (!value) return ''
+  return parseLocal(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+export function dateTime(value: string | null | undefined): string {
+  if (!value) return ''
+  return parseLocal(value).toLocaleString(undefined, {
+    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  })
+}
+
+/** Numbers like 87.00 -> "87", 26.10 -> "26.1". */
+export function num(value: number | null | undefined): string {
+  if (value === null || value === undefined) return '–'
+  return String(Number(value.toFixed(2)))
+}
+
+/** "MIDTERM" -> "Midterm", "IN_PERSON" -> "In person" */
+export function label(value: string | null | undefined): string {
+  if (!value) return ''
+  const s = value.replace(/_/g, ' ').toLowerCase()
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+/** Minutes since midnight for "09:30:00". */
+export function minutes(t: string): number {
+  const [h, m] = t.split(':').map(Number)
+  return h * 60 + m
+}
+
+/** True when two classes on the same day overlap in time (touching end-to-start is fine). */
+export function overlaps(a: { dayOfWeek: string; startTime: string; endTime: string },
+                         b: { dayOfWeek: string; startTime: string; endTime: string }): boolean {
+  return a.dayOfWeek.toUpperCase() === b.dayOfWeek.toUpperCase()
+    && minutes(a.startTime) < minutes(b.endTime)
+    && minutes(b.startTime) < minutes(a.endTime)
+}
+
+/** The student's classes that overlap a section's class times (ignoring that section's own classes). */
+export function clashesWith<T extends { courseSectionId: number; dayOfWeek: string; startTime: string; endTime: string }>(
+  section: { courseSectionId: number; classes: { dayOfWeek: string; startTime: string; endTime: string }[] },
+  schedule: T[],
+): T[] {
+  return schedule.filter((mine) => mine.courseSectionId !== section.courseSectionId
+    && section.classes.some((c) => overlaps(c, mine)))
+}
+
+/**
+ * How the student is doing on the work graded so far: points earned out of the weight graded,
+ * as a percentage. Null when nothing is graded yet, or when everything is (the course grade says it all).
+ */
+export function gradedSoFar(lines: { score: number | null; weight: number | null; contribution: number | null }[]):
+  { earned: number; weight: number; percent: number } | null {
+  const graded = lines.filter((l) => l.score !== null && l.weight)
+  const total = lines.reduce((sum, l) => sum + (l.weight ?? 0), 0)
+  const weight = graded.reduce((sum, l) => sum + (l.weight ?? 0), 0)
+  if (weight === 0 || weight >= total) return null
+  const earned = graded.reduce((sum, l) => sum + (l.contribution ?? 0), 0)
+  return { earned, weight, percent: (earned / weight) * 100 }
+}

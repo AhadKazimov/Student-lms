@@ -1,8 +1,12 @@
 import { vi } from 'vitest'
 
-type Handler = (body: unknown, headers: Record<string, string>) => { status: number; body?: unknown }
+export type Reply = { status: number; body?: unknown }
+type Handler = (body: unknown, headers: Record<string, string>) => Reply
 
-/** Replaces fetch with a tiny fake backend: "METHOD /path" -> handler. Unknown routes answer 404. */
+/**
+ * Replaces fetch with a tiny fake backend: "METHOD /path" -> handler (the path may include a query string).
+ * Unknown routes answer 404. Handlers can change shared state to act like a real server.
+ */
 export function fakeServer(routes: Record<string, Handler>) {
   const calls: { method: string; path: string; headers: Record<string, string>; body: unknown }[] = []
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
@@ -12,7 +16,7 @@ export function fakeServer(routes: Record<string, Handler>) {
     const body = init.body ? JSON.parse(String(init.body)) : undefined
     calls.push({ method, path, headers, body })
     const handler = routes[`${method} ${path}`]
-    const res = handler ? handler(body, headers) : { status: 404, body: { error: 'Not found' } }
+    const res = handler ? handler(body, headers) : { status: 404, body: { error: `No fake route for ${method} ${path}` } }
     return new Response(res.body === undefined ? null : JSON.stringify(res.body), {
       status: res.status,
       headers: { 'Content-Type': 'application/json' },
@@ -21,3 +25,6 @@ export function fakeServer(routes: Record<string, Handler>) {
   vi.stubGlobal('fetch', fetchMock)
   return { calls }
 }
+
+export const ok = (body: unknown): Reply => ({ status: 200, body })
+export const fail = (status: number, error: string): Reply => ({ status, body: { error } })

@@ -18,3 +18,198 @@ export interface Me {
   studentId: number | null
   teacherId: number | null
 }
+
+// Times come as "09:00:00", dates as "2026-09-07", date-times as "2026-10-15T23:59:00" (server local time).
+// Decimal numbers (grades, weights) come as JSON numbers.
+
+export interface TeacherRef {
+  id: number
+  name: string
+}
+
+/** GET /api/student/schedule */
+export interface TimetableEntry {
+  scheduleId: number
+  dayOfWeek: string
+  startTime: string
+  endTime: string
+  courseSectionId: number
+  courseCode: string
+  courseName: string
+  sectionCode: string
+  semester: string
+  building: string
+  roomNumber: string
+  teachers: TeacherRef[]
+}
+
+/** GET /api/student/enrollments */
+export interface MyEnrollment {
+  enrollmentId: number
+  courseSectionId: number
+  courseCode: string
+  courseName: string
+  credits: number | null
+  sectionCode: string
+  semester: string
+  sectionStatus: string | null
+  status: string
+  enrollmentDate: string | null
+  finalGrade: number | null
+  letterGrade: string | null
+  teachers: TeacherRef[]
+}
+
+export interface ClassTime {
+  dayOfWeek: string
+  startTime: string
+  endTime: string
+  building: string
+  roomNumber: string
+}
+
+/** GET /api/student/sections/open */
+export interface OpenSection {
+  courseSectionId: number
+  courseCode: string
+  courseName: string
+  credits: number | null
+  description: string | null
+  sectionCode: string
+  semesterId: number
+  semester: string
+  capacity: number | null
+  enrolled: number
+  seatsLeft: number | null
+  myEnrollmentStatus: string | null
+  teachers: TeacherRef[]
+  classes: ClassTime[]
+}
+
+export interface MySubmission {
+  submissionId: number
+  status: string
+  submittedAt: string | null
+  late: boolean
+  score: number | null
+  feedback: string | null
+  fileUrl: string | null
+  textAnswer: string | null
+}
+
+/** GET /api/student/assessments/{sectionId} */
+export interface MyAssessment {
+  assessmentId: number
+  title: string
+  description: string | null
+  type: string | null
+  maxPoints: number | null
+  weight: number | null
+  dueDate: string | null
+  submission: MySubmission | null
+}
+
+/** GET /api/student/materials/{sectionId} */
+export interface Material {
+  materialId: number
+  title: string
+  description: string | null
+  fileUrl: string | null
+  materialType: string | null
+  courseSectionCode: string
+}
+
+export interface GradeLine {
+  title: string
+  type: string | null
+  score: number | null
+  maxPoints: number | null
+  weight: number | null
+  contribution: number | null
+  status: string | null
+}
+
+/** GET /api/student/grade/{sectionId} */
+export interface FinalGrade {
+  studentId: number
+  courseSectionId: number
+  finalGrade: number | null
+  letterGrade: string | null
+  breakdown: GradeLine[]
+}
+
+/** GET /api/student/transcript */
+export interface Transcript {
+  studentId: number
+  cumulativeGpa: number | null
+  totalCreditsCompleted: number | null
+  courses: {
+    courseCode: string
+    courseName: string
+    credits: number | null
+    sectionCode: string
+    finalGrade: number | null
+    letterGrade: string | null
+  }[]
+}
+
+export interface AttendanceRecord {
+  date: string
+  dayOfWeek: string
+  startTime: string
+  endTime: string
+  status: string
+  note: string | null
+}
+
+/** GET /api/student/attendance */
+export interface SectionAttendance {
+  courseSectionId: number
+  courseCode: string
+  courseName: string
+  sectionCode: string
+  present: number
+  late: number
+  excused: number
+  absent: number
+  total: number
+  attendanceRate: number | null
+  records: AttendanceRecord[]
+}
+
+/** POST /api/student/submit */
+export interface SubmissionResult {
+  submissionId: number
+  assessmentTitle: string
+  status: string
+  late: boolean
+}
+
+export interface Conversation {
+  conversationId: number
+  otherUserId: number
+  otherUserName: string
+  otherUserRole: string
+  lastMessage: string | null
+  lastMessageAt: string | null
+  unreadCount: number
+  createdAt: string | null
+}
+
+export interface Message {
+  messageId: number
+  conversationId: number
+  senderId: number
+  senderName: string
+  messageText: string | null
+  fileUrl: string | null
+  sentAt: string
+  isRead: boolean | null
+}
+
+export interface UserSummary {
+  userId: number
+  fullName: string
+  email: string
+  role: string
+}
