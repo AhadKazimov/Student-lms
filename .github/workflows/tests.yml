@@ -51,9 +51,7 @@ jobs:
       - name: Create a JWT secret for this run
         run: echo "APP_JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
 
-      - name: Load the database schema
-        run: mysql -h 127.0.0.1 -u root -pci-only-root lms_db < db/schema.sql
-
+      # The database starts empty: the app's Flyway migrations build it when the tests start.
       - name: Run tests
         run: ./mvnw -B test
 

@@ -1,3 +1,4 @@
+-- HISTORY ONLY: this change is part of Flyway's V1 baseline. Do not run it on a database Flyway manages.
 -- One feedback per student, teacher and course section.
 -- Applied to the local lms_db on 2026-12-11.
 -- Run on any other copy of the database (the app uses ddl-auto=validate,

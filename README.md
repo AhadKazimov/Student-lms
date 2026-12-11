@@ -24,11 +24,29 @@ It comes with a React web app (in `frontend/`) for students; teacher and admin s
 CREATE DATABASE lms_db;
 ```
 
+That is all: on its first start the app creates the tables with [Flyway](https://documentation.red-gate.com/flyway), from the numbered files in `src/main/resources/db/migration`. On every later start it applies any new ones.
+
+- A database created before Flyway (with the tables already loaded from `db/schema.sql`) is marked as version 1 on its first start and left as it is.
+- Hibernate still never changes tables (`spring.jpa.hibernate.ddl-auto=validate`): the app checks at startup that the tables match the code and stops if they do not.
+- `db/schema.sql` is a readable picture of the whole schema. `SchemaSnapshotTest` fails if it and the real database differ.
+
+### Backups
+
 ```powershell
-mysql -u root -p lms_db -e "source db/schema.sql"
+powershell -File scripts\backup.ps1
 ```
 
-The app never creates or changes tables itself (`spring.jpa.hibernate.ddl-auto=validate`). It checks at startup that the tables match the code and stops if they do not. `db/schema.sql` has every table the app needs.
+Writes `backups/lms_db_<date>_<time>.sql` (git-ignored) with a consistent copy taken while the app runs, and keeps the newest 14 (`-Keep 30`, `-Dir D:\lms-backups` to change). It uses the same settings files as the app and never puts the password on a command line.
+
+```powershell
+powershell -File scripts\restore-check.ps1
+```
+
+Loads the newest backup into a scratch database (`lms_restore_check`), compares the row count of every table with `lms_db`, and drops the scratch database. It only reads `lms_db`. Run it now and then: a backup that has never been restored is not a backup.
+
+Two things the scripts do not do for you:
+- **Run on a schedule.** For example, a daily Windows Task Scheduler task with the program `powershell.exe` and the arguments `-NoProfile -ExecutionPolicy Bypass -File C:\path\to\student-lms\scripts\backup.ps1`.
+- **Keep a copy somewhere else.** A backup on the same disk as the database is lost together with it, so copy the `backups` folder to another drive or a cloud folder.
 
 ### 3. Add your secrets
 
@@ -286,8 +304,9 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 443 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Nine test classes need MySQL running with the settings above:
+Backend: 445 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Ten test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
+- `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
 - `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest` and `AdminTermDbTest` run the timetable, clash, attendance, admin, term, student and teacher queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
 
 Frontend (in `frontend/`): `npm test` runs the tests (a fake backend, no server needed), `npm run typecheck` and `npm run lint` check the code. GitHub runs these and a production build too, and also packages the jar and checks it has the web app and no secrets file.
@@ -306,9 +325,13 @@ src/main/java/com/educationalproject/studentlms/
   security/      JWT creation, checking and the request filter
   service/       business logic
   util/          input checks (InputValidation, RequestParsing)
+src/main/resources/db/migration/
+  V1__baseline.sql ...   schema changes, applied in order by Flyway on startup
 db/
-  schema.sql     every table; load this into a new database
-  *.sql          dated changes, for databases created before that change
+  schema.sql     a readable picture of the whole schema (kept in step by SchemaSnapshotTest)
+  *.sql          older hand-run changes, already part of V1
+scripts/
+  backup.ps1, restore-check.ps1   database backup and a restore test
 frontend/src/
   api/           the API client (token, errors) and endpoint functions
   auth/          login state and the route guard
@@ -317,4 +340,4 @@ frontend/src/
   test/          test helpers: a fake backend and an app renderer
 ```
 
-When you change an entity, change the database to match (the app will not do it), add a dated script to `db/`, and update `db/schema.sql`.
+When you change an entity, add the matching schema change as the next migration (`V2__short_description.sql`, then `V3__...`), and update `db/schema.sql` to match. Never edit a migration that has already run anywhere: Flyway stores a checksum of each one and refuses to start if an applied file changes. Take a backup before starting the app with a new migration on a database that matters.

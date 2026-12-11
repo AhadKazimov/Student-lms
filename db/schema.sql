@@ -1,6 +1,7 @@
--- Student LMS database schema (tables only, no data).
--- Create the database first:  CREATE DATABASE lms_db;
--- Then load this file:        mysql -u root -p lms_db -e "source db/schema.sql"
+-- Student LMS database schema (tables only, no data): a readable picture of the whole schema.
+-- The app builds the real schema itself with Flyway (src/main/resources/db/migration);
+-- you only create the empty database: CREATE DATABASE lms_db;
+-- Keep this file in step with the migrations; SchemaSnapshotTest fails if they differ.
 -- Already includes db/2026-12-11_teacher_feedback_unique.sql.
 
 SET FOREIGN_KEY_CHECKS = 0;
