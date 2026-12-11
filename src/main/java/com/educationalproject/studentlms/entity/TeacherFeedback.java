@@ -8,7 +8,9 @@ import lombok.AllArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "teacher_feedback")
+@Table(name = "teacher_feedback",
+        uniqueConstraints = @UniqueConstraint(name = "uk_feedback_student_teacher_section",
+                columnNames = {"student_id", "teacher_id", "course_section_id"}))
 @Getter
 @Setter
 @NoArgsConstructor
