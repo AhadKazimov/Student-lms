@@ -21,5 +21,5 @@ public class TimetableEntryResponse {
     private String semester;
     private String building;
     private String roomNumber;
-    private List<String> teachers;
+    private List<TeacherRef> teachers;
 }

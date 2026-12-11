@@ -2,13 +2,13 @@ package com.educationalproject.studentlms.service;
 
 import com.educationalproject.studentlms.dto.AttendanceRecordResponse;
 import com.educationalproject.studentlms.dto.SectionAttendanceResponse;
+import com.educationalproject.studentlms.dto.TeacherRef;
 import com.educationalproject.studentlms.dto.TimetableEntryResponse;
 import com.educationalproject.studentlms.entity.Attendance;
 import com.educationalproject.studentlms.entity.ClassSchedule;
 import com.educationalproject.studentlms.entity.CourseSection;
 import com.educationalproject.studentlms.entity.Enrollment;
 import com.educationalproject.studentlms.entity.Student;
-import com.educationalproject.studentlms.entity.TeacherCourseSection;
 import com.educationalproject.studentlms.entity.User;
 import com.educationalproject.studentlms.repository.AttendanceRepository;
 import com.educationalproject.studentlms.repository.ClassScheduleRepository;
@@ -67,10 +67,10 @@ public class StudentTimetableService {
         }
 
         List<Integer> sectionIds = classes.stream().map(c -> c.getCourseSection().getId()).distinct().toList();
-        Map<Integer, List<String>> teachers = teacherCourseSectionRepository.findWithTeachersBySectionIds(sectionIds)
+        Map<Integer, List<TeacherRef>> teachers = teacherCourseSectionRepository.findWithTeachersBySectionIds(sectionIds)
                 .stream()
                 .collect(Collectors.groupingBy(tcs -> tcs.getCourseSection().getId(), LinkedHashMap::new,
-                        Collectors.mapping(StudentTimetableService::teacherName, Collectors.toList())));
+                        Collectors.mapping(StudentCourseService::teacherRef, Collectors.toList())));
 
         return classes.stream()
                 .sorted(Comparator.comparing((ClassSchedule c) -> dayOrder(c.getDayOfWeek()))
@@ -129,12 +129,8 @@ public class StudentTimetableService {
         }
     }
 
-    private static String teacherName(TeacherCourseSection tcs) {
-        User u = tcs.getTeacher().getUser();
-        return u.getFirstName() + " " + u.getLastName();
-    }
 
-    private static TimetableEntryResponse toEntry(ClassSchedule c, List<String> teachers) {
+    private static TimetableEntryResponse toEntry(ClassSchedule c, List<TeacherRef> teachers) {
         CourseSection sec = c.getCourseSection();
         TimetableEntryResponse r = new TimetableEntryResponse();
         r.setScheduleId(c.getId());

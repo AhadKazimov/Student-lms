@@ -1,0 +1,193 @@
+package com.educationalproject.studentlms.service;
+
+import com.educationalproject.studentlms.dto.StudentViews.ClassTime;
+import com.educationalproject.studentlms.dto.StudentViews.MyAssessment;
+import com.educationalproject.studentlms.dto.StudentViews.MyEnrollment;
+import com.educationalproject.studentlms.dto.StudentViews.MySubmission;
+import com.educationalproject.studentlms.dto.StudentViews.OpenSection;
+import com.educationalproject.studentlms.dto.TeacherRef;
+import com.educationalproject.studentlms.entity.Assessment;
+import com.educationalproject.studentlms.entity.ClassSchedule;
+import com.educationalproject.studentlms.entity.CourseSection;
+import com.educationalproject.studentlms.entity.Enrollment;
+import com.educationalproject.studentlms.entity.Student;
+import com.educationalproject.studentlms.entity.Submission;
+import com.educationalproject.studentlms.entity.TeacherCourseSection;
+import com.educationalproject.studentlms.entity.User;
+import com.educationalproject.studentlms.repository.AssessmentRepository;
+import com.educationalproject.studentlms.repository.ClassScheduleRepository;
+import com.educationalproject.studentlms.repository.CourseSectionRepository;
+import com.educationalproject.studentlms.repository.EnrollmentRepository;
+import com.educationalproject.studentlms.repository.StudentRepository;
+import com.educationalproject.studentlms.repository.SubmissionRepository;
+import com.educationalproject.studentlms.repository.TeacherCourseSectionRepository;
+import com.educationalproject.studentlms.repository.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.DayOfWeek;
+import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/** What a student needs to see their courses, choose sections and find their assessments. */
+@Service
+@Transactional(readOnly = true)
+public class StudentCourseService {
+
+    private static final String OPEN = "ACTIVE";
+
+    private final UserRepository userRepository;
+    private final StudentRepository studentRepository;
+    private final EnrollmentRepository enrollmentRepository;
+    private final CourseSectionRepository courseSectionRepository;
+    private final TeacherCourseSectionRepository teacherCourseSectionRepository;
+    private final ClassScheduleRepository classScheduleRepository;
+    private final AssessmentRepository assessmentRepository;
+    private final SubmissionRepository submissionRepository;
+
+    public StudentCourseService(UserRepository userRepository,
+                                StudentRepository studentRepository,
+                                EnrollmentRepository enrollmentRepository,
+                                CourseSectionRepository courseSectionRepository,
+                                TeacherCourseSectionRepository teacherCourseSectionRepository,
+                                ClassScheduleRepository classScheduleRepository,
+                                AssessmentRepository assessmentRepository,
+                                SubmissionRepository submissionRepository) {
+        this.userRepository = userRepository;
+        this.studentRepository = studentRepository;
+        this.enrollmentRepository = enrollmentRepository;
+        this.courseSectionRepository = courseSectionRepository;
+        this.teacherCourseSectionRepository = teacherCourseSectionRepository;
+        this.classScheduleRepository = classScheduleRepository;
+        this.assessmentRepository = assessmentRepository;
+        this.submissionRepository = submissionRepository;
+    }
+
+    /** Every section the student is or was enrolled in, newest semester first, then by course code. */
+    public List<MyEnrollment> myEnrollments(String email) {
+        Student student = currentStudent(email);
+        List<Enrollment> enrollments = enrollmentRepository.findByStudentId(student.getId());
+        if (enrollments.isEmpty()) {
+            return List.of();
+        }
+        Map<Integer, List<TeacherRef>> teachers = teachersBySection(
+                enrollments.stream().map(e -> e.getCourseSection().getId()).toList());
+
+        return enrollments.stream()
+                .sorted(Comparator.comparing((Enrollment e) -> e.getCourseSection().getSemester().getId(),
+                                Comparator.reverseOrder())
+                        .thenComparing(e -> e.getCourseSection().getCourse().getCourseCode())
+                        .thenComparing(e -> e.getCourseSection().getSectionCode()))
+                .map(e -> {
+                    CourseSection s = e.getCourseSection();
+                    return new MyEnrollment(e.getId(), s.getId(), s.getCourse().getCourseCode(),
+                            s.getCourse().getCourseName(), s.getCourse().getCredits(), s.getSectionCode(),
+                            s.getSemester().getName(), s.getStatus(), e.getStatus(), e.getEnrollmentDate(),
+                            e.getFinalGrade(), e.getLetterGrade(), teachers.getOrDefault(s.getId(), List.of()));
+                })
+                .toList();
+    }
+
+    /**
+     * ACTIVE sections a student can enroll in, optionally for one semester, with teachers, class times
+     * and seats left. Full sections are included (seatsLeft 0) so the screen can show them as full.
+     */
+    public List<OpenSection> openSections(String email, Integer semesterId) {
+        Student student = currentStudent(email);
+        List<CourseSection> sections = courseSectionRepository.findForAdmin(semesterId, null).stream()
+                .filter(s -> OPEN.equalsIgnoreCase(s.getStatus()))
+                .toList();
+        if (sections.isEmpty()) {
+            return List.of();
+        }
+        List<Integer> ids = sections.stream().map(CourseSection::getId).toList();
+        Map<Integer, Long> enrolled = enrollmentRepository.countActiveBySection(ids).stream()
+                .collect(Collectors.toMap(r -> (Integer) r[0], r -> (Long) r[1]));
+        Map<Integer, List<TeacherRef>> teachers = teachersBySection(ids);
+        Map<Integer, List<ClassTime>> classes = classScheduleRepository.findWithRoomBySectionIds(ids).stream()
+                .sorted(Comparator.comparing((ClassSchedule c) -> dayOrder(c.getDayOfWeek()))
+                        .thenComparing(ClassSchedule::getStartTime))
+                .collect(Collectors.groupingBy(c -> c.getCourseSection().getId(),
+                        Collectors.mapping(c -> new ClassTime(c.getDayOfWeek(), c.getStartTime(), c.getEndTime(),
+                                c.getClassroom().getBuilding().getName(), c.getClassroom().getRoomNumber()),
+                                Collectors.toList())));
+        Map<Integer, String> mine = enrollmentRepository.findByStudentId(student.getId()).stream()
+                .collect(Collectors.toMap(e -> e.getCourseSection().getId(), Enrollment::getStatus, (a, b) -> a));
+
+        return sections.stream()
+                .map(s -> {
+                    long count = enrolled.getOrDefault(s.getId(), 0L);
+                    Integer seatsLeft = s.getCapacity() == null ? null : (int) Math.max(0, s.getCapacity() - count);
+                    return new OpenSection(s.getId(), s.getCourse().getCourseCode(), s.getCourse().getCourseName(),
+                            s.getCourse().getCredits(), s.getCourse().getDescription(), s.getSectionCode(),
+                            s.getSemester().getId(), s.getSemester().getName(), s.getCapacity(), count, seatsLeft,
+                            mine.get(s.getId()), teachers.getOrDefault(s.getId(), List.of()),
+                            classes.getOrDefault(s.getId(), List.of()));
+                })
+                .toList();
+    }
+
+    /**
+     * The section's assessments, soonest due first (no due date last), each with the student's own
+     * submission if there is one. The student must be (or have been) enrolled in the section.
+     */
+    public List<MyAssessment> myAssessments(String email, Integer courseSectionId) {
+        Student student = currentStudent(email);
+        if (enrollmentRepository.findByStudentIdAndCourseSectionId(student.getId(), courseSectionId).isEmpty()) {
+            throw new SecurityException("You are not enrolled in this course section");
+        }
+        Map<Integer, Submission> submissions = submissionRepository
+                .findByStudentInSection(student.getId(), courseSectionId).stream()
+                .collect(Collectors.toMap(s -> s.getAssessment().getId(), Function.identity(), (a, b) -> a));
+
+        return assessmentRepository.findByCourseSectionId(courseSectionId).stream()
+                .sorted(Comparator.comparing(Assessment::getDueDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(Assessment::getId))
+                .map(a -> new MyAssessment(a.getId(), a.getTitle(), a.getDescription(),
+                        a.getType() == null ? null : a.getType().name(), a.getMaxPoints(), a.getWeight(),
+                        a.getDueDate(), toSubmission(submissions.get(a.getId()), a.getDueDate())))
+                .toList();
+    }
+
+    // ---------- helpers ----------
+
+    private static MySubmission toSubmission(Submission s, LocalDateTime dueDate) {
+        if (s == null) {
+            return null;
+        }
+        boolean late = s.getSubmittedAt() != null && dueDate != null && s.getSubmittedAt().isAfter(dueDate);
+        return new MySubmission(s.getId(), s.getStatus(), s.getSubmittedAt(), late, s.getScore(), s.getFeedback(),
+                s.getFileUrl(), s.getTextAnswer());
+    }
+
+    private Student currentStudent(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + email));
+        return studentRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("No student profile for this user"));
+    }
+
+    private Map<Integer, List<TeacherRef>> teachersBySection(Collection<Integer> sectionIds) {
+        return teacherCourseSectionRepository.findWithTeachersBySectionIds(sectionIds).stream()
+                .collect(Collectors.groupingBy(t -> t.getCourseSection().getId(),
+                        Collectors.mapping(StudentCourseService::teacherRef, Collectors.toList())));
+    }
+
+    static TeacherRef teacherRef(TeacherCourseSection tcs) {
+        User u = tcs.getTeacher().getUser();
+        return new TeacherRef(tcs.getTeacher().getId(), u.getFirstName() + " " + u.getLastName());
+    }
+
+    private static int dayOrder(String day) {
+        try {
+            return DayOfWeek.valueOf(day).getValue();
+        } catch (IllegalArgumentException | NullPointerException e) {
+            return 8;
+        }
+    }
+}

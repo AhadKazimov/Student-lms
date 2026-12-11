@@ -113,6 +113,7 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
+| GET | `/api/account/me` | | Name, email, role, and the student or teacher id |
 | POST | `/api/account/password` | `currentPassword`, `newPassword` | New password 8–72 characters and different from the current one. Existing tokens stay valid until they expire |
 
 ### Admin (`ADMIN` role)
@@ -186,7 +187,10 @@ Students can only act on sections they are enrolled in.
 | POST | `/api/student/submit` | `assessmentId`, `fileUrl` and/or `textAnswer` | One submission per assessment; see [Late work](#late-work) |
 | GET | `/api/student/grade/{courseSectionId}` | | Current grade with a per-assessment breakdown |
 | GET | `/api/student/transcript` | | |
-| GET | `/api/student/schedule?semesterId=` | optional `semesterId` | Weekly timetable of active enrollments, Monday to Sunday: course, room, building, teachers |
+| GET | `/api/student/enrollments` | | Every section the student is or was in: course, credits, semester, teachers (with ids), status, final grade |
+| GET | `/api/student/sections/open?semesterId=` | optional `semesterId` | ACTIVE sections with teachers, class times, seats left (`null` = no limit) and the student's own enrollment status |
+| GET | `/api/student/assessments/{courseSectionId}` | | The section's assessments (soonest due first) with ids, weights, due dates and the student's own submission: status, late, score, feedback |
+| GET | `/api/student/schedule?semesterId=` | optional `semesterId` | Weekly timetable of active enrollments, Monday to Sunday: course, room, building, teachers (`{id, name}`) |
 | GET | `/api/student/attendance?courseSectionId=` | optional `courseSectionId` | Per section: present / late / excused / absent counts, attendance rate, every marked class (newest first) |
 | POST | `/api/student/feedback` | `teacherId`, `courseSectionId`, `rating` (1–5), `comment` | One per teacher per section |
 
@@ -235,9 +239,9 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-389 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Five test classes need MySQL running with the settings above:
+396 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Six test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests` and `ApiDocsTest` start the whole app against `lms_db`.
-- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest` and `AdminCatalogServiceDbTest` run the timetable, clash, attendance and admin list queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
+- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest` and `StudentCourseServiceDbTest` and `StudentCourseServiceDbTest` run the timetable, clash, attendance, admin and student list queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
 
 ---
 

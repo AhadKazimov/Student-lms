@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.repository;
 
+import java.util.Collection;
 import com.educationalproject.studentlms.entity.ClassSchedule;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -123,4 +124,13 @@ public interface ClassScheduleRepository extends JpaRepository<ClassSchedule, In
     boolean existsByCourseSectionId(Integer courseSectionId);
 
     boolean existsByClassroomId(Integer classroomId);
+
+    /** Class times of the given sections, with room and building loaded. */
+    @Query("""
+            select cs from ClassSchedule cs
+            join fetch cs.classroom room
+            join fetch room.building
+            where cs.courseSection.id in :sectionIds
+            """)
+    List<ClassSchedule> findWithRoomBySectionIds(@Param("sectionIds") Collection<Integer> sectionIds);
 }

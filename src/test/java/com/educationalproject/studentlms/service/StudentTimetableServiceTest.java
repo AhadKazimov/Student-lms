@@ -1,6 +1,7 @@
 package com.educationalproject.studentlms.service;
 
 import com.educationalproject.studentlms.dto.SectionAttendanceResponse;
+import com.educationalproject.studentlms.dto.TeacherRef;
 import com.educationalproject.studentlms.dto.TimetableEntryResponse;
 import com.educationalproject.studentlms.entity.Attendance;
 import com.educationalproject.studentlms.entity.Attendance.AttendanceStatus;
@@ -36,6 +37,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -98,7 +100,7 @@ class StudentTimetableServiceTest {
             when(classScheduleRepository.findWeeklyScheduleForStudent(1, null))
                     .thenReturn(List.of(schedule(1, cs101, "MONDAY", "09:00", "10:30")));
             when(teacherCourseSectionRepository.findWithTeachersBySectionIds(List.of(10))).thenReturn(List.of(
-                    assignment(cs101, "Nigar", "Huseynova"), assignment(cs101, "Rashad", "Aliyev")));
+                    assignment(cs101, 101, "Nigar", "Huseynova"), assignment(cs101, 102, "Rashad", "Aliyev")));
 
             TimetableEntryResponse e = service.getWeeklySchedule(EMAIL, null).get(0);
 
@@ -112,7 +114,8 @@ class StudentTimetableServiceTest {
             assertThat(e.getSemester()).isEqualTo("Fall 2026");
             assertThat(e.getBuilding()).isEqualTo("Main");
             assertThat(e.getRoomNumber()).isEqualTo("101");
-            assertThat(e.getTeachers()).containsExactly("Nigar Huseynova", "Rashad Aliyev");
+            assertThat(e.getTeachers()).extracting(TeacherRef::id, TeacherRef::name)
+                    .containsExactly(tuple(101, "Nigar Huseynova"), tuple(102, "Rashad Aliyev"));
         }
 
         @Test
@@ -275,11 +278,12 @@ class StudentTimetableServiceTest {
         return s;
     }
 
-    private static TeacherCourseSection assignment(CourseSection sec, String first, String last) {
+    private static TeacherCourseSection assignment(CourseSection sec, int teacherId, String first, String last) {
         User u = new User();
         u.setFirstName(first);
         u.setLastName(last);
         Teacher t = new Teacher();
+        t.setId(teacherId);
         t.setUser(u);
         TeacherCourseSection tcs = new TeacherCourseSection();
         tcs.setTeacher(t);

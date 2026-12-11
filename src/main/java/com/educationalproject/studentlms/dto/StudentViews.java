@@ -1,0 +1,46 @@
+package com.educationalproject.studentlms.dto;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
+
+/** Read-only views for the student screens. */
+public final class StudentViews {
+
+    private StudentViews() {
+    }
+
+    /** One of the student's enrollments ("My courses"). */
+    public record MyEnrollment(Integer enrollmentId, Integer courseSectionId, String courseCode, String courseName,
+                               Integer credits, String sectionCode, String semester, String sectionStatus,
+                               String status, LocalDate enrollmentDate, BigDecimal finalGrade, String letterGrade,
+                               List<TeacherRef> teachers) {
+    }
+
+    public record ClassTime(String dayOfWeek, LocalTime startTime, LocalTime endTime, String building,
+                            String roomNumber) {
+    }
+
+    /**
+     * A section open for enrollment. seatsLeft is null when the section has no capacity limit.
+     * myEnrollmentStatus is the student's own enrollment in it (ACTIVE, DROPPED, ...), or null.
+     */
+    public record OpenSection(Integer courseSectionId, String courseCode, String courseName, Integer credits,
+                              String description, String sectionCode, Integer semesterId, String semester,
+                              Integer capacity, long enrolled, Integer seatsLeft, String myEnrollmentStatus,
+                              List<TeacherRef> teachers, List<ClassTime> classes) {
+    }
+
+    /** The student's own submission for an assessment. score and feedback are set once it is graded. */
+    public record MySubmission(Integer submissionId, String status, LocalDateTime submittedAt, boolean late,
+                               BigDecimal score, String feedback, String fileUrl, String textAnswer) {
+    }
+
+    /** An assessment of the section and, if the student has submitted, their submission. */
+    public record MyAssessment(Integer assessmentId, String title, String description, String type,
+                               BigDecimal maxPoints, BigDecimal weight, LocalDateTime dueDate,
+                               MySubmission submission) {
+    }
+}
