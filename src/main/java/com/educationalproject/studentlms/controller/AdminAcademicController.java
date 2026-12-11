@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.controller;
 
+import com.educationalproject.studentlms.util.InputValidation;
 import java.time.DayOfWeek;
 import com.educationalproject.studentlms.util.RequestParsing;
 import com.educationalproject.studentlms.dto.AssignTeacherRequest;
@@ -51,13 +52,22 @@ public class AdminAcademicController {
 
     @PostMapping("/courses")
     public ResponseEntity<String> createCourse(@RequestBody CourseRequest request) {
+        InputValidation.requireValue(request.getDepartmentId(), "departmentId");
+        String courseCode = InputValidation.requireText(request.getCourseCode(), "courseCode", 30).toUpperCase();
+        String courseName = InputValidation.requireText(request.getCourseName(), "courseName", 150);
+        InputValidation.requireValue(request.getCredits(), "credits");
+        InputValidation.optionalRange(request.getCredits(), "credits", 0, 30);
+        if (courseRepository.existsByCourseCodeIgnoreCase(courseCode)) {
+            throw new IllegalStateException("A course with code " + courseCode + " already exists");
+        }
+
         Department department = departmentRepository.findById(request.getDepartmentId())
                 .orElseThrow(() -> new IllegalArgumentException("Department not found: " + request.getDepartmentId()));
 
         Course course = new Course();
         course.setDepartment(department);
-        course.setCourseCode(request.getCourseCode());
-        course.setCourseName(request.getCourseName());
+        course.setCourseCode(courseCode);
+        course.setCourseName(courseName);
         course.setDescription(request.getDescription());
         course.setCredits(request.getCredits());
         course = courseRepository.save(course);
@@ -67,6 +77,11 @@ public class AdminAcademicController {
 
     @PostMapping("/course-sections")
     public ResponseEntity<String> createCourseSection(@RequestBody CourseSectionRequest request) {
+        InputValidation.requireValue(request.getCourseId(), "courseId");
+        InputValidation.requireValue(request.getSemesterId(), "semesterId");
+        String sectionCode = InputValidation.requireText(request.getSectionCode(), "sectionCode", 30);
+        InputValidation.optionalRange(request.getCapacity(), "capacity", 1, 10_000);
+
         Course course = courseRepository.findById(request.getCourseId())
                 .orElseThrow(() -> new IllegalArgumentException("Course not found: " + request.getCourseId()));
         Semester semester = semesterRepository.findById(request.getSemesterId())
@@ -75,7 +90,7 @@ public class AdminAcademicController {
         CourseSection section = new CourseSection();
         section.setCourse(course);
         section.setSemester(semester);
-        section.setSectionCode(request.getSectionCode());
+        section.setSectionCode(sectionCode);
         section.setCapacity(request.getCapacity());
         section.setStatus("ACTIVE");
         section = courseSectionRepository.save(section);
@@ -85,10 +100,17 @@ public class AdminAcademicController {
 
     @PostMapping("/assign-teacher")
     public ResponseEntity<String> assignTeacher(@RequestBody AssignTeacherRequest request) {
+        InputValidation.requireValue(request.getTeacherId(), "teacherId");
+        InputValidation.requireValue(request.getCourseSectionId(), "courseSectionId");
+
         Teacher teacher = teacherRepository.findById(request.getTeacherId())
                 .orElseThrow(() -> new IllegalArgumentException("Teacher not found: " + request.getTeacherId()));
         CourseSection section = courseSectionRepository.findById(request.getCourseSectionId())
                 .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + request.getCourseSectionId()));
+
+        if (teacherCourseSectionRepository.existsByTeacherIdAndCourseSectionId(teacher.getId(), section.getId())) {
+            throw new IllegalStateException("This teacher is already assigned to this course section");
+        }
 
         TeacherCourseSection assignment = new TeacherCourseSection();
         assignment.setTeacher(teacher);
@@ -101,29 +123,38 @@ public class AdminAcademicController {
 
     @PostMapping("/buildings")
     public ResponseEntity<String> createBuilding(@RequestBody BuildingRequest request) {
+        String name = InputValidation.requireText(request.getName(), "name", 100);
+
         Building building = new Building();
-        building.setName(request.getName());
-        building.setAddress(request.getAddress());
+        building.setName(name);
+        building.setAddress(InputValidation.optionalText(request.getAddress(), "address", 255));
         building = buildingRepository.save(building);
         return ResponseEntity.ok("Building created with ID: " + building.getId());
     }
 
     @PostMapping("/classrooms")
     public ResponseEntity<String> createClassroom(@RequestBody ClassroomRequest request) {
+        InputValidation.requireValue(request.getBuildingId(), "buildingId");
+        String roomNumber = InputValidation.requireText(request.getRoomNumber(), "roomNumber", 30);
+        InputValidation.optionalRange(request.getCapacity(), "capacity", 1, 10_000);
+
         Building building = buildingRepository.findById(request.getBuildingId())
                 .orElseThrow(() -> new IllegalArgumentException("Building not found: " + request.getBuildingId()));
 
         Classroom classroom = new Classroom();
         classroom.setBuilding(building);
-        classroom.setRoomNumber(request.getRoomNumber());
+        classroom.setRoomNumber(roomNumber);
         classroom.setCapacity(request.getCapacity());
-        classroom.setRoomType(request.getRoomType());
+        classroom.setRoomType(InputValidation.optionalText(request.getRoomType(), "roomType", 50));
         classroom = classroomRepository.save(classroom);
         return ResponseEntity.ok("Classroom created with ID: " + classroom.getId());
     }
 
     @PostMapping("/class-schedules")
     public ResponseEntity<String> createClassSchedule(@RequestBody ClassScheduleRequest request) {
+        InputValidation.requireValue(request.getCourseSectionId(), "courseSectionId");
+        InputValidation.requireValue(request.getClassroomId(), "classroomId");
+
         CourseSection courseSection = courseSectionRepository.findById(request.getCourseSectionId())
                 .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + request.getCourseSectionId()));
         Classroom classroom = classroomRepository.findById(request.getClassroomId())

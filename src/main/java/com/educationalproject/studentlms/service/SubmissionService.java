@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.util.InputValidation;
 import com.educationalproject.studentlms.dto.GradeSubmissionRequest;
 import com.educationalproject.studentlms.dto.SubmissionResponse;
 import com.educationalproject.studentlms.dto.SubmitAssignmentRequest;
@@ -44,6 +45,13 @@ public class SubmissionService {
         Student student = studentRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new IllegalArgumentException("No student profile for this user"));
 
+        InputValidation.requireValue(request.getAssessmentId(), "assessmentId");
+        String fileUrl = InputValidation.optionalText(request.getFileUrl(), "fileUrl", 500);
+        String textAnswer = InputValidation.optionalText(request.getTextAnswer(), "textAnswer", 100_000);
+        if (fileUrl == null && textAnswer == null) {
+            throw new IllegalArgumentException("A submission needs a fileUrl or a textAnswer");
+        }
+
         Assessment assessment = assessmentRepository.findById(request.getAssessmentId())
                 .orElseThrow(() -> new IllegalArgumentException("Assessment not found: " + request.getAssessmentId()));
 
@@ -60,8 +68,8 @@ public class SubmissionService {
         Submission submission = new Submission();
         submission.setAssessment(assessment);
         submission.setStudent(student);
-        submission.setFileUrl(request.getFileUrl());
-        submission.setTextAnswer(request.getTextAnswer());
+        submission.setFileUrl(fileUrl);
+        submission.setTextAnswer(textAnswer);
         submission.setStatus("SUBMITTED");
         submission = submissionRepository.save(submission);
 
@@ -75,6 +83,7 @@ public class SubmissionService {
         Teacher teacher = teacherRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new IllegalArgumentException("No teacher profile for this user"));
 
+        InputValidation.requireValue(request.getSubmissionId(), "submissionId");
         Submission submission = submissionRepository.findById(request.getSubmissionId())
                 .orElseThrow(() -> new IllegalArgumentException("Submission not found: " + request.getSubmissionId()));
 

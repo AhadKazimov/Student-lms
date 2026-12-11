@@ -1,7 +1,7 @@
 package com.educationalproject.studentlms.service;
 
 import java.time.Year;
-import com.educationalproject.studentlms.util.AccountValidation;
+import com.educationalproject.studentlms.util.InputValidation;
 import com.educationalproject.studentlms.dto.RegisterStudentRequest;
 import com.educationalproject.studentlms.dto.StudentResponse;
 import com.educationalproject.studentlms.entity.Specialization;
@@ -34,13 +34,13 @@ public class StudentService {
 
     @Transactional
     public StudentResponse registerStudent(RegisterStudentRequest request) {
-        String firstName = AccountValidation.requireText(request.getFirstName(), "firstName", 50);
-        String lastName = AccountValidation.requireText(request.getLastName(), "lastName", 50);
-        String email = AccountValidation.requireEmail(request.getEmail());
-        String password = AccountValidation.requirePassword(request.getPassword());
-        String universityNumber = AccountValidation.requireText(request.getUniversityNumber(), "universityNumber", 50);
-        AccountValidation.requireValue(request.getSpecializationId(), "specializationId");
-        Integer admissionYear = AccountValidation.requireValue(request.getAdmissionYear(), "admissionYear");
+        String firstName = InputValidation.requireText(request.getFirstName(), "firstName", 50);
+        String lastName = InputValidation.requireText(request.getLastName(), "lastName", 50);
+        String email = InputValidation.requireEmail(request.getEmail());
+        String password = InputValidation.requirePassword(request.getPassword());
+        String universityNumber = InputValidation.requireText(request.getUniversityNumber(), "universityNumber", 50);
+        InputValidation.requireValue(request.getSpecializationId(), "specializationId");
+        Integer admissionYear = InputValidation.requireValue(request.getAdmissionYear(), "admissionYear");
         int nextYear = Year.now().getValue() + 1;
         if (admissionYear < 1950 || admissionYear > nextYear) {
             throw new IllegalArgumentException("admissionYear must be between 1950 and " + nextYear);

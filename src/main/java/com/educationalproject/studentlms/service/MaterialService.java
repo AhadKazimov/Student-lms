@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.util.InputValidation;
 import com.educationalproject.studentlms.dto.MaterialRequest;
 import com.educationalproject.studentlms.dto.MaterialResponse;
 import com.educationalproject.studentlms.entity.CourseSection;
@@ -43,6 +44,11 @@ public class MaterialService {
         Teacher teacher = teacherRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new IllegalArgumentException("No teacher profile for this user"));
 
+        InputValidation.requireValue(request.getCourseSectionId(), "courseSectionId");
+        String title = InputValidation.requireText(request.getTitle(), "title", 200);
+        String fileUrl = InputValidation.optionalText(request.getFileUrl(), "fileUrl", 500);
+        String materialType = InputValidation.optionalText(request.getMaterialType(), "materialType", 50);
+
         CourseSection courseSection = courseSectionRepository.findById(request.getCourseSectionId())
                 .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + request.getCourseSectionId()));
 
@@ -56,10 +62,10 @@ public class MaterialService {
         Material material = new Material();
         material.setCourseSection(courseSection);
         material.setTeacher(teacher);
-        material.setTitle(request.getTitle());
+        material.setTitle(title);
         material.setDescription(request.getDescription());
-        material.setFileUrl(request.getFileUrl());
-        material.setMaterialType(request.getMaterialType());
+        material.setFileUrl(fileUrl);
+        material.setMaterialType(materialType);
         material = materialRepository.save(material);
 
         MaterialResponse response = new MaterialResponse();

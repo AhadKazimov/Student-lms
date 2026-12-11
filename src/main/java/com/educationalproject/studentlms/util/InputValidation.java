@@ -3,10 +3,10 @@ package com.educationalproject.studentlms.util;
 import java.util.regex.Pattern;
 
 /**
- * Input checks for creating user accounts (student self-registration and admin-created teachers).
+ * Input checks for request fields (text, emails, passwords, ids, numbers).
  * Failures throw IllegalArgumentException, which GlobalExceptionHandler returns as 400.
  */
-public final class AccountValidation {
+public final class InputValidation {
 
     public static final int MIN_PASSWORD_LENGTH = 8;
     /** BCrypt only uses the first 72 bytes of a password. */
@@ -14,7 +14,7 @@ public final class AccountValidation {
 
     private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
-    private AccountValidation() {
+    private InputValidation() {
     }
 
     /** Returns the trimmed value; rejects null, blank, or longer than maxLength. */
@@ -48,6 +48,22 @@ public final class AccountValidation {
         }
         if (value.length() > MAX_PASSWORD_LENGTH) {
             throw new IllegalArgumentException("password must be at most " + MAX_PASSWORD_LENGTH + " characters");
+        }
+        return value;
+    }
+
+    /** Returns the trimmed value, or null when missing or blank; rejects longer than maxLength. */
+    public static String optionalText(String value, String field, int maxLength) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return requireText(value, field, maxLength);
+    }
+
+    /** Null is allowed; otherwise the number must be within min..max. */
+    public static Integer optionalRange(Integer value, String field, int min, int max) {
+        if (value != null && (value < min || value > max)) {
+            throw new IllegalArgumentException(field + " must be between " + min + " and " + max);
         }
         return value;
     }

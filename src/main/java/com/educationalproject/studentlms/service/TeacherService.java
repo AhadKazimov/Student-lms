@@ -1,6 +1,6 @@
 package com.educationalproject.studentlms.service;
 
-import com.educationalproject.studentlms.util.AccountValidation;
+import com.educationalproject.studentlms.util.InputValidation;
 import com.educationalproject.studentlms.dto.RegisterTeacherRequest;
 import com.educationalproject.studentlms.dto.TeacherResponse;
 import com.educationalproject.studentlms.entity.Department;
@@ -38,11 +38,11 @@ public class TeacherService {
 
     @Transactional
     public TeacherResponse registerTeacher(RegisterTeacherRequest request) {
-        String firstName = AccountValidation.requireText(request.getFirstName(), "firstName", 50);
-        String lastName = AccountValidation.requireText(request.getLastName(), "lastName", 50);
-        String email = AccountValidation.requireEmail(request.getEmail());
-        String password = AccountValidation.requirePassword(request.getPassword());
-        AccountValidation.requireValue(request.getDepartmentId(), "departmentId");
+        String firstName = InputValidation.requireText(request.getFirstName(), "firstName", 50);
+        String lastName = InputValidation.requireText(request.getLastName(), "lastName", 50);
+        String email = InputValidation.requireEmail(request.getEmail());
+        String password = InputValidation.requirePassword(request.getPassword());
+        InputValidation.requireValue(request.getDepartmentId(), "departmentId");
 
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new IllegalStateException("An account with this email already exists");
