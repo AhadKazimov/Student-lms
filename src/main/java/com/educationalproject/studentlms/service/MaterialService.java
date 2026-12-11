@@ -1,5 +1,8 @@
 package com.educationalproject.studentlms.service;
 
+import java.util.List;
+import java.util.Comparator;
+import com.educationalproject.studentlms.dto.UpdateMaterialRequest;
 import com.educationalproject.studentlms.util.InputValidation;
 import com.educationalproject.studentlms.dto.MaterialRequest;
 import com.educationalproject.studentlms.dto.MaterialResponse;
@@ -23,17 +26,20 @@ public class MaterialService {
     private final TeacherRepository teacherRepository;
     private final CourseSectionRepository courseSectionRepository;
     private final TeacherCourseSectionRepository teacherCourseSectionRepository;
+    private final TeacherAccess teacherAccess;
 
     public MaterialService(MaterialRepository materialRepository,
                            UserRepository userRepository,
                            TeacherRepository teacherRepository,
                            CourseSectionRepository courseSectionRepository,
-                           TeacherCourseSectionRepository teacherCourseSectionRepository) {
+                           TeacherCourseSectionRepository teacherCourseSectionRepository,
+                           TeacherAccess teacherAccess) {
         this.materialRepository = materialRepository;
         this.userRepository = userRepository;
         this.teacherRepository = teacherRepository;
         this.courseSectionRepository = courseSectionRepository;
         this.teacherCourseSectionRepository = teacherCourseSectionRepository;
+        this.teacherAccess = teacherAccess;
     }
 
     @Transactional
@@ -75,6 +81,51 @@ public class MaterialService {
         response.setFileUrl(material.getFileUrl());
         response.setMaterialType(material.getMaterialType());
         response.setCourseSectionCode(courseSection.getSectionCode());
+        return response;
+    }
+
+    /** Replaces a material's details. Any teacher of the section may edit it. */
+    @Transactional
+    public MaterialResponse updateMaterial(String teacherEmail, Integer materialId, UpdateMaterialRequest request) {
+        Material material = findOwn(teacherEmail, materialId);
+        material.setTitle(InputValidation.requireText(request.getTitle(), "title", 200));
+        material.setDescription(request.getDescription());
+        material.setFileUrl(InputValidation.optionalText(request.getFileUrl(), "fileUrl", 500));
+        material.setMaterialType(InputValidation.optionalText(request.getMaterialType(), "materialType", 50));
+        materialRepository.save(material);
+        return toResponse(material);
+    }
+
+    @Transactional
+    public void deleteMaterial(String teacherEmail, Integer materialId) {
+        materialRepository.delete(findOwn(teacherEmail, materialId));
+    }
+
+    /** The section's materials, newest first, for a teacher of the section. */
+    @Transactional(readOnly = true)
+    public List<MaterialResponse> sectionMaterials(String teacherEmail, Integer courseSectionId) {
+        teacherAccess.requireTeaches(teacherEmail, courseSectionId);
+        return materialRepository.findByCourseSectionId(courseSectionId).stream()
+                .sorted(Comparator.comparing(Material::getId).reversed())
+                .map(MaterialService::toResponse)
+                .toList();
+    }
+
+    private Material findOwn(String teacherEmail, Integer materialId) {
+        Material material = materialRepository.findById(materialId)
+                .orElseThrow(() -> new IllegalArgumentException("Material not found: " + materialId));
+        teacherAccess.requireTeaches(teacherEmail, material.getCourseSection().getId());
+        return material;
+    }
+
+    private static MaterialResponse toResponse(Material material) {
+        MaterialResponse response = new MaterialResponse();
+        response.setMaterialId(material.getId());
+        response.setTitle(material.getTitle());
+        response.setDescription(material.getDescription());
+        response.setFileUrl(material.getFileUrl());
+        response.setMaterialType(material.getMaterialType());
+        response.setCourseSectionCode(material.getCourseSection().getSectionCode());
         return response;
     }
 }

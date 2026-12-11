@@ -73,6 +73,7 @@ class AttendanceServiceTest {
         schedule.setDayOfWeek("FRIDAY"); // 2026-12-11 is a Friday
         enrollment = new Enrollment();
         enrollment.setId(300);
+        enrollment.setStatus("ACTIVE");
         lenient().when(classScheduleRepository.findById(7)).thenReturn(Optional.of(schedule));
         lenient().when(teacherCourseSectionRepository.existsByTeacherIdAndCourseSectionId(100, 5)).thenReturn(true);
         lenient().when(enrollmentRepository.findByStudentIdAndCourseSectionId(20, 5)).thenReturn(Optional.of(enrollment));
@@ -175,6 +176,41 @@ class AttendanceServiceTest {
         r.setScheduleId(null);
 
         assertThatThrownBy(() -> service.markAttendance(EMAIL, r)).hasMessage("scheduleId is required");
+    }
+
+    @Test
+    void markingAgainCorrectsTheExistingMark() {
+        Attendance existing = new Attendance();
+        existing.setId(55);
+        existing.setStatus(Attendance.AttendanceStatus.ABSENT);
+        when(attendanceRepository.findByEnrollmentIdAndScheduleIdAndDate(300, 7, LocalDate.of(2026, 12, 11)))
+                .thenReturn(Optional.of(existing));
+
+        String result = service.markAttendance(EMAIL, request("2026-12-11", "present", "came late to register"));
+
+        verify(attendanceRepository).save(existing);
+        assertThat(existing.getStatus()).isEqualTo(Attendance.AttendanceStatus.PRESENT);
+        assertThat(existing.getNote()).isEqualTo("came late to register");
+        assertThat(result).isEqualTo("Attendance changed: PRESENT for student 20");
+    }
+
+    @Test
+    void droppedStudentCannotBeMarked() {
+        enrollment.setStatus("DROPPED");
+
+        assertThatThrownBy(() -> service.markAttendance(EMAIL, request("2026-12-11", "present", null)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Only active students can be marked; this enrollment is DROPPED");
+        verify(attendanceRepository, never()).save(any());
+    }
+
+    @Test
+    void blankNoteIsStoredAsNothing() {
+        service.markAttendance(EMAIL, request("2026-12-11", "absent", "   "));
+
+        ArgumentCaptor<Attendance> captor = ArgumentCaptor.forClass(Attendance.class);
+        verify(attendanceRepository).save(captor.capture());
+        assertThat(captor.getValue().getNote()).isNull();
     }
 
     private static AttendanceRequest request(String date, String status, String note) {

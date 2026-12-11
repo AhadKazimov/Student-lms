@@ -26,4 +26,10 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Integer>
     boolean existsByCourseSectionId(Integer courseSectionId);
 
     List<Enrollment> findByCourseSectionIdOrderByIdAsc(Integer courseSectionId);
+
+    @Query("""
+            select e from Enrollment e join fetch e.student st join fetch st.user
+            where e.courseSection.id = :sectionId
+            """)
+    List<Enrollment> findWithStudentsBySectionId(@Param("sectionId") Integer sectionId);
 }

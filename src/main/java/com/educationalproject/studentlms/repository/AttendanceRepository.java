@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.repository;
 
+import java.time.LocalDate;
+import java.util.Optional;
 import java.util.Collection;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Query;
@@ -21,4 +23,9 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Integer>
     List<Attendance> findWithScheduleByEnrollmentIds(@Param("enrollmentIds") Collection<Integer> enrollmentIds);
 
     boolean existsByScheduleId(Integer scheduleId);
+
+    Optional<Attendance> findByEnrollmentIdAndScheduleIdAndDate(Integer enrollmentId, Integer scheduleId, LocalDate date);
+
+    @Query("select a from Attendance a join fetch a.enrollment where a.schedule.id = :scheduleId and a.date = :date")
+    List<Attendance> findForClassMeeting(@Param("scheduleId") Integer scheduleId, @Param("date") LocalDate date);
 }

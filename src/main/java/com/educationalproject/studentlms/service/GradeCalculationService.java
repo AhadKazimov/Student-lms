@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.dto.TeacherViews;
 import com.educationalproject.studentlms.dto.AssessmentGradeDetail;
 import com.educationalproject.studentlms.dto.FinalGradeResponse;
 import com.educationalproject.studentlms.entity.*;
@@ -62,6 +63,37 @@ public class GradeCalculationService {
         enrollmentRepository.save(enrollment);
 
         return response;
+    }
+
+    /**
+     * Works out and saves the final grade of every ACTIVE student in the section, in one go.
+     * Fails as a whole (nothing saved) if the weights do not add up to 100%.
+     */
+    @Transactional
+    public List<TeacherViews.ClassGrade> teacherCalculateAll(String teacherEmail, Integer courseSectionId) {
+        User user = userRepository.findByEmail(teacherEmail)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + teacherEmail));
+        Teacher teacher = teacherRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("No teacher profile for this user"));
+        if (!teacherCourseSectionRepository.existsByTeacherIdAndCourseSectionId(teacher.getId(), courseSectionId)) {
+            throw new SecurityException("You do not teach this course section");
+        }
+
+        List<TeacherViews.ClassGrade> grades = new java.util.ArrayList<>();
+        for (Enrollment enrollment : enrollmentRepository.findWithStudentsBySectionId(courseSectionId)) {
+            if (!"ACTIVE".equalsIgnoreCase(enrollment.getStatus())) {
+                continue;
+            }
+            FinalGradeResponse response = calculate(courseSectionId, enrollment.getStudent().getId());
+            enrollment.setFinalGrade(response.getFinalGrade());
+            enrollment.setLetterGrade(response.getLetterGrade());
+            enrollmentRepository.save(enrollment);
+            User u = enrollment.getStudent().getUser();
+            grades.add(new TeacherViews.ClassGrade(enrollment.getStudent().getId(),
+                    u.getFirstName() + " " + u.getLastName(), response.getFinalGrade(), response.getLetterGrade()));
+        }
+        grades.sort(java.util.Comparator.comparing(TeacherViews.ClassGrade::studentName, String.CASE_INSENSITIVE_ORDER));
+        return grades;
     }
 
     public FinalGradeResponse studentViewGrade(String studentEmail, Integer courseSectionId) {

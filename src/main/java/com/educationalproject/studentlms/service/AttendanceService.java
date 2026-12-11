@@ -58,6 +58,34 @@ public class AttendanceService {
             throw new SecurityException("You do not teach this course section");
         }
 
+        checkClassDate(schedule, date);
+
+        Enrollment enrollment = enrollmentRepository.findByStudentIdAndCourseSectionId(request.getStudentId(), sectionId)
+                .orElseThrow(() -> new IllegalArgumentException("Student is not enrolled in this course section"));
+        if (!"ACTIVE".equalsIgnoreCase(enrollment.getStatus())) {
+            throw new IllegalStateException("Only active students can be marked; this enrollment is "
+                    + enrollment.getStatus());
+        }
+        String note = InputValidation.optionalText(request.getNote(), "note", 1000);
+
+        // One mark per student, class and date: marking again corrects the mark.
+        Attendance existing = attendanceRepository
+                .findByEnrollmentIdAndScheduleIdAndDate(enrollment.getId(), schedule.getId(), date)
+                .orElse(null);
+        Attendance attendance = existing != null ? existing : new Attendance();
+        attendance.setEnrollment(enrollment);
+        attendance.setSchedule(schedule);
+        attendance.setDate(date);
+        attendance.setStatus(status);
+        attendance.setNote(note);
+        attendanceRepository.save(attendance);
+
+        return (existing != null ? "Attendance changed: " : "Attendance marked: ")
+                + status + " for student " + request.getStudentId();
+    }
+
+    /** A class can only be marked on its own weekday and inside its semester. */
+    static void checkClassDate(ClassSchedule schedule, LocalDate date) {
         if (!date.getDayOfWeek().name().equals(schedule.getDayOfWeek())) {
             throw new IllegalArgumentException("date " + date + " is a " + date.getDayOfWeek()
                     + ", but this class meets on " + schedule.getDayOfWeek());
@@ -68,18 +96,5 @@ public class AttendanceService {
             throw new IllegalArgumentException("date " + date + " is outside " + semester.getName()
                     + " (" + semester.getStartDate() + " to " + semester.getEndDate() + ")");
         }
-
-        Enrollment enrollment = enrollmentRepository.findByStudentIdAndCourseSectionId(request.getStudentId(), sectionId)
-                .orElseThrow(() -> new IllegalArgumentException("Student is not enrolled in this course section"));
-
-        Attendance attendance = new Attendance();
-        attendance.setEnrollment(enrollment);
-        attendance.setSchedule(schedule);
-        attendance.setDate(date);
-        attendance.setStatus(status);
-        attendance.setNote(request.getNote());
-        attendanceRepository.save(attendance);
-
-        return "Attendance marked: " + status + " for student " + request.getStudentId();
     }
 }

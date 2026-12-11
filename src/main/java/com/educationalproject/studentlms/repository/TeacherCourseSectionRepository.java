@@ -23,4 +23,13 @@ public interface TeacherCourseSectionRepository extends JpaRepository<TeacherCou
     Optional<TeacherCourseSection> findByTeacherIdAndCourseSectionId(Integer teacherId, Integer courseSectionId);
 
     List<TeacherCourseSection> findByCourseSectionId(Integer courseSectionId);
+
+    @Query("""
+            select tcs from TeacherCourseSection tcs
+            join fetch tcs.courseSection sec
+            join fetch sec.course
+            join fetch sec.semester
+            where tcs.teacher.id = :teacherId
+            """)
+    List<TeacherCourseSection> findWithSectionsByTeacherId(@Param("teacherId") Integer teacherId);
 }

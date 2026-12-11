@@ -197,12 +197,24 @@ Teachers can only act on sections they are assigned to.
 | Method | Path | Body | Notes |
 |---|---|---|---|
 | POST | `/api/teacher/materials` | `courseSectionId`, `title`, optional `description`, `fileUrl`, `materialType` | |
-| POST | `/api/teacher/assessments` | `courseSectionId`, `title`, `type`, `maxPoints`, `weight`, optional `description`, `dueDate` | `type`: `HOMEWORK`, `QUIZ`, `MIDTERM`, `FINAL`, `PROJECT`, `PRESENTATION`; `maxPoints` above 0; `weight` above 0 and at most 100 |
+| POST | `/api/teacher/assessments` | `courseSectionId`, `title`, `type`, `maxPoints`, `weight`, optional `description`, `dueDate` | `type`: `HOMEWORK`, `QUIZ`, `MIDTERM`, `FINAL`, `PROJECT`, `PRESENTATION`; `maxPoints` above 0; `weight` above 0, and the section's weights may not add up to more than 100 (409 says how much is left) |
+| PUT | `/api/teacher/assessments/{id}` | same fields as creating, without `courseSectionId` | Replaces the details; no `dueDate` clears it. Same weight rule; `maxPoints` can't drop below a score already given |
+| DELETE | `/api/teacher/assessments/{id}` | | Only while nobody has submitted work (409 otherwise) |
+| PUT | `/api/teacher/materials/{id}` | `title`, optional `description`, `fileUrl`, `materialType` | Replaces the details |
+| DELETE | `/api/teacher/materials/{id}` | | |
 | POST | `/api/teacher/grade` | `submissionId`, `score`, `feedback` | Score from 0 to the assessment's max points |
 | POST | `/api/teacher/calculate-grade` | `courseSectionId`, `studentId` | Calculates and saves the final grade |
-| POST | `/api/teacher/attendance` | `scheduleId`, `studentId`, `date`, `status`, `note` | `status`: `PRESENT`, `ABSENT`, `LATE`, `EXCUSED`. The date must fall on the class's weekday and inside its semester |
+| POST | `/api/teacher/sections/{id}/calculate-grades` | | Calculates and saves the final grade of every active student; nothing is saved unless the weights add up to exactly 100 |
+| POST | `/api/teacher/attendance` | `scheduleId`, `studentId`, `date`, `status`, `note` | `status`: `PRESENT`, `ABSENT`, `LATE`, `EXCUSED`. The date must fall on the class's weekday and inside its semester. Marking the same student, class and date again **changes** the mark. Only active students can be marked |
 | POST | `/api/teacher/exams` | `courseSectionId`, `examType`, `fileUrl` | Sent to the admin for review |
 | GET | `/api/teacher/exams` | | Your exam papers and their review status |
+| GET | `/api/teacher/sections` | | Your sections: course, semester (with dates), status, your role, active students, class times (with `scheduleId`) |
+| GET | `/api/teacher/sections/{id}/students` | | Everyone enrolled: name, email, university number, status, saved final grade. Active first |
+| GET | `/api/teacher/sections/{id}/assessments` | | Assessments with submitted and graded counts, the total weight and the weight left |
+| GET | `/api/teacher/sections/{id}/materials` | | Posted materials, newest first |
+| GET | `/api/teacher/assessments/{id}/submissions` | | Every active student with their submission (answer, link, time, late, score, feedback) or none |
+| GET | `/api/teacher/attendance?scheduleId=&date=` | | The attendance list for one class meeting: each active student and their mark, if any. Same date rule as marking |
+| GET | `/api/teacher/feedback` | | Your ratings from students: average, count, comments. Students' names are never shown |
 
 ### Student (`STUDENT` role)
 
@@ -267,9 +279,9 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 404 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Seven test classes need MySQL running with the settings above:
+Backend: 430 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Eight test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
-- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest` and `StudentCourseServiceDbTest` run the timetable, clash, attendance, admin and student list queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
+- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest` and `TeacherWorkspaceDbTest` run the timetable, clash, attendance, admin, student and teacher queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
 
 Frontend (in `frontend/`): `npm test` runs the tests (a fake backend, no server needed), `npm run typecheck` and `npm run lint` check the code. GitHub runs these and a production build too, and also packages the jar and checks it has the web app and no secrets file.
 
