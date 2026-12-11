@@ -12,6 +12,10 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<User, Integer> {
     Optional<User> findByEmail(String email);
 
+    boolean existsByEmailIgnoreCase(String email);
+
+    boolean existsByUniversityNumber(String universityNumber);
+
     /** Active users other than excludeUserId whose full name or email contains the query (case-insensitive). */
     @Query("""
             select u from User u

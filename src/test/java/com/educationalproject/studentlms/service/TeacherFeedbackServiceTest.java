@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.repository.TeacherCourseSectionRepository;
 import com.educationalproject.studentlms.dto.SubmitFeedbackRequest;
 import com.educationalproject.studentlms.dto.TeacherFeedbackResponse;
 import com.educationalproject.studentlms.entity.CourseSection;
@@ -45,6 +46,7 @@ class TeacherFeedbackServiceTest {
     @Mock CourseSectionRepository courseSectionRepository;
     @Mock EnrollmentRepository enrollmentRepository;
     @Mock TeacherFeedbackRepository teacherFeedbackRepository;
+    @Mock TeacherCourseSectionRepository teacherCourseSectionRepository;
 
     @InjectMocks TeacherFeedbackService service;
 
@@ -69,6 +71,7 @@ class TeacherFeedbackServiceTest {
         lenient().when(courseSectionRepository.findById(5)).thenReturn(Optional.of(section));
         lenient().when(teacherRepository.findById(100)).thenReturn(Optional.of(teacher));
         lenient().when(enrollmentRepository.existsByStudentIdAndCourseSectionId(20, 5)).thenReturn(true);
+        lenient().when(teacherCourseSectionRepository.existsByTeacherIdAndCourseSectionId(100, 5)).thenReturn(true);
         lenient().when(teacherFeedbackRepository.save(any(TeacherFeedback.class))).thenAnswer(inv -> {
             TeacherFeedback f = inv.getArgument(0);
             f.setId(77);
@@ -135,6 +138,34 @@ class TeacherFeedbackServiceTest {
         assertThatThrownBy(() -> service.submit(EMAIL, request(5, null)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Course section not found");
+    }
+
+    @Test
+    void missingRatingIsBadRequestNotACrash() {
+        assertThatThrownBy(() -> service.submit(EMAIL, request(null, "no rating")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("rating is required");
+        verify(teacherFeedbackRepository, never()).save(any());
+    }
+
+    @Test
+    void teacherWhoDoesNotTeachTheSectionCannotBeRated() {
+        when(teacherCourseSectionRepository.existsByTeacherIdAndCourseSectionId(100, 5)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.submit(EMAIL, request(5, null)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("This teacher does not teach this course section");
+        verify(teacherFeedbackRepository, never()).save(any());
+    }
+
+    @Test
+    void secondFeedbackForSameTeacherAndSectionIsAConflict() {
+        when(teacherFeedbackRepository.existsByStudentIdAndTeacherIdAndCourseSectionId(20, 100, 5)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.submit(EMAIL, request(4, "again")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("already given feedback");
+        verify(teacherFeedbackRepository, never()).save(any());
     }
 
     // ---------- getFeedbackForTeacher ----------

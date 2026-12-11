@@ -7,4 +7,6 @@ import java.util.List;
 
 public interface TeacherFeedbackRepository extends JpaRepository<TeacherFeedback, Integer> {
     List<TeacherFeedback> findByTeacherId(Integer teacherId);
+
+    boolean existsByStudentIdAndTeacherIdAndCourseSectionId(Integer studentId, Integer teacherId, Integer courseSectionId);
 }

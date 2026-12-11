@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.util.AccountValidation;
 import com.educationalproject.studentlms.dto.RegisterTeacherRequest;
 import com.educationalproject.studentlms.dto.TeacherResponse;
 import com.educationalproject.studentlms.entity.Department;
@@ -37,6 +38,16 @@ public class TeacherService {
 
     @Transactional
     public TeacherResponse registerTeacher(RegisterTeacherRequest request) {
+        String firstName = AccountValidation.requireText(request.getFirstName(), "firstName", 50);
+        String lastName = AccountValidation.requireText(request.getLastName(), "lastName", 50);
+        String email = AccountValidation.requireEmail(request.getEmail());
+        String password = AccountValidation.requirePassword(request.getPassword());
+        AccountValidation.requireValue(request.getDepartmentId(), "departmentId");
+
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new IllegalStateException("An account with this email already exists");
+        }
+
         Department department = departmentRepository.findById(request.getDepartmentId())
                 .orElseThrow(() -> new IllegalArgumentException("Department not found: " + request.getDepartmentId()));
 
@@ -47,10 +58,10 @@ public class TeacherService {
         }
 
         User user = new User();
-        user.setFirstName(request.getFirstName());
-        user.setLastName(request.getLastName());
-        user.setEmail(request.getEmail());
-        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode(password));
         user.setRole(User.Role.TEACHER);
         user = userRepository.save(user);
 

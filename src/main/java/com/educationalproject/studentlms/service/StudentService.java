@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.service;
 
+import java.time.Year;
+import com.educationalproject.studentlms.util.AccountValidation;
 import com.educationalproject.studentlms.dto.RegisterStudentRequest;
 import com.educationalproject.studentlms.dto.StudentResponse;
 import com.educationalproject.studentlms.entity.Specialization;
@@ -32,16 +34,35 @@ public class StudentService {
 
     @Transactional
     public StudentResponse registerStudent(RegisterStudentRequest request) {
+        String firstName = AccountValidation.requireText(request.getFirstName(), "firstName", 50);
+        String lastName = AccountValidation.requireText(request.getLastName(), "lastName", 50);
+        String email = AccountValidation.requireEmail(request.getEmail());
+        String password = AccountValidation.requirePassword(request.getPassword());
+        String universityNumber = AccountValidation.requireText(request.getUniversityNumber(), "universityNumber", 50);
+        AccountValidation.requireValue(request.getSpecializationId(), "specializationId");
+        Integer admissionYear = AccountValidation.requireValue(request.getAdmissionYear(), "admissionYear");
+        int nextYear = Year.now().getValue() + 1;
+        if (admissionYear < 1950 || admissionYear > nextYear) {
+            throw new IllegalArgumentException("admissionYear must be between 1950 and " + nextYear);
+        }
+
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new IllegalStateException("An account with this email already exists");
+        }
+        if (userRepository.existsByUniversityNumber(universityNumber)) {
+            throw new IllegalStateException("An account with this university number already exists");
+        }
+
         Specialization specialization = specializationRepository.findById(request.getSpecializationId())
                 .orElseThrow(() -> new IllegalArgumentException("Specialization not found: " + request.getSpecializationId()));
 
         User user = new User();
-        user.setFirstName(request.getFirstName());
-        user.setLastName(request.getLastName());
-        user.setEmail(request.getEmail());
-        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode(password));
         user.setRole(User.Role.STUDENT);
-        user.setUniversityNumber(request.getUniversityNumber());
+        user.setUniversityNumber(universityNumber);
         user = userRepository.save(user);
 
         Student student = new Student();

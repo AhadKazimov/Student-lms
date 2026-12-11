@@ -18,23 +18,33 @@ public class TeacherFeedbackService {
     private final CourseSectionRepository courseSectionRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final TeacherFeedbackRepository teacherFeedbackRepository;
+    private final TeacherCourseSectionRepository teacherCourseSectionRepository;
 
     public TeacherFeedbackService(UserRepository userRepository,
                                   StudentRepository studentRepository,
                                   TeacherRepository teacherRepository,
                                   CourseSectionRepository courseSectionRepository,
                                   EnrollmentRepository enrollmentRepository,
-                                  TeacherFeedbackRepository teacherFeedbackRepository) {
+                                  TeacherFeedbackRepository teacherFeedbackRepository,
+                                  TeacherCourseSectionRepository teacherCourseSectionRepository) {
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.teacherRepository = teacherRepository;
         this.courseSectionRepository = courseSectionRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.teacherFeedbackRepository = teacherFeedbackRepository;
+        this.teacherCourseSectionRepository = teacherCourseSectionRepository;
     }
 
     @Transactional
     public TeacherFeedbackResponse submit(String studentEmail, SubmitFeedbackRequest request) {
+        if (request.getRating() == null) {
+            throw new IllegalArgumentException("rating is required");
+        }
+        if (request.getRating() < 1 || request.getRating() > 5) {
+            throw new IllegalArgumentException("Rating must be between 1 and 5");
+        }
+
         User user = userRepository.findByEmail(studentEmail)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + studentEmail));
         Student student = studentRepository.findByUserId(user.getId())
@@ -51,8 +61,12 @@ public class TeacherFeedbackService {
         Teacher teacher = teacherRepository.findById(request.getTeacherId())
                 .orElseThrow(() -> new IllegalArgumentException("Teacher not found: " + request.getTeacherId()));
 
-        if (request.getRating() < 1 || request.getRating() > 5) {
-            throw new IllegalArgumentException("Rating must be between 1 and 5");
+        if (!teacherCourseSectionRepository.existsByTeacherIdAndCourseSectionId(teacher.getId(), courseSection.getId())) {
+            throw new IllegalArgumentException("This teacher does not teach this course section");
+        }
+        if (teacherFeedbackRepository.existsByStudentIdAndTeacherIdAndCourseSectionId(
+                student.getId(), teacher.getId(), courseSection.getId())) {
+            throw new IllegalStateException("You have already given feedback for this teacher in this course section");
         }
 
         TeacherFeedback feedback = new TeacherFeedback();

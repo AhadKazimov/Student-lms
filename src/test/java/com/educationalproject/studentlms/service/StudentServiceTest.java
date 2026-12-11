@@ -1,5 +1,10 @@
 package com.educationalproject.studentlms.service;
 
+import java.util.stream.Stream;
+import java.util.function.Consumer;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.ParameterizedTest;
 import com.educationalproject.studentlms.dto.RegisterStudentRequest;
 import com.educationalproject.studentlms.dto.StudentResponse;
 import com.educationalproject.studentlms.entity.Specialization;
@@ -117,6 +122,71 @@ class StudentServiceTest {
                 .hasMessageContaining("Specialization not found");
         verify(userRepository, never()).save(any());
         verify(studentRepository, never()).save(any());
+    }
+
+    @Test
+    void emailAndNamesAreTrimmed() {
+        RegisterStudentRequest r = request();
+        r.setEmail("  leyla@uni.edu ");
+        r.setFirstName(" Leyla ");
+
+        StudentResponse response = service.registerStudent(r);
+
+        assertThat(response.getEmail()).isEqualTo("leyla@uni.edu");
+        assertThat(response.getFirstName()).isEqualTo("Leyla");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidRequests")
+    void invalidInputIsRejectedBeforeAnythingIsSaved(String expectedMessage, Consumer<RegisterStudentRequest> change) {
+        RegisterStudentRequest r = request();
+        change.accept(r);
+
+        assertThatThrownBy(() -> service.registerStudent(r))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(expectedMessage);
+        verify(userRepository, never()).save(any());
+        verify(studentRepository, never()).save(any());
+    }
+
+    static Stream<Arguments> invalidRequests() {
+        int nextYear = java.time.Year.now().getValue() + 1;
+        return Stream.of(
+                Arguments.of("firstName is required", (Consumer<RegisterStudentRequest>) r -> r.setFirstName(null)),
+                Arguments.of("lastName is required", (Consumer<RegisterStudentRequest>) r -> r.setLastName("  ")),
+                Arguments.of("firstName must be at most 50 characters", (Consumer<RegisterStudentRequest>) r -> r.setFirstName("x".repeat(51))),
+                Arguments.of("email is required", (Consumer<RegisterStudentRequest>) r -> r.setEmail(null)),
+                Arguments.of("email must be a valid email address", (Consumer<RegisterStudentRequest>) r -> r.setEmail("leyla-at-uni")),
+                Arguments.of("email must be a valid email address", (Consumer<RegisterStudentRequest>) r -> r.setEmail("leyla@uni")),
+                Arguments.of("password is required", (Consumer<RegisterStudentRequest>) r -> r.setPassword(null)),
+                Arguments.of("password must be at least 8 characters", (Consumer<RegisterStudentRequest>) r -> r.setPassword("short1")),
+                Arguments.of("password must be at most 72 characters", (Consumer<RegisterStudentRequest>) r -> r.setPassword("p".repeat(73))),
+                Arguments.of("universityNumber is required", (Consumer<RegisterStudentRequest>) r -> r.setUniversityNumber("")),
+                Arguments.of("specializationId is required", (Consumer<RegisterStudentRequest>) r -> r.setSpecializationId(null)),
+                Arguments.of("admissionYear is required", (Consumer<RegisterStudentRequest>) r -> r.setAdmissionYear(null)),
+                Arguments.of("admissionYear must be between 1950 and " + nextYear, (Consumer<RegisterStudentRequest>) r -> r.setAdmissionYear(nextYear + 1)),
+                Arguments.of("admissionYear must be between 1950 and " + nextYear, (Consumer<RegisterStudentRequest>) r -> r.setAdmissionYear(1900))
+        );
+    }
+
+    @Test
+    void duplicateEmailIsAConflict() {
+        when(userRepository.existsByEmailIgnoreCase("leyla@uni.edu")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.registerStudent(request()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("An account with this email already exists");
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void duplicateUniversityNumberIsAConflict() {
+        when(userRepository.existsByUniversityNumber("2026-0042")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.registerStudent(request()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("An account with this university number already exists");
+        verify(userRepository, never()).save(any());
     }
 
     private static RegisterStudentRequest request() {
