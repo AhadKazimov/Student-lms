@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.controller;
 
+import com.educationalproject.studentlms.service.AdminAcademicService;
 import com.educationalproject.studentlms.repository.TeacherScheduleConflict;
 import com.educationalproject.studentlms.repository.ScheduleClash;
 import com.educationalproject.studentlms.entity.User;
@@ -64,10 +65,12 @@ class AdminAcademicControllerTest {
     @Mock ClassroomRepository classroomRepository;
     @Mock ClassScheduleRepository classScheduleRepository;
 
-    @InjectMocks AdminAcademicController controller;
+    @InjectMocks AdminAcademicService service;
+    AdminAcademicController controller;
 
     @BeforeEach
     void setUp() {
+        controller = new AdminAcademicController(service);
         Department dept = new Department();
         dept.setId(1);
         Course course = new Course();
