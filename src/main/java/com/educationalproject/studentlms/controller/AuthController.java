@@ -25,11 +25,18 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
-        User user = userRepository.findByEmail(request.getEmail())
+        if (request.getEmail() == null || request.getPassword() == null) {
+            throw new IllegalArgumentException("Invalid email or password");
+        }
+        User user = userRepository.findByEmail(request.getEmail().strip())
                 .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             throw new IllegalArgumentException("Invalid email or password");
+        }
+        // Checked after the password, so this does not reveal which emails exist
+        if (!Boolean.TRUE.equals(user.getIsActive())) {
+            throw new SecurityException("This account is deactivated");
         }
 
         String token = jwtService.generateToken(user.getEmail(), user.getRole().name());
