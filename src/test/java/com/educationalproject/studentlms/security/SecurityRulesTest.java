@@ -108,16 +108,19 @@ class SecurityRulesTest {
                 .andExpect(jsonPath("$.error").value("Access denied"));
     }
 
-    // ---------- public endpoints ----------
+    // ---------- registration is admin-only ----------
 
-    @Test
-    void studentRegistrationIsPublic() throws Exception {
-        mvc.perform(post("/api/students/register")).andExpect(status().isOk());
+    @ParameterizedTest(name = "{0} registers a student -> {1}")
+    @CsvSource({"ADMIN, 200", "TEACHER, 403", "STUDENT, 403"})
+    void onlyAdminRegistersStudents(String role, int expectedStatus) throws Exception {
+        mvc.perform(withToken(post("/api/students/register"), tokenFor(role)))
+                .andExpect(status().is(expectedStatus));
     }
 
-    @Test
-    void teacherRegistrationIsNotPublic() throws Exception {
-        mvc.perform(post("/api/teachers/register")).andExpect(status().isUnauthorized());
+    @ParameterizedTest(name = "{0} without login -> 401")
+    @CsvSource({"/api/students/register", "/api/teachers/register"})
+    void registrationNeedsLogin(String path) throws Exception {
+        mvc.perform(post(path)).andExpect(status().isUnauthorized());
     }
 
     // ---------- missing or bad tokens -> 401, never 500 ----------
@@ -181,8 +184,11 @@ class SecurityRulesTest {
 
     @Test
     void badTokenOnPublicEndpointDoesNotBlockIt() throws Exception {
-        mvc.perform(withToken(post("/api/students/register"), "not.a.jwt"))
-                .andExpect(status().isOk());
+        // login stays public: a stale token must not stop a user from logging in again
+        mvc.perform(withToken(post("/api/auth/login"), "not.a.jwt")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Invalid email or password"));
     }
 
     // ---------- login ----------
