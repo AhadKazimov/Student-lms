@@ -14,6 +14,9 @@ import java.util.List;
 @Service
 public class StudentEnrollmentService {
 
+    private static final String SECTION_OPEN = "ACTIVE";
+    private static final String ENROLLMENT_ACTIVE = "ACTIVE";
+
     private final UserRepository userRepository;
     private final StudentRepository studentRepository;
     private final CourseSectionRepository courseSectionRepository;
@@ -40,18 +43,29 @@ public class StudentEnrollmentService {
         Student student = studentRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new IllegalArgumentException("No student profile for this user"));
 
-        CourseSection courseSection = courseSectionRepository.findById(request.getCourseSectionId())
+        if (request.getCourseSectionId() == null) {
+            throw new IllegalArgumentException("courseSectionId is required");
+        }
+        CourseSection courseSection = courseSectionRepository.findByIdForUpdate(request.getCourseSectionId())
                 .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + request.getCourseSectionId()));
 
+        if (!SECTION_OPEN.equalsIgnoreCase(courseSection.getStatus())) {
+            throw new IllegalStateException("This course section is not open for enrollment");
+        }
         if (enrollmentRepository.existsByStudentIdAndCourseSectionId(student.getId(), courseSection.getId())) {
             throw new IllegalStateException("Already enrolled in this course section");
+        }
+        Integer capacity = courseSection.getCapacity();
+        if (capacity != null
+                && enrollmentRepository.countByCourseSectionIdAndStatus(courseSection.getId(), ENROLLMENT_ACTIVE) >= capacity) {
+            throw new IllegalStateException("This course section is full");
         }
 
         Enrollment enrollment = new Enrollment();
         enrollment.setStudent(student);
         enrollment.setCourseSection(courseSection);
         enrollment.setEnrollmentDate(LocalDate.now());
-        enrollment.setStatus("ACTIVE");
+        enrollment.setStatus(ENROLLMENT_ACTIVE);
         enrollment = enrollmentRepository.save(enrollment);
 
         EnrollmentResponse response = new EnrollmentResponse();

@@ -180,7 +180,8 @@ class ExamSubmissionServiceTest {
     @Test
     void adminListWithUnknownStatusIsBadRequest() {
         assertThatThrownBy(() -> service.listForAdmin("archived"))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("status must be one of PENDING, APPROVED, REJECTED");
     }
 
     // ---------- review ----------

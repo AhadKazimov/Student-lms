@@ -67,13 +67,15 @@ class StudentEnrollmentServiceTest {
         section.setId(5);
         section.setSectionCode("CS101-A");
         section.setCourse(course);
+        section.setStatus("ACTIVE");
+        section.setCapacity(30);
     }
 
     // ---------- enroll ----------
 
     @Test
     void enrollCreatesActiveEnrollmentDatedToday() {
-        when(courseSectionRepository.findById(5)).thenReturn(Optional.of(section));
+        when(courseSectionRepository.findByIdForUpdate(5)).thenReturn(Optional.of(section));
         when(enrollmentRepository.existsByStudentIdAndCourseSectionId(20, 5)).thenReturn(false);
         when(enrollmentRepository.save(any(Enrollment.class))).thenAnswer(inv -> {
             Enrollment e = inv.getArgument(0);
@@ -100,7 +102,7 @@ class StudentEnrollmentServiceTest {
 
     @Test
     void enrollTwiceIsAConflict() {
-        when(courseSectionRepository.findById(5)).thenReturn(Optional.of(section));
+        when(courseSectionRepository.findByIdForUpdate(5)).thenReturn(Optional.of(section));
         when(enrollmentRepository.existsByStudentIdAndCourseSectionId(20, 5)).thenReturn(true);
 
         assertThatThrownBy(() -> service.enroll(EMAIL, enrollRequest(5)))
@@ -111,7 +113,7 @@ class StudentEnrollmentServiceTest {
 
     @Test
     void enrollInUnknownSection() {
-        when(courseSectionRepository.findById(99)).thenReturn(Optional.empty());
+        when(courseSectionRepository.findByIdForUpdate(99)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.enroll(EMAIL, enrollRequest(99)))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -135,6 +137,77 @@ class StudentEnrollmentServiceTest {
         assertThatThrownBy(() -> service.enroll("ghost@uni.edu", enrollRequest(5)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("User not found");
+    }
+
+    @Test
+    void enrollInClosedSectionIsAConflict() {
+        section.setStatus("CLOSED");
+        when(courseSectionRepository.findByIdForUpdate(5)).thenReturn(Optional.of(section));
+
+        assertThatThrownBy(() -> service.enroll(EMAIL, enrollRequest(5)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not open for enrollment");
+        verify(enrollmentRepository, never()).save(any());
+    }
+
+    @Test
+    void enrollInSectionWithNoStatusIsAConflict() {
+        section.setStatus(null);
+        when(courseSectionRepository.findByIdForUpdate(5)).thenReturn(Optional.of(section));
+
+        assertThatThrownBy(() -> service.enroll(EMAIL, enrollRequest(5)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not open for enrollment");
+    }
+
+    @Test
+    void sectionStatusIsCaseInsensitive() {
+        section.setStatus("active");
+        when(courseSectionRepository.findByIdForUpdate(5)).thenReturn(Optional.of(section));
+        when(enrollmentRepository.save(any(Enrollment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThat(service.enroll(EMAIL, enrollRequest(5)).getStatus()).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void enrollInFullSectionIsAConflict() {
+        section.setCapacity(2);
+        when(courseSectionRepository.findByIdForUpdate(5)).thenReturn(Optional.of(section));
+        when(enrollmentRepository.countByCourseSectionIdAndStatus(5, "ACTIVE")).thenReturn(2L);
+
+        assertThatThrownBy(() -> service.enroll(EMAIL, enrollRequest(5)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("full");
+        verify(enrollmentRepository, never()).save(any());
+    }
+
+    @Test
+    void enrollTakesTheLastSeat() {
+        section.setCapacity(2);
+        when(courseSectionRepository.findByIdForUpdate(5)).thenReturn(Optional.of(section));
+        when(enrollmentRepository.countByCourseSectionIdAndStatus(5, "ACTIVE")).thenReturn(1L);
+        when(enrollmentRepository.save(any(Enrollment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThat(service.enroll(EMAIL, enrollRequest(5)).getStatus()).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void sectionWithoutCapacityHasNoLimit() {
+        section.setCapacity(null);
+        when(courseSectionRepository.findByIdForUpdate(5)).thenReturn(Optional.of(section));
+        when(enrollmentRepository.save(any(Enrollment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.enroll(EMAIL, enrollRequest(5));
+
+        verify(enrollmentRepository, never()).countByCourseSectionIdAndStatus(anyInt(), any());
+        verify(enrollmentRepository).save(any(Enrollment.class));
+    }
+
+    @Test
+    void enrollWithoutSectionIdIsBadRequest() {
+        assertThatThrownBy(() -> service.enroll(EMAIL, enrollRequest(null)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("courseSectionId is required");
     }
 
     // ---------- getMaterialsForSection ----------

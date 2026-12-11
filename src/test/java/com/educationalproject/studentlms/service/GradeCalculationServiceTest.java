@@ -177,6 +177,50 @@ class GradeCalculationServiceTest {
                 .hasMessageContaining("sum to 0");
     }
 
+    @Test
+    void assessmentWithZeroMaxPointsIsAConflictNotACrash() {
+        givenAssessments(
+                assessment(1, "Broken quiz", Assessment.AssessmentType.QUIZ, "0", "50"),
+                assessment(2, "Final", Assessment.AssessmentType.FINAL, "100", "50"));
+        studentIsEnrolled();
+
+        assertThatThrownBy(() -> service.studentViewGrade("student@uni.edu", SECTION))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Broken quiz")
+                .hasMessageContaining("max points");
+    }
+
+    @Test
+    void assessmentWithNullMaxPointsIsAConflictNotACrash() {
+        Assessment a = assessment(1, "No max", Assessment.AssessmentType.FINAL, "1", "100");
+        a.setMaxPoints(null);
+        givenAssessments(a);
+        studentIsEnrolled();
+
+        assertThatThrownBy(() -> service.studentViewGrade("student@uni.edu", SECTION))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("No max");
+    }
+
+    @Test
+    void gradedSubmissionWithoutScoreCountsAsNotGraded() {
+        givenAssessments(
+                assessment(1, "HW", Assessment.AssessmentType.HOMEWORK, "10", "50"),
+                assessment(2, "Final", Assessment.AssessmentType.FINAL, "100", "50"));
+        Submission noScore = new Submission();
+        noScore.setStatus("GRADED");
+        noScore.setScore(null);
+        when(submissionRepository.findByAssessmentIdAndStudentId(1, STUDENT)).thenReturn(Optional.of(noScore));
+        givenSubmission(2, "GRADED", "100");
+        studentIsEnrolled();
+
+        FinalGradeResponse r = service.studentViewGrade("student@uni.edu", SECTION);
+
+        assertThat(r.getFinalGrade()).isEqualByComparingTo("50.00");
+        assertThat(r.getBreakdown().get(0).getStatus()).isEqualTo("SUBMITTED_NOT_GRADED");
+        assertThat(r.getBreakdown().get(0).getContribution()).isEqualByComparingTo("0");
+    }
+
     // ---------- studentViewGrade permissions ----------
 
     @Test

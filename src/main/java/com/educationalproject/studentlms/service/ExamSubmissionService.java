@@ -76,7 +76,13 @@ public class ExamSubmissionService {
         if (status == null || status.isBlank()) {
             exams = examRepository.findAll();
         } else {
-            exams = examRepository.findByStatus(ExamSubmission.ExamStatus.valueOf(status.toUpperCase()));
+            ExamSubmission.ExamStatus parsed;
+            try {
+                parsed = ExamSubmission.ExamStatus.valueOf(status.strip().toUpperCase());
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("status must be one of PENDING, APPROVED, REJECTED");
+            }
+            exams = examRepository.findByStatus(parsed);
         }
         return exams.stream().map(this::toResponse).toList();
     }

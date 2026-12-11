@@ -92,6 +92,13 @@ public class GradeCalculationService {
                             "%, not 100%. Fix the weights before calculating a final grade.");
         }
 
+        for (Assessment assessment : assessments) {
+            if (assessment.getMaxPoints() == null || assessment.getMaxPoints().signum() <= 0) {
+                throw new IllegalStateException("Assessment '" + assessment.getTitle()
+                        + "' has no valid max points. Fix it before calculating a final grade.");
+            }
+        }
+
         List<AssessmentGradeDetail> breakdown = new ArrayList<>();
         BigDecimal finalGrade = BigDecimal.ZERO;
 
@@ -105,7 +112,9 @@ public class GradeCalculationService {
             detail.setWeight(assessment.getWeight());
             detail.setMaxPoints(assessment.getMaxPoints());
 
-            if (submissionOpt.isPresent() && "GRADED".equals(submissionOpt.get().getStatus())) {
+            // A GRADED submission without a score is treated as not graded yet
+            if (submissionOpt.isPresent() && "GRADED".equals(submissionOpt.get().getStatus())
+                    && submissionOpt.get().getScore() != null) {
                 Submission submission = submissionOpt.get();
                 BigDecimal score = submission.getScore();
                 detail.setScore(score);

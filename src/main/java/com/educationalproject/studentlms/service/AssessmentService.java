@@ -7,6 +7,7 @@ import com.educationalproject.studentlms.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Service
@@ -44,6 +45,14 @@ public class AssessmentService {
                 .existsByTeacherIdAndCourseSectionId(teacher.getId(), courseSection.getId());
         if (!teachesThisSection) {
             throw new SecurityException("You do not teach this course section");
+        }
+
+        if (request.getMaxPoints() == null || request.getMaxPoints().signum() <= 0) {
+            throw new IllegalArgumentException("maxPoints must be greater than 0");
+        }
+        if (request.getWeight() == null || request.getWeight().signum() <= 0
+                || request.getWeight().compareTo(BigDecimal.valueOf(100)) > 0) {
+            throw new IllegalArgumentException("weight must be greater than 0 and at most 100");
         }
 
         Assessment assessment = new Assessment();

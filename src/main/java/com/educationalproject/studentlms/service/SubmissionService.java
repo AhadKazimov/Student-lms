@@ -6,6 +6,8 @@ import com.educationalproject.studentlms.dto.SubmitAssignmentRequest;
 import com.educationalproject.studentlms.entity.*;
 import com.educationalproject.studentlms.repository.*;
 import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -83,7 +85,19 @@ public class SubmissionService {
             throw new SecurityException("You do not teach this course section");
         }
 
-        submission.setScore(request.getScore());
+        BigDecimal score = request.getScore();
+        BigDecimal maxPoints = submission.getAssessment().getMaxPoints();
+        if (score == null) {
+            throw new IllegalArgumentException("score is required");
+        }
+        if (score.signum() < 0) {
+            throw new IllegalArgumentException("score cannot be negative");
+        }
+        if (maxPoints != null && score.compareTo(maxPoints) > 0) {
+            throw new IllegalArgumentException("score cannot exceed the assessment's max points (" + maxPoints + ")");
+        }
+
+        submission.setScore(score);
         submission.setFeedback(request.getFeedback());
         submission.setStatus("GRADED");
         submission = submissionRepository.save(submission);
