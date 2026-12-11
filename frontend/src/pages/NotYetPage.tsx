@@ -9,7 +9,7 @@ export function NotYetPage() {
       <div className="card login-card">
         <h1>Hello, {user?.firstName}</h1>
         <p>
-          The {role} screens aren't built yet; only the student side is ready. You can use
+          The {role} screens aren't built yet; only the student and teacher sides are ready. You can use
           the API through Swagger UI at <a href="/swagger-ui.html">/swagger-ui.html</a> meanwhile.
         </p>
         <button type="button" onClick={logout}>Log out</button>

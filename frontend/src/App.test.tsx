@@ -102,13 +102,33 @@ describe('login and access', () => {
     expect(tokenStore.get()).toBeNull()
   })
 
-  it('tells a teacher their screens are not built yet', async () => {
-    backend(nigar)
+  it('tells an admin their screens are not built yet', async () => {
+    backend({ ...nigar, role: 'ADMIN', teacherId: null })
     tokenStore.set('tok-1')
     renderApp('/')
 
-    expect(await screen.findByText(/teacher screens aren't built yet/)).toBeInTheDocument()
+    expect(await screen.findByText(/admin screens aren't built yet/)).toBeInTheDocument()
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+  })
+
+  it('gives a teacher the teacher menu and keeps them off student pages', async () => {
+    backend(nigar)
+    tokenStore.set('tok-1')
+    renderApp('/transcript')
+
+    const nav = await screen.findByRole('navigation')
+    expect(nav).toHaveTextContent('My sections')
+    expect(nav).not.toHaveTextContent('Transcript')
+    expect(await screen.findByRole('heading', { name: 'Welcome, Nigar' })).toBeInTheDocument()
+  })
+
+  it('keeps a student off teacher pages', async () => {
+    backend()
+    tokenStore.set('tok-1')
+    renderApp('/sections')
+
+    expect(await screen.findByRole('heading', { name: 'Welcome, Ali' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation')).toHaveTextContent('Transcript')
   })
 
   it('shows a retry when the server cannot be reached', async () => {

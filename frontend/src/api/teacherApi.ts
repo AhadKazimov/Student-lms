@@ -1,0 +1,95 @@
+import { useQuery } from '@tanstack/react-query'
+import { api } from './client'
+import type {
+  AssessmentInput, AssessmentSubmissions, ClassGrade, ClassMeeting, ExamPaper, MaterialInput, MyRatings,
+  SectionAssessments, SectionStudent, TeacherSection,
+} from './teacherTypes'
+import type { Material } from './types'
+
+const T = '/api/teacher'
+
+// ---------- reads ----------
+
+export const fetchTeacherSections = () => api<TeacherSection[]>(`${T}/sections`)
+export const fetchSectionStudents = (id: number) => api<SectionStudent[]>(`${T}/sections/${id}/students`)
+export const fetchSectionAssessments = (id: number) => api<SectionAssessments>(`${T}/sections/${id}/assessments`)
+export const fetchSectionMaterials = (id: number) => api<Material[]>(`${T}/sections/${id}/materials`)
+export const fetchSubmissions = (assessmentId: number) =>
+  api<AssessmentSubmissions>(`${T}/assessments/${assessmentId}/submissions`)
+export const fetchClassMeeting = (scheduleId: number, date: string) =>
+  api<ClassMeeting>(`${T}/attendance?scheduleId=${scheduleId}&date=${encodeURIComponent(date)}`)
+export const fetchRatings = () => api<MyRatings>(`${T}/feedback`)
+export const fetchExams = () => api<ExamPaper[]>(`${T}/exams`)
+
+// ---------- writes ----------
+
+const assessmentBody = (a: AssessmentInput) => ({
+  title: a.title.trim(),
+  description: a.description.trim() || null,
+  type: a.type,
+  maxPoints: a.maxPoints,
+  weight: a.weight,
+  dueDate: a.dueDate || null,
+})
+
+export const createAssessment = (courseSectionId: number, a: AssessmentInput) =>
+  api<unknown>(`${T}/assessments`, { method: 'POST', body: { courseSectionId, ...assessmentBody(a) } })
+export const updateAssessment = (id: number, a: AssessmentInput) =>
+  api<unknown>(`${T}/assessments/${id}`, { method: 'PUT', body: assessmentBody(a) })
+export const deleteAssessment = (id: number) => api<unknown>(`${T}/assessments/${id}`, { method: 'DELETE' })
+
+const materialBody = (m: MaterialInput) => ({
+  title: m.title.trim(),
+  description: m.description.trim() || null,
+  fileUrl: m.fileUrl.trim() || null,
+  materialType: m.materialType.trim() || null,
+})
+
+export const createMaterial = (courseSectionId: number, m: MaterialInput) =>
+  api<unknown>(`${T}/materials`, { method: 'POST', body: { courseSectionId, ...materialBody(m) } })
+export const updateMaterial = (id: number, m: MaterialInput) =>
+  api<unknown>(`${T}/materials/${id}`, { method: 'PUT', body: materialBody(m) })
+export const deleteMaterial = (id: number) => api<unknown>(`${T}/materials/${id}`, { method: 'DELETE' })
+
+export const gradeSubmission = (submissionId: number, score: number, feedback: string) =>
+  api<unknown>(`${T}/grade`, { method: 'POST', body: { submissionId, score, feedback: feedback.trim() || null } })
+
+export const markAttendance = (scheduleId: number, studentId: number, date: string, status: string, note: string) =>
+  api<string>(`${T}/attendance`, { method: 'POST', body: { scheduleId, studentId, date, status, note: note.trim() || null } })
+
+export const calculateGrades = (sectionId: number) =>
+  api<ClassGrade[]>(`${T}/sections/${sectionId}/calculate-grades`, { method: 'POST' })
+
+export const submitExam = (courseSectionId: number, examType: string, fileUrl: string) =>
+  api<ExamPaper>(`${T}/exams`, { method: 'POST', body: { courseSectionId, examType, fileUrl: fileUrl.trim() } })
+
+// ---------- hooks ----------
+
+export const tkeys = {
+  sections: ['t-sections'] as const,
+  students: (id: number) => ['t-students', id] as const,
+  assessments: (id: number) => ['t-assessments', id] as const,
+  materials: (id: number) => ['t-materials', id] as const,
+  submissions: (id: number) => ['t-submissions', id] as const,
+  meeting: (scheduleId: number, date: string) => ['t-meeting', scheduleId, date] as const,
+  ratings: ['t-ratings'] as const,
+  exams: ['t-exams'] as const,
+}
+
+export const useTeacherSections = () => useQuery({ queryKey: tkeys.sections, queryFn: fetchTeacherSections })
+export const useSectionStudents = (id: number) =>
+  useQuery({ queryKey: tkeys.students(id), queryFn: () => fetchSectionStudents(id) })
+export const useSectionAssessments = (id: number) =>
+  useQuery({ queryKey: tkeys.assessments(id), queryFn: () => fetchSectionAssessments(id) })
+export const useSectionMaterials = (id: number) =>
+  useQuery({ queryKey: tkeys.materials(id), queryFn: () => fetchSectionMaterials(id) })
+export const useSubmissions = (id: number) =>
+  useQuery({ queryKey: tkeys.submissions(id), queryFn: () => fetchSubmissions(id) })
+export const useClassMeeting = (scheduleId: number | null, date: string | null) =>
+  useQuery({
+    queryKey: tkeys.meeting(scheduleId ?? 0, date ?? ''),
+    queryFn: () => fetchClassMeeting(scheduleId!, date!),
+    enabled: scheduleId !== null && !!date,
+  })
+export const useRatings = () => useQuery({ queryKey: tkeys.ratings, queryFn: fetchRatings })
+export const useExams = () => useQuery({ queryKey: tkeys.exams, queryFn: fetchExams })

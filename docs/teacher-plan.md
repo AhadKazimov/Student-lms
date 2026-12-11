@@ -31,11 +31,11 @@ Every endpoint checks that the teacher teaches the section (403 otherwise), like
 - **Weights:** creating or editing an assessment that would take the section past 100% gets 409, naming the weight still free.
 - **Editing an assessment:** max points can't drop below a score already given.
 
-## Phase T1: shared frontend changes
+## Phase T1: shared frontend changes ✅ done
 - The menu depends on the role: student or teacher. Only admins still see the "not built yet" note.
 - Messages and Account are shared by both roles as they are.
 
-## Phase T2: teacher screens
+## Phase T2: teacher screens ✅ done
 
 | Screen | What it does |
 |---|---|
@@ -45,12 +45,12 @@ Every endpoint checks that the teacher teaches the section (403 otherwise), like
 | Section page, tab **Assessments** | List with submitted/graded counts and weight left; create, edit, delete |
 | Grading | One assessment: every student, ungraded first; score (checked against max points) and feedback inline, save one at a time |
 | Section page, tab **Materials** | Post a link, edit, delete |
-| Section page, tab **Attendance** | Pick a class meeting (date limited to that weekday in the semester); the register with Present / Late / Excused / Absent per student and a note; "Mark everyone present" to start from |
+| Section page, tab **Attendance** | Pick a class meeting (only past dates on that weekday in the semester); the register with Present / Late / Excused / Absent per student and a note; "Mark unmarked as present" to start from; only changed rows are saved |
 | Exam papers | Send a paper (type and link) for admin review; see status and the admin's comment |
 | My ratings | Average, count and comments |
 
 ## Phase T3: checks
-- Frontend tests for every screen with the fake backend; backend unit and real-database tests for every new endpoint and rule.
+- ✅ Frontend tests for every screen with the fake backend (`src/pages/teacher/TeacherScreens.test.tsx`, 16 tests, today fixed to 16 September 2026); backend unit and real-database tests for every new endpoint and rule (T0).
 - Try it as Nigar on the running app. Grading and attendance change data, so that check uses test records created for it and removed afterwards, or is shown to you first.
 - README and this plan updated.
 

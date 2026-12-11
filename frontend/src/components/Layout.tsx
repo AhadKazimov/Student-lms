@@ -11,16 +11,25 @@ const STUDENT_MENU = [
   { to: '/messages', label: 'Messages' },
 ]
 
-/** Header with the user's name and logout, a menu, and the current page. */
+const TEACHER_MENU = [
+  { to: '/', label: 'Dashboard', end: true },
+  { to: '/sections', label: 'My sections' },
+  { to: '/exams', label: 'Exam papers' },
+  { to: '/ratings', label: 'My ratings' },
+  { to: '/messages', label: 'Messages' },
+]
+
+/** Header with the user's name and logout, the menu for their role, and the current page. */
 export function Layout() {
   const { user, logout } = useAuth()
+  const menu = user?.role === 'TEACHER' ? TEACHER_MENU : STUDENT_MENU
 
   return (
     <div className="shell">
       <header className="topbar">
         <span className="brand">Student LMS</span>
         <nav aria-label="Main" className="menu">
-          {STUDENT_MENU.map((item) => (
+          {menu.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end}>
               {item.label}
             </NavLink>

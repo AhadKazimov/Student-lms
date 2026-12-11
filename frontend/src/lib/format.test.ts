@@ -62,3 +62,14 @@ describe('format helpers', () => {
     expect(gradedSoFar([line(80, 50, 40), line(90, 50, 45)])).toBeNull()
   })
 })
+
+describe('meetingDates', () => {
+  it('lists the weekday from the semester start up to today, newest first', async () => {
+    const { meetingDates } = await import('./format')
+    expect(meetingDates('MONDAY', '2026-09-01', '2027-01-15', new Date(2026, 8, 16, 12)))
+      .toEqual(['2026-09-14', '2026-09-07'])
+    expect(meetingDates('MONDAY', '2026-09-01', '2026-09-10', new Date(2026, 11, 1))).toEqual(['2026-09-07'])
+    expect(meetingDates('MONDAY', '2026-09-01', '2027-01-15', new Date(2026, 8, 6))).toEqual([])
+    expect(meetingDates('MONDAY', null, null, new Date())).toEqual([])
+  })
+})

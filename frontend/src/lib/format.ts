@@ -92,3 +92,28 @@ export function gradedSoFar(lines: { score: number | null; weight: number | null
   const earned = graded.reduce((sum, l) => sum + (l.contribution ?? 0), 0)
   return { earned, weight, percent: (earned / weight) * 100 }
 }
+
+/** ISO date "2026-09-07" of a local Date. */
+export function isoDate(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+/**
+ * The dates a weekly class meets: every given weekday from the semester start to the earlier of its end
+ * and `until`, newest first. Without semester dates there are none.
+ */
+export function meetingDates(dayOfWeek: string, start: string | null, end: string | null, until: Date): string[] {
+  if (!start || !end) return []
+  const last = parseLocal(end) < until ? parseLocal(end) : until
+  const d = parseLocal(start)
+  while (apiDay(d) !== dayOfWeek.toUpperCase()) d.setDate(d.getDate() + 1)
+  const dates: string[] = []
+  for (; d <= last; d.setDate(d.getDate() + 7)) dates.push(isoDate(d))
+  return dates.reverse()
+}
+
+/** "1 student", "2 students". */
+export function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? '' : 's'}`
+}

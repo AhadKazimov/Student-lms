@@ -1,0 +1,142 @@
+// Shapes of the teacher endpoints' JSON (see TeacherViews.java).
+
+export interface ClassSlot {
+  scheduleId: number
+  dayOfWeek: string
+  startTime: string
+  endTime: string
+  building: string
+  roomNumber: string
+}
+
+export interface TeacherSection {
+  courseSectionId: number
+  courseCode: string
+  courseName: string
+  credits: number | null
+  sectionCode: string
+  semesterId: number
+  semester: string
+  semesterStart: string | null
+  semesterEnd: string | null
+  status: string | null
+  myRole: string | null
+  capacity: number | null
+  activeStudents: number
+  classes: ClassSlot[]
+}
+
+export interface SectionStudent {
+  studentId: number
+  enrollmentId: number
+  firstName: string
+  lastName: string
+  email: string
+  universityNumber: string | null
+  status: string
+  finalGrade: number | null
+  letterGrade: string | null
+}
+
+export interface AssessmentSummary {
+  assessmentId: number
+  title: string
+  description: string | null
+  type: string | null
+  maxPoints: number
+  weight: number
+  dueDate: string | null
+  submitted: number
+  graded: number
+}
+
+export interface SectionAssessments {
+  totalWeight: number
+  weightLeft: number
+  activeStudents: number
+  assessments: AssessmentSummary[]
+}
+
+export interface SubmissionRow {
+  studentId: number
+  studentName: string
+  universityNumber: string | null
+  enrollmentStatus: string
+  submissionId: number | null
+  status: string | null
+  submittedAt: string | null
+  late: boolean
+  textAnswer: string | null
+  fileUrl: string | null
+  score: number | null
+  feedback: string | null
+}
+
+export interface AssessmentSubmissions {
+  courseSectionId: number
+  courseCode: string
+  sectionCode: string
+  assessment: AssessmentSummary
+  rows: SubmissionRow[]
+}
+
+export interface AttendanceRow {
+  studentId: number
+  studentName: string
+  universityNumber: string | null
+  status: string | null
+  note: string | null
+}
+
+export interface ClassMeeting {
+  scheduleId: number
+  courseSectionId: number
+  courseCode: string
+  sectionCode: string
+  date: string
+  dayOfWeek: string
+  startTime: string
+  endTime: string
+  students: AttendanceRow[]
+}
+
+export interface MyRatings {
+  average: number | null
+  count: number
+  ratings: { rating: number; comment: string | null; courseCode: string; sectionCode: string; createdAt: string | null }[]
+}
+
+export interface ClassGrade {
+  studentId: number
+  studentName: string
+  finalGrade: number | null
+  letterGrade: string | null
+}
+
+export interface ExamPaper {
+  examId: number
+  courseSectionId: number
+  courseCode: string
+  teacherId: number
+  examType: string
+  fileUrl: string
+  status: string
+  adminComment: string | null
+}
+
+export interface MaterialInput {
+  title: string
+  description: string
+  fileUrl: string
+  materialType: string
+}
+
+export interface AssessmentInput {
+  title: string
+  description: string
+  type: string
+  maxPoints: number
+  weight: number
+  /** "2026-10-15T23:59" or empty for none */
+  dueDate: string
+}

@@ -1,0 +1,324 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AssessmentSummary, ExamPaper, SubmissionRow } from '../../api/teacherTypes'
+import { fail, ok } from '../../test/fakeServer'
+import { renderApp } from '../../test/renderApp'
+import { assessments, meeting, row, summary, teacherBackend } from '../../test/teacher'
+
+beforeEach(() => {
+  // Only the date is faked (timers stay real): Wednesday 16 September 2026, noon.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 8, 16, 12, 0))
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+describe('dashboard and sections', () => {
+  it("shows work waiting to be graded and today's classes (none on a Wednesday)", async () => {
+    teacherBackend({
+      'GET /api/teacher/sections/1/assessments': () => ok(assessments([summary(1, 'Midterm', { submitted: 2, graded: 1 })])),
+    })
+    renderApp('/')
+
+    expect(await screen.findByRole('link', { name: 'CS101: Midterm' })).toHaveAttribute('href', '/grading/1')
+    expect(screen.getByText('1 to grade')).toBeInTheDocument()
+    expect(screen.getByText('No classes today.')).toBeInTheDocument()
+  })
+
+  it('offers to take attendance for a class today', async () => {
+    vi.setSystemTime(new Date(2026, 8, 14, 8, 0)) // a Monday
+    teacherBackend({ 'GET /api/teacher/sections/1/assessments': () => ok(assessments([])) })
+    renderApp('/')
+
+    expect(await screen.findByRole('link', { name: 'Take attendance' }))
+      .toHaveAttribute('href', '/sections/1?tab=attendance&schedule=1&date=2026-09-14')
+  })
+
+  it('lists sections with students and class times', async () => {
+    teacherBackend({})
+    renderApp('/sections')
+
+    expect(await screen.findByText('Intro to Programming')).toBeInTheDocument()
+    expect(screen.getByText(/2 of 30 students/)).toBeInTheDocument()
+    expect(screen.getByText('Monday 09:00–10:30, room 101')).toBeInTheDocument()
+  })
+
+  it('refuses a section the teacher does not teach', async () => {
+    teacherBackend({})
+    renderApp('/sections/9')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('You do not teach this course section.')
+  })
+})
+
+describe('students tab', () => {
+  const students = [
+    { studentId: 1, enrollmentId: 1, firstName: 'Ali', lastName: 'Valiyev', email: 'ali@uni.edu', universityNumber: '2026-0001',
+      status: 'ACTIVE', finalGrade: null, letterGrade: null },
+    { studentId: 3, enrollmentId: 3, firstName: 'Gone', lastName: 'Student', email: 'g@uni.edu', universityNumber: null,
+      status: 'DROPPED', finalGrade: null, letterGrade: null },
+  ]
+
+  it('calculates final grades after confirming, then shows them', async () => {
+    let graded = false
+    const server = teacherBackend({
+      'GET /api/teacher/sections/1/students': () => ok(graded ? [{ ...students[0], finalGrade: 87, letterGrade: 'B+' }, students[1]] : students),
+      'POST /api/teacher/sections/1/calculate-grades': () => { graded = true; return ok([{ studentId: 1, studentName: 'Ali Valiyev', finalGrade: 87, letterGrade: 'B+' }]) },
+    })
+    renderApp('/sections/1')
+    const user = userEvent.setup()
+
+    expect(await screen.findByText('1 active student')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Calculate final grades' }))
+    expect(server.calls.some((c) => c.method === 'POST')).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Calculate' }))
+
+    expect(await screen.findByText('Final grades saved for 1 student.')).toBeInTheDocument()
+    expect(await screen.findByText('87 B+')).toBeInTheDocument()
+  })
+
+  it('explains why grades cannot be calculated', async () => {
+    teacherBackend({
+      'GET /api/teacher/sections/1/students': () => ok(students),
+      'POST /api/teacher/sections/1/calculate-grades': () => fail(409, 'Assessment weights for this section sum to 70%, not 100%.'),
+    })
+    renderApp('/sections/1')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Calculate final grades' }))
+    await user.click(screen.getByRole('button', { name: 'Calculate' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('sum to 70%')
+  })
+})
+
+describe('assessments tab', () => {
+  it('creates an assessment within the weight left', async () => {
+    let list: AssessmentSummary[] = [summary(1, 'Midterm', { weight: 70, submitted: 1 })]
+    const server = teacherBackend({
+      'GET /api/teacher/sections/1/assessments': () => ok(assessments(list)),
+      'POST /api/teacher/assessments': (b) => { list = [...list, summary(2, 'Quiz 1', { weight: 30 })]; return ok(b) },
+    })
+    renderApp('/sections/1?tab=assessments')
+    const user = userEvent.setup()
+
+    expect(await screen.findByText(/Weights add up to 70% · 30% left/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'New assessment' }))
+    const form = screen.getByRole('form', { name: 'New assessment' })
+    await user.type(within(form).getByLabelText('Title'), 'Quiz 1')
+    await user.selectOptions(within(form).getByLabelText('Type'), 'QUIZ')
+    await user.clear(within(form).getByLabelText('Max points'))
+    await user.type(within(form).getByLabelText('Max points'), '20')
+    await user.type(within(form).getByLabelText(/Weight/), '35')
+    expect(within(form).getByText('Only 30% of the weight is left.')).toBeInTheDocument()
+    expect(within(form).getByRole('button', { name: 'Create assessment' })).toBeDisabled()
+    await user.clear(within(form).getByLabelText(/Weight/))
+    await user.type(within(form).getByLabelText(/Weight/), '30')
+    await user.click(within(form).getByRole('button', { name: 'Create assessment' }))
+
+    expect(await screen.findByRole('article', { name: 'Quiz 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'New assessment' })).not.toBeInTheDocument()
+    expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({
+      courseSectionId: 1, title: 'Quiz 1', description: null, type: 'QUIZ', maxPoints: 20, weight: 30, dueDate: null,
+    })
+  })
+
+  it('edits with the current values filled in', async () => {
+    const server = teacherBackend({
+      'GET /api/teacher/sections/1/assessments': () => ok(assessments([summary(1, 'Midterm', { weight: 30, dueDate: '2026-10-15T23:59:00' })])),
+      'PUT /api/teacher/assessments/1': (b) => ok(b),
+    })
+    renderApp('/sections/1?tab=assessments')
+    const user = userEvent.setup()
+
+    await user.click(within(await screen.findByRole('article', { name: 'Midterm' })).getByRole('button', { name: 'Edit' }))
+    const form = screen.getByRole('form', { name: 'Edit assessment' })
+    expect(within(form).getByLabelText('Title')).toHaveValue('Midterm')
+    expect(within(form).getByText('up to 100')).toBeInTheDocument()
+    await user.clear(within(form).getByLabelText('Title'))
+    await user.type(within(form).getByLabelText('Title'), 'Midterm exam')
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }))
+
+    await vi.waitFor(() => expect(server.calls.find((c) => c.method === 'PUT')?.body)
+      .toMatchObject({ title: 'Midterm exam', weight: 30, dueDate: '2026-10-15T23:59' }))
+  })
+
+  it('deletes only after confirming, and only without submitted work', async () => {
+    let list = [summary(1, 'Midterm', { submitted: 1 }), summary(2, 'Draft quiz', { weight: 10 })]
+    teacherBackend({
+      'GET /api/teacher/sections/1/assessments': () => ok(assessments(list)),
+      'DELETE /api/teacher/assessments/2': () => { list = list.slice(0, 1); return ok({ message: 'Assessment deleted' }) },
+    })
+    renderApp('/sections/1?tab=assessments')
+    const user = userEvent.setup()
+
+    const midterm = await screen.findByRole('article', { name: 'Midterm' })
+    expect(within(midterm).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
+    expect(within(midterm).getByText(/work was submitted/)).toBeInTheDocument()
+
+    await user.click(within(screen.getByRole('article', { name: 'Draft quiz' })).getByRole('button', { name: 'Delete' }))
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+
+    await vi.waitFor(() => expect(screen.queryByRole('article', { name: 'Draft quiz' })).not.toBeInTheDocument())
+  })
+})
+
+describe('materials tab', () => {
+  it('posts a link and checks it', async () => {
+    const server = teacherBackend({
+      'GET /api/teacher/sections/1/materials': () => ok([]),
+      'POST /api/teacher/materials': (b) => ok(b),
+    })
+    renderApp('/sections/1?tab=materials')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Post material' }))
+    const form = screen.getByRole('form', { name: 'New material' })
+    await user.type(within(form).getByLabelText('Title'), 'Week 2 slides')
+    await user.type(within(form).getByLabelText('Link'), 'slides.pdf')
+    expect(within(form).getByRole('button', { name: 'Post' })).toBeDisabled()
+    await user.clear(within(form).getByLabelText('Link'))
+    await user.type(within(form).getByLabelText('Link'), 'https://x.test/w2.pdf')
+    await user.click(within(form).getByRole('button', { name: 'Post' }))
+
+    await vi.waitFor(() => expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({
+      courseSectionId: 1, title: 'Week 2 slides', description: null, fileUrl: 'https://x.test/w2.pdf', materialType: null,
+    }))
+  })
+})
+
+describe('attendance tab', () => {
+  it('offers only past class dates, newest first', async () => {
+    teacherBackend({ 'GET /api/teacher/attendance?scheduleId=1&date=2026-09-14': () => ok(meeting('2026-09-14')) })
+    renderApp('/sections/1?tab=attendance')
+
+    const date = await screen.findByLabelText('Date')
+    expect([...(date as HTMLSelectElement).options].map((o) => o.value)).toEqual(['2026-09-14', '2026-09-07'])
+  })
+
+  it('marks everyone present, changes one, and saves only the changes', async () => {
+    const server = teacherBackend({
+      'GET /api/teacher/attendance?scheduleId=1&date=2026-09-07': () => ok(meeting('2026-09-07', { 1: 'PRESENT' })),
+      'POST /api/teacher/attendance': () => ok('Attendance marked'),
+    })
+    renderApp('/sections/1?tab=attendance&schedule=1&date=2026-09-07')
+    const user = userEvent.setup()
+
+    expect(await screen.findByRole('button', { name: 'Nothing to save' })).toBeDisabled()
+    expect(screen.getByText('1 not marked yet')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Mark unmarked as present' }))
+    await user.click(within(screen.getByRole('radiogroup', { name: 'Status of Leyla Mammadova' })).getByRole('radio', { name: 'Late' }))
+    await user.type(screen.getByLabelText('Note for Leyla Mammadova'), 'bus')
+    await user.click(screen.getByRole('button', { name: 'Save 1 change' }))
+
+    expect(await screen.findByText('Saved.')).toBeInTheDocument()
+    const posts = server.calls.filter((c) => c.method === 'POST')
+    expect(posts.map((c) => c.body)).toEqual([{ scheduleId: 1, studentId: 2, date: '2026-09-07', status: 'LATE', note: 'bus' }])
+  })
+
+  it('reports students whose mark could not be saved', async () => {
+    teacherBackend({
+      'GET /api/teacher/attendance?scheduleId=1&date=2026-09-07': () => ok(meeting('2026-09-07')),
+      'POST /api/teacher/attendance': () => fail(409, 'Only active students can be marked; this enrollment is DROPPED'),
+    })
+    renderApp('/sections/1?tab=attendance&schedule=1&date=2026-09-07')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Mark unmarked as present' }))
+    await user.click(screen.getByRole('button', { name: 'Save 2 changes' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('2 could not be saved')
+    expect(alert).toHaveTextContent('Ali Valiyev: Only active students can be marked')
+  })
+})
+
+describe('grading', () => {
+  const data = (rows: SubmissionRow[]) => ({
+    courseSectionId: 1, courseCode: 'CS101', sectionCode: 'A',
+    assessment: summary(1, 'Midterm', { maxPoints: 50, submitted: 2, graded: 1 }), rows,
+  })
+
+  it('shows work waiting first and saves a grade within max points', async () => {
+    let rows = [
+      row(1, 'Ali Valiyev', { submissionId: 10, status: 'GRADED', score: 40, submittedAt: '2026-09-10T10:00:00' }),
+      row(2, 'Leyla Mammadova', { submissionId: 11, status: 'SUBMITTED', late: true, textAnswer: 'my essay', submittedAt: '2026-09-12T10:00:00' }),
+      row(3, 'Nobody Here'),
+    ]
+    const server = teacherBackend({
+      'GET /api/teacher/assessments/1/submissions': () => ok(data(rows)),
+      'POST /api/teacher/grade': () => {
+        rows = rows.map((r) => r.studentId === 2 ? { ...r, status: 'GRADED', score: 45 } : r)
+        return ok({})
+      },
+    })
+    renderApp('/grading/1')
+    const user = userEvent.setup()
+
+    const leyla = await screen.findByRole('article', { name: 'Leyla Mammadova' })
+    expect(screen.queryByRole('article', { name: 'Ali Valiyev' })).not.toBeInTheDocument()
+    expect(within(leyla).getByText('Submitted, late')).toBeInTheDocument()
+    expect(within(leyla).getByText('my essay')).toBeInTheDocument()
+
+    await user.type(within(leyla).getByLabelText(/Score/), '55')
+    expect(within(leyla).getByText('The score cannot be above 50.')).toBeInTheDocument()
+    expect(within(leyla).getByRole('button', { name: 'Save grade' })).toBeDisabled()
+    await user.clear(within(leyla).getByLabelText(/Score/))
+    await user.type(within(leyla).getByLabelText(/Score/), '45')
+    await user.type(within(leyla).getByLabelText(/Feedback/), 'Well argued')
+    await user.click(within(leyla).getByRole('button', { name: 'Save grade' }))
+
+    await vi.waitFor(() => expect(server.calls.find((c) => c.method === 'POST')?.body)
+      .toEqual({ submissionId: 11, score: 45, feedback: 'Well argued' }))
+    expect(await screen.findByText('Nothing is waiting to be graded.')).toBeInTheDocument()
+
+    await user.click(screen.getByLabelText(/Show graded work/))
+    expect(screen.getByRole('article', { name: 'Ali Valiyev' })).toBeInTheDocument()
+    expect(within(screen.getByRole('article', { name: 'Nobody Here' })).getByText('Nothing submitted')).toBeInTheDocument()
+  })
+})
+
+describe('exam papers and ratings', () => {
+  it('sends a paper and lists papers with the admin comment', async () => {
+    let papers: ExamPaper[] = [{ examId: 1, courseSectionId: 1, courseCode: 'CS101', teacherId: 1, examType: 'MIDTERM',
+      fileUrl: 'https://x.test/m.pdf', status: 'REJECTED', adminComment: 'Question 3 is unclear' }]
+    const server = teacherBackend({
+      'GET /api/teacher/exams': () => ok(papers),
+      'POST /api/teacher/exams': () => {
+        papers = [...papers, { ...papers[0], examId: 2, examType: 'FINAL', status: 'PENDING', adminComment: null }]
+        return ok(papers[1])
+      },
+    })
+    renderApp('/exams')
+    const user = userEvent.setup()
+
+    expect(await screen.findByText('Question 3 is unclear')).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Section'), '1')
+    await user.selectOptions(screen.getByLabelText('Type'), 'FINAL')
+    await user.type(screen.getByLabelText('Link to the paper'), 'https://x.test/final.pdf')
+    await user.click(screen.getByRole('button', { name: 'Send for review' }))
+
+    expect(await screen.findByText('Sent for review.')).toBeInTheDocument()
+    expect(await screen.findByText('Pending')).toBeInTheDocument()
+    expect(server.calls.find((c) => c.method === 'POST')?.body)
+      .toEqual({ courseSectionId: 1, examType: 'FINAL', fileUrl: 'https://x.test/final.pdf' })
+  })
+
+  it('shows the average and the comments', async () => {
+    teacherBackend({
+      'GET /api/teacher/feedback': () => ok({ average: 4.5, count: 2, ratings: [
+        { rating: 5, comment: 'Great', courseCode: 'CS101', sectionCode: 'A', createdAt: '2026-09-15T10:00:00' },
+        { rating: 4, comment: null, courseCode: 'CS101', sectionCode: 'A', createdAt: null },
+      ] }),
+    })
+    renderApp('/ratings')
+
+    expect(await screen.findByText('4.5 / 5')).toBeInTheDocument()
+    expect(screen.getByText('Great')).toBeInTheDocument()
+    expect(screen.getByLabelText('4 of 5')).toBeInTheDocument()
+    expect(screen.getByText('No comment')).toBeInTheDocument()
+  })
+})
