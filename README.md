@@ -241,7 +241,7 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 
 396 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Six test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests` and `ApiDocsTest` start the whole app against `lms_db`.
-- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest` and `StudentCourseServiceDbTest` and `StudentCourseServiceDbTest` run the timetable, clash, attendance, admin and student list queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
+- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest` and `StudentCourseServiceDbTest` run the timetable, clash, attendance, admin and student list queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
 
 ---
 
