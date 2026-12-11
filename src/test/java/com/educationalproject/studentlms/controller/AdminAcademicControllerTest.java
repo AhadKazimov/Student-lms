@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.controller;
 
+import java.util.List;
 import com.educationalproject.studentlms.dto.AssignTeacherRequest;
 import com.educationalproject.studentlms.dto.BuildingRequest;
 import com.educationalproject.studentlms.dto.ClassroomRequest;
@@ -74,10 +75,13 @@ class AdminAcademicControllerTest {
         teacher.setId(100);
         CourseSection section = new CourseSection();
         section.setId(5);
+        section.setSectionCode("CS101-A");
+        section.setSemester(semester);
         Building building = new Building();
         building.setId(6);
         Classroom classroom = new Classroom();
         classroom.setId(7);
+        classroom.setRoomNumber("101");
 
         lenient().when(departmentRepository.findById(1)).thenReturn(Optional.of(dept));
         lenient().when(courseRepository.findById(2)).thenReturn(Optional.of(course));
@@ -85,7 +89,7 @@ class AdminAcademicControllerTest {
         lenient().when(teacherRepository.findById(100)).thenReturn(Optional.of(teacher));
         lenient().when(courseSectionRepository.findById(5)).thenReturn(Optional.of(section));
         lenient().when(buildingRepository.findById(6)).thenReturn(Optional.of(building));
-        lenient().when(classroomRepository.findById(7)).thenReturn(Optional.of(classroom));
+        lenient().when(classroomRepository.findByIdForUpdate(7)).thenReturn(Optional.of(classroom));
 
         lenient().when(courseRepository.save(any(Course.class))).thenAnswer(inv -> withId(inv.getArgument(0), 20));
         lenient().when(courseSectionRepository.save(any(CourseSection.class))).thenAnswer(inv -> withId(inv.getArgument(0), 21));
@@ -283,6 +287,40 @@ class AdminAcademicControllerTest {
         void endMustBeAfterStart() {
             assertThatThrownBy(() -> controller.createClassSchedule(schedule("MONDAY", "10:00", "10:00")))
                     .hasMessage("endTime must be after startTime");
+        }
+
+        @Test
+        void looksForConflictsInSameRoomDayAndSemester() {
+            controller.createClassSchedule(schedule("wednesday", "09:00", "10:30"));
+
+            verify(classScheduleRepository).findRoomConflicts(7, "WEDNESDAY", 3, LocalTime.of(9, 0), LocalTime.of(10, 30));
+        }
+
+        @Test
+        void doubleBookedRoomIsAConflict() {
+            ClassSchedule existing = new ClassSchedule();
+            existing.setId(1);
+            existing.setStartTime(LocalTime.of(9, 0));
+            existing.setEndTime(LocalTime.of(10, 30));
+            CourseSection other = new CourseSection();
+            other.setSectionCode("MA101-B");
+            existing.setCourseSection(other);
+            when(classScheduleRepository.findRoomConflicts(7, "MONDAY", 3, LocalTime.of(10, 0), LocalTime.of(11, 0)))
+                    .thenReturn(List.of(existing));
+
+            assertThatThrownBy(() -> controller.createClassSchedule(schedule("monday", "10:00", "11:00")))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("Room 101 is already booked on MONDAY 09:00-10:30 (schedule 1, section MA101-B)");
+            verify(classScheduleRepository, never()).save(any());
+        }
+
+        @Test
+        void unknownClassroomIsBadRequest() {
+            ClassScheduleRequest r = schedule("MONDAY", "09:00", "10:00");
+            r.setClassroomId(99);
+            when(classroomRepository.findByIdForUpdate(99)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> controller.createClassSchedule(r)).hasMessageContaining("Classroom not found");
         }
 
         @Test

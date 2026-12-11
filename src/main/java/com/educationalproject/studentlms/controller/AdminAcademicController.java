@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.controller;
 
+import java.util.List;
+import org.springframework.transaction.annotation.Transactional;
 import com.educationalproject.studentlms.util.InputValidation;
 import java.time.DayOfWeek;
 import com.educationalproject.studentlms.util.RequestParsing;
@@ -151,13 +153,14 @@ public class AdminAcademicController {
     }
 
     @PostMapping("/class-schedules")
+    @Transactional
     public ResponseEntity<String> createClassSchedule(@RequestBody ClassScheduleRequest request) {
         InputValidation.requireValue(request.getCourseSectionId(), "courseSectionId");
         InputValidation.requireValue(request.getClassroomId(), "classroomId");
 
         CourseSection courseSection = courseSectionRepository.findById(request.getCourseSectionId())
                 .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + request.getCourseSectionId()));
-        Classroom classroom = classroomRepository.findById(request.getClassroomId())
+        Classroom classroom = classroomRepository.findByIdForUpdate(request.getClassroomId())
                 .orElseThrow(() -> new IllegalArgumentException("Classroom not found: " + request.getClassroomId()));
 
         DayOfWeek day = RequestParsing.parseEnum(DayOfWeek.class, request.getDayOfWeek(), "dayOfWeek");
@@ -165,6 +168,15 @@ public class AdminAcademicController {
         LocalTime end = RequestParsing.parseTime(request.getEndTime(), "endTime");
         if (!end.isAfter(start)) {
             throw new IllegalArgumentException("endTime must be after startTime");
+        }
+
+        List<ClassSchedule> conflicts = classScheduleRepository.findRoomConflicts(
+                classroom.getId(), day.name(), courseSection.getSemester().getId(), start, end);
+        if (!conflicts.isEmpty()) {
+            ClassSchedule c = conflicts.get(0);
+            throw new IllegalStateException("Room " + classroom.getRoomNumber() + " is already booked on " + day
+                    + " " + c.getStartTime() + "-" + c.getEndTime()
+                    + " (schedule " + c.getId() + ", section " + c.getCourseSection().getSectionCode() + ")");
         }
 
         ClassSchedule schedule = new ClassSchedule();
