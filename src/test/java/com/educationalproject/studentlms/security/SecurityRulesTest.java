@@ -1,5 +1,8 @@
 package com.educationalproject.studentlms.security;
 
+import com.educationalproject.studentlms.config.GlobalExceptionHandler;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PathVariable;
 import com.educationalproject.studentlms.config.SecurityConfig;
 import com.educationalproject.studentlms.controller.AuthController;
 import com.educationalproject.studentlms.entity.User;
@@ -40,7 +43,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                 "app.jwt.secret=test-secret-key-that-is-long-enough-for-hs256-signing",
                 "app.jwt.expiration-ms=3600000"
         })
-@Import({SecurityConfig.class, JwtService.class, CustomUserDetailsService.class, SecurityRulesTest.ProbeController.class})
+@Import({SecurityConfig.class, JwtService.class, CustomUserDetailsService.class, SecurityRulesTest.ProbeController.class,
+        GlobalExceptionHandler.class})
 class SecurityRulesTest {
 
     static final String SECRET = "test-secret-key-that-is-long-enough-for-hs256-signing";
@@ -50,6 +54,8 @@ class SecurityRulesTest {
         @GetMapping("/api/admin/probe") String admin() { return "ok"; }
         @GetMapping("/api/teacher/probe") String teacher() { return "ok"; }
         @GetMapping("/api/student/probe") String student() { return "ok"; }
+        @GetMapping("/api/student/probe/{sectionId}") String studentById(@PathVariable Integer sectionId) { return "ok"; }
+        @GetMapping("/api/student/probe-query") String studentQuery(@RequestParam Integer semesterId) { return "ok"; }
         @GetMapping("/api/messages/probe") String messages() { return "ok"; }
         @GetMapping("/api/students/probe") String studentsOther() { return "ok"; }
         @PostMapping("/api/students/register") String registerStudent() { return "ok"; }
@@ -247,6 +253,22 @@ class SecurityRulesTest {
     }
 
     // ---------- helpers ----------
+
+    // ---------- wrong value types ----------
+
+    @Test
+    void nonNumericPathIdIsClearBadRequest() throws Exception {
+        mvc.perform(withToken(get("/api/student/probe/abc"), tokenFor("STUDENT")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("sectionId must be a whole number"));
+    }
+
+    @Test
+    void nonNumericQueryValueIsClearBadRequest() throws Exception {
+        mvc.perform(withToken(get("/api/student/probe-query").param("semesterId", "1.5"), tokenFor("STUDENT")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("semesterId must be a whole number"));
+    }
 
     private String tokenFor(String role) {
         return jwtService.generateToken(role.toLowerCase() + "@uni.edu", role);

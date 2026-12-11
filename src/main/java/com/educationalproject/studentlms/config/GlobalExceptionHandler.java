@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.config;
 
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import java.time.DateTimeException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,15 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DateTimeException.class)
     public ResponseEntity<Map<String, String>> handleBadDate(DateTimeException e) {
         return build(HttpStatus.BAD_REQUEST, "Invalid date or time: " + e.getMessage());
+    }
+
+    /** A path or query value of the wrong type, e.g. ?courseSectionId=abc. */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, String>> handleWrongType(MethodArgumentTypeMismatchException e) {
+        Class<?> type = e.getRequiredType();
+        boolean number = type != null && (Number.class.isAssignableFrom(type)
+                || type == int.class || type == long.class);
+        return build(HttpStatus.BAD_REQUEST, e.getName() + (number ? " must be a whole number" : " has an invalid value"));
     }
 
     @ExceptionHandler(IllegalStateException.class)

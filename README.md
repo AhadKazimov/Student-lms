@@ -86,7 +86,7 @@ Every error has the same shape:
 | 403 | Logged in, but not allowed (wrong role, not your course, account deactivated) |
 | 409 | Conflicts with existing data: duplicate, section full, room already booked, ... |
 
-Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values such as `type`, `status` and `dayOfWeek` accept any letter case.
+Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values such as `type`, `status` and `dayOfWeek` accept any letter case. Ids must be whole numbers.
 
 ---
 
@@ -128,7 +128,7 @@ Teachers can only act on sections they are assigned to.
 | POST | `/api/teacher/assessments` | `courseSectionId`, `title`, `type`, `maxPoints`, `weight`, optional `description`, `dueDate` | `type`: `HOMEWORK`, `QUIZ`, `MIDTERM`, `FINAL`, `PROJECT`, `PRESENTATION`; `maxPoints` above 0; `weight` above 0 and at most 100 |
 | POST | `/api/teacher/grade` | `submissionId`, `score`, `feedback` | Score from 0 to the assessment's max points |
 | POST | `/api/teacher/calculate-grade` | `courseSectionId`, `studentId` | Calculates and saves the final grade |
-| POST | `/api/teacher/attendance` | `scheduleId`, `studentId`, `date`, `status`, `note` | `status`: `PRESENT`, `ABSENT`, `LATE`, `EXCUSED` |
+| POST | `/api/teacher/attendance` | `scheduleId`, `studentId`, `date`, `status`, `note` | `status`: `PRESENT`, `ABSENT`, `LATE`, `EXCUSED`. The date must fall on the class's weekday and inside its semester |
 | POST | `/api/teacher/exams` | `courseSectionId`, `examType`, `fileUrl` | Sent to the admin for review |
 | GET | `/api/teacher/exams` | | Your exam papers and their review status |
 
@@ -143,6 +143,8 @@ Students can only act on sections they are enrolled in.
 | POST | `/api/student/submit` | `assessmentId`, `fileUrl` and/or `textAnswer` | One submission per assessment; see [Late work](#late-work) |
 | GET | `/api/student/grade/{courseSectionId}` | | Current grade with a per-assessment breakdown |
 | GET | `/api/student/transcript` | | |
+| GET | `/api/student/schedule?semesterId=` | optional `semesterId` | Weekly timetable of active enrollments, Monday to Sunday: course, room, building, teachers |
+| GET | `/api/student/attendance?courseSectionId=` | optional `courseSectionId` | Per section: present / late / excused / absent counts, attendance rate, every marked class (newest first) |
 | POST | `/api/student/feedback` | `teacherId`, `courseSectionId`, `rating` (1–5), `comment` | One per teacher per section |
 
 ### Messaging (any logged-in user)
@@ -168,6 +170,9 @@ Students can only act on sections they are enrolled in.
 ### Late work
 Submissions after the due date are accepted. The response shows `submittedAt`, `dueDate` and `late: true`. Submitting exactly at the due date is on time; an assessment with no due date is never late.
 
+### Attendance rate
+(present + late) ÷ all marked classes, as a percentage with one decimal. Excused counts as not attended. A section with nothing marked yet has no rate (`null`).
+
 ### Timetable
 A new class schedule is rejected with 409 when, on the same day and at an overlapping time:
 - the **room** is already booked in the same semester,
@@ -184,9 +189,9 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-307 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Two test classes need MySQL running with the settings above:
+331 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Three test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests` starts the whole app against `lms_db`.
-- `ClassScheduleRepositoryDbTest` runs the timetable queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
+- `ClassScheduleRepositoryDbTest` and `StudentTimetableQueriesDbTest` run the timetable, clash and attendance queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
 
 ---
 

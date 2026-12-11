@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.util.InputValidation;
+import com.educationalproject.studentlms.entity.Semester;
 import com.educationalproject.studentlms.util.RequestParsing;
 import com.educationalproject.studentlms.dto.AttendanceRequest;
 import com.educationalproject.studentlms.entity.*;
@@ -40,6 +42,8 @@ public class AttendanceService {
         Teacher teacher = teacherRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new IllegalArgumentException("No teacher profile for this user"));
 
+        InputValidation.requireValue(request.getScheduleId(), "scheduleId");
+        InputValidation.requireValue(request.getStudentId(), "studentId");
         LocalDate date = RequestParsing.parseDate(request.getDate(), "date");
         Attendance.AttendanceStatus status =
                 RequestParsing.parseEnum(Attendance.AttendanceStatus.class, request.getStatus(), "status");
@@ -52,6 +56,17 @@ public class AttendanceService {
                 .existsByTeacherIdAndCourseSectionId(teacher.getId(), sectionId);
         if (!teachesThisSection) {
             throw new SecurityException("You do not teach this course section");
+        }
+
+        if (!date.getDayOfWeek().name().equals(schedule.getDayOfWeek())) {
+            throw new IllegalArgumentException("date " + date + " is a " + date.getDayOfWeek()
+                    + ", but this class meets on " + schedule.getDayOfWeek());
+        }
+        Semester semester = schedule.getCourseSection().getSemester();
+        if (semester != null && ((semester.getStartDate() != null && date.isBefore(semester.getStartDate()))
+                || (semester.getEndDate() != null && date.isAfter(semester.getEndDate())))) {
+            throw new IllegalArgumentException("date " + date + " is outside " + semester.getName()
+                    + " (" + semester.getStartDate() + " to " + semester.getEndDate() + ")");
         }
 
         Enrollment enrollment = enrollmentRepository.findByStudentIdAndCourseSectionId(request.getStudentId(), sectionId)

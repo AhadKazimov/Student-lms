@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.entity.Semester;
 import com.educationalproject.studentlms.dto.AttendanceRequest;
 import com.educationalproject.studentlms.entity.Attendance;
 import com.educationalproject.studentlms.entity.ClassSchedule;
@@ -47,6 +48,7 @@ class AttendanceServiceTest {
     @InjectMocks AttendanceService service;
 
     private ClassSchedule schedule;
+    private Semester semester;
     private Enrollment enrollment;
 
     @BeforeEach
@@ -58,11 +60,17 @@ class AttendanceServiceTest {
         lenient().when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         lenient().when(teacherRepository.findByUserId(1)).thenReturn(Optional.of(teacher));
 
+        semester = new Semester();
+        semester.setName("Fall 2026");
+        semester.setStartDate(LocalDate.of(2026, 9, 1));
+        semester.setEndDate(LocalDate.of(2027, 1, 15));
         CourseSection section = new CourseSection();
         section.setId(5);
+        section.setSemester(semester);
         schedule = new ClassSchedule();
         schedule.setId(7);
         schedule.setCourseSection(section);
+        schedule.setDayOfWeek("FRIDAY"); // 2026-12-11 is a Friday
         enrollment = new Enrollment();
         enrollment.setId(300);
         lenient().when(classScheduleRepository.findById(7)).thenReturn(Optional.of(schedule));
@@ -133,6 +141,40 @@ class AttendanceServiceTest {
         assertThatThrownBy(() -> service.markAttendance(EMAIL, request("2026-12-11", "PRESENT", null)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Schedule not found");
+    }
+
+    @Test
+    void dateOnAnotherWeekdayIsBadRequest() {
+        assertThatThrownBy(() -> service.markAttendance(EMAIL, request("2026-12-08", "present", null)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("date 2026-12-08 is a TUESDAY, but this class meets on FRIDAY");
+        verify(attendanceRepository, never()).save(any());
+    }
+
+    @Test
+    void dateOutsideSemesterIsBadRequest() {
+        assertThatThrownBy(() -> service.markAttendance(EMAIL, request("2027-01-22", "present", null)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("date 2027-01-22 is outside Fall 2026 (2026-09-01 to 2027-01-15)");
+        verify(attendanceRepository, never()).save(any());
+    }
+
+    @Test
+    void semesterWithoutDatesSkipsRangeCheck() {
+        semester.setStartDate(null);
+        semester.setEndDate(null);
+
+        service.markAttendance(EMAIL, request("2030-01-04", "present", null)); // a Friday
+
+        verify(attendanceRepository).save(any());
+    }
+
+    @Test
+    void missingScheduleIdIsBadRequest() {
+        AttendanceRequest r = request("2026-12-11", "present", null);
+        r.setScheduleId(null);
+
+        assertThatThrownBy(() -> service.markAttendance(EMAIL, r)).hasMessage("scheduleId is required");
     }
 
     private static AttendanceRequest request(String date, String status, String note) {

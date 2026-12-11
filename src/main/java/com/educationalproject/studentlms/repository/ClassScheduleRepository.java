@@ -85,4 +85,22 @@ public interface ClassScheduleRepository extends JpaRepository<ClassSchedule, In
             """)
     List<ScheduleClash> findAssignmentClashes(@Param("teacherId") Integer teacherId,
                                               @Param("sectionId") Integer sectionId);
+
+    /** Weekly classes of every section the student is actively enrolled in, optionally for one semester. */
+    @Query("""
+            select cs from ClassSchedule cs
+            join fetch cs.courseSection sec
+            join fetch sec.course
+            join fetch sec.semester
+            join fetch cs.classroom room
+            join fetch room.building
+            where exists (
+                select 1 from Enrollment e
+                where e.courseSection = sec
+                  and e.student.id = :studentId
+                  and e.status = 'ACTIVE')
+              and (:semesterId is null or sec.semester.id = :semesterId)
+            """)
+    List<ClassSchedule> findWeeklyScheduleForStudent(@Param("studentId") Integer studentId,
+                                                     @Param("semesterId") Integer semesterId);
 }
