@@ -1,0 +1,70 @@
+package com.educationalproject.studentlms.service;
+
+import com.educationalproject.studentlms.dto.AssessmentResponse;
+import com.educationalproject.studentlms.dto.CreateAssessmentRequest;
+import com.educationalproject.studentlms.entity.*;
+import com.educationalproject.studentlms.repository.*;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+
+@Service
+public class AssessmentService {
+
+    private final UserRepository userRepository;
+    private final TeacherRepository teacherRepository;
+    private final CourseSectionRepository courseSectionRepository;
+    private final TeacherCourseSectionRepository teacherCourseSectionRepository;
+    private final AssessmentRepository assessmentRepository;
+
+    public AssessmentService(UserRepository userRepository,
+                             TeacherRepository teacherRepository,
+                             CourseSectionRepository courseSectionRepository,
+                             TeacherCourseSectionRepository teacherCourseSectionRepository,
+                             AssessmentRepository assessmentRepository) {
+        this.userRepository = userRepository;
+        this.teacherRepository = teacherRepository;
+        this.courseSectionRepository = courseSectionRepository;
+        this.teacherCourseSectionRepository = teacherCourseSectionRepository;
+        this.assessmentRepository = assessmentRepository;
+    }
+
+    @Transactional
+    public AssessmentResponse createAssessment(String teacherEmail, CreateAssessmentRequest request) {
+        User user = userRepository.findByEmail(teacherEmail)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + teacherEmail));
+        Teacher teacher = teacherRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("No teacher profile for this user"));
+
+        CourseSection courseSection = courseSectionRepository.findById(request.getCourseSectionId())
+                .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + request.getCourseSectionId()));
+
+        boolean teachesThisSection = teacherCourseSectionRepository
+                .existsByTeacherIdAndCourseSectionId(teacher.getId(), courseSection.getId());
+        if (!teachesThisSection) {
+            throw new SecurityException("You do not teach this course section");
+        }
+
+        Assessment assessment = new Assessment();
+        assessment.setCourseSection(courseSection);
+        assessment.setTitle(request.getTitle());
+        assessment.setDescription(request.getDescription());
+        assessment.setType(Assessment.AssessmentType.valueOf(request.getType().toUpperCase()));
+        assessment.setMaxPoints(request.getMaxPoints());
+        assessment.setWeight(request.getWeight());
+        if (request.getDueDate() != null) {
+            assessment.setDueDate(LocalDateTime.parse(request.getDueDate()));
+        }
+        assessment = assessmentRepository.save(assessment);
+
+        AssessmentResponse response = new AssessmentResponse();
+        response.setAssessmentId(assessment.getId());
+        response.setTitle(assessment.getTitle());
+        response.setType(assessment.getType().name());
+        response.setMaxPoints(assessment.getMaxPoints());
+        response.setWeight(assessment.getWeight());
+        response.setSectionCode(courseSection.getSectionCode());
+        return response;
+    }
+}

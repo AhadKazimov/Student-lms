@@ -1,0 +1,4 @@
+# Copy to application-local.properties and fill in real values
+spring.datasource.password=
+app.jwt.secret=
+app.admin.password=

@@ -1,0 +1,103 @@
+package com.educationalproject.studentlms.service;
+
+import com.educationalproject.studentlms.dto.GradeSubmissionRequest;
+import com.educationalproject.studentlms.dto.SubmissionResponse;
+import com.educationalproject.studentlms.dto.SubmitAssignmentRequest;
+import com.educationalproject.studentlms.entity.*;
+import com.educationalproject.studentlms.repository.*;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class SubmissionService {
+
+    private final UserRepository userRepository;
+    private final StudentRepository studentRepository;
+    private final TeacherRepository teacherRepository;
+    private final AssessmentRepository assessmentRepository;
+    private final SubmissionRepository submissionRepository;
+    private final EnrollmentRepository enrollmentRepository;
+    private final TeacherCourseSectionRepository teacherCourseSectionRepository;
+
+    public SubmissionService(UserRepository userRepository,
+                             StudentRepository studentRepository,
+                             TeacherRepository teacherRepository,
+                             AssessmentRepository assessmentRepository,
+                             SubmissionRepository submissionRepository,
+                             EnrollmentRepository enrollmentRepository,
+                             TeacherCourseSectionRepository teacherCourseSectionRepository) {
+        this.userRepository = userRepository;
+        this.studentRepository = studentRepository;
+        this.teacherRepository = teacherRepository;
+        this.assessmentRepository = assessmentRepository;
+        this.submissionRepository = submissionRepository;
+        this.enrollmentRepository = enrollmentRepository;
+        this.teacherCourseSectionRepository = teacherCourseSectionRepository;
+    }
+
+    @Transactional
+    public SubmissionResponse submit(String studentEmail, SubmitAssignmentRequest request) {
+        User user = userRepository.findByEmail(studentEmail)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + studentEmail));
+        Student student = studentRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("No student profile for this user"));
+
+        Assessment assessment = assessmentRepository.findById(request.getAssessmentId())
+                .orElseThrow(() -> new IllegalArgumentException("Assessment not found: " + request.getAssessmentId()));
+
+        Integer sectionId = assessment.getCourseSection().getId();
+        boolean enrolled = enrollmentRepository.existsByStudentIdAndCourseSectionId(student.getId(), sectionId);
+        if (!enrolled) {
+            throw new SecurityException("You are not enrolled in this course section");
+        }
+
+        if (submissionRepository.existsByAssessmentIdAndStudentId(assessment.getId(), student.getId())) {
+            throw new IllegalStateException("You have already submitted this assessment");
+        }
+
+        Submission submission = new Submission();
+        submission.setAssessment(assessment);
+        submission.setStudent(student);
+        submission.setFileUrl(request.getFileUrl());
+        submission.setTextAnswer(request.getTextAnswer());
+        submission.setStatus("SUBMITTED");
+        submission = submissionRepository.save(submission);
+
+        return toResponse(submission);
+    }
+
+    @Transactional
+    public SubmissionResponse grade(String teacherEmail, GradeSubmissionRequest request) {
+        User user = userRepository.findByEmail(teacherEmail)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + teacherEmail));
+        Teacher teacher = teacherRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("No teacher profile for this user"));
+
+        Submission submission = submissionRepository.findById(request.getSubmissionId())
+                .orElseThrow(() -> new IllegalArgumentException("Submission not found: " + request.getSubmissionId()));
+
+        Integer sectionId = submission.getAssessment().getCourseSection().getId();
+        boolean teachesThisSection = teacherCourseSectionRepository
+                .existsByTeacherIdAndCourseSectionId(teacher.getId(), sectionId);
+        if (!teachesThisSection) {
+            throw new SecurityException("You do not teach this course section");
+        }
+
+        submission.setScore(request.getScore());
+        submission.setFeedback(request.getFeedback());
+        submission.setStatus("GRADED");
+        submission = submissionRepository.save(submission);
+
+        return toResponse(submission);
+    }
+
+    private SubmissionResponse toResponse(Submission submission) {
+        SubmissionResponse response = new SubmissionResponse();
+        response.setSubmissionId(submission.getId());
+        response.setAssessmentTitle(submission.getAssessment().getTitle());
+        response.setStatus(submission.getStatus());
+        response.setScore(submission.getScore());
+        response.setFeedback(submission.getFeedback());
+        return response;
+    }
+}

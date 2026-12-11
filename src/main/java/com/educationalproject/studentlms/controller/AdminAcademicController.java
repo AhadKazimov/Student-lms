@@ -1,0 +1,139 @@
+package com.educationalproject.studentlms.controller;
+
+import com.educationalproject.studentlms.dto.AssignTeacherRequest;
+import com.educationalproject.studentlms.dto.BuildingRequest;
+import com.educationalproject.studentlms.dto.ClassroomRequest;
+import com.educationalproject.studentlms.dto.ClassScheduleRequest;
+import com.educationalproject.studentlms.dto.CourseRequest;
+import com.educationalproject.studentlms.dto.CourseSectionRequest;
+import com.educationalproject.studentlms.entity.*;
+import com.educationalproject.studentlms.repository.*;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalTime;
+
+@RestController
+@RequestMapping("/api/admin")
+public class AdminAcademicController {
+
+    private final CourseRepository courseRepository;
+    private final DepartmentRepository departmentRepository;
+    private final CourseSectionRepository courseSectionRepository;
+    private final SemesterRepository semesterRepository;
+    private final TeacherCourseSectionRepository teacherCourseSectionRepository;
+    private final TeacherRepository teacherRepository;
+    private final BuildingRepository buildingRepository;
+    private final ClassroomRepository classroomRepository;
+    private final ClassScheduleRepository classScheduleRepository;
+
+    public AdminAcademicController(CourseRepository courseRepository,
+                                   DepartmentRepository departmentRepository,
+                                   CourseSectionRepository courseSectionRepository,
+                                   SemesterRepository semesterRepository,
+                                   TeacherCourseSectionRepository teacherCourseSectionRepository,
+                                   TeacherRepository teacherRepository,
+                                   BuildingRepository buildingRepository,
+                                   ClassroomRepository classroomRepository,
+                                   ClassScheduleRepository classScheduleRepository) {
+        this.courseRepository = courseRepository;
+        this.departmentRepository = departmentRepository;
+        this.courseSectionRepository = courseSectionRepository;
+        this.semesterRepository = semesterRepository;
+        this.teacherCourseSectionRepository = teacherCourseSectionRepository;
+        this.teacherRepository = teacherRepository;
+        this.buildingRepository = buildingRepository;
+        this.classroomRepository = classroomRepository;
+        this.classScheduleRepository = classScheduleRepository;
+    }
+
+    @PostMapping("/courses")
+    public ResponseEntity<String> createCourse(@RequestBody CourseRequest request) {
+        Department department = departmentRepository.findById(request.getDepartmentId())
+                .orElseThrow(() -> new IllegalArgumentException("Department not found: " + request.getDepartmentId()));
+
+        Course course = new Course();
+        course.setDepartment(department);
+        course.setCourseCode(request.getCourseCode());
+        course.setCourseName(request.getCourseName());
+        course.setDescription(request.getDescription());
+        course.setCredits(request.getCredits());
+        course = courseRepository.save(course);
+
+        return ResponseEntity.ok("Course created with ID: " + course.getId());
+    }
+
+    @PostMapping("/course-sections")
+    public ResponseEntity<String> createCourseSection(@RequestBody CourseSectionRequest request) {
+        Course course = courseRepository.findById(request.getCourseId())
+                .orElseThrow(() -> new IllegalArgumentException("Course not found: " + request.getCourseId()));
+        Semester semester = semesterRepository.findById(request.getSemesterId())
+                .orElseThrow(() -> new IllegalArgumentException("Semester not found: " + request.getSemesterId()));
+
+        CourseSection section = new CourseSection();
+        section.setCourse(course);
+        section.setSemester(semester);
+        section.setSectionCode(request.getSectionCode());
+        section.setCapacity(request.getCapacity());
+        section.setStatus("ACTIVE");
+        section = courseSectionRepository.save(section);
+
+        return ResponseEntity.ok("Course section created with ID: " + section.getId());
+    }
+
+    @PostMapping("/assign-teacher")
+    public ResponseEntity<String> assignTeacher(@RequestBody AssignTeacherRequest request) {
+        Teacher teacher = teacherRepository.findById(request.getTeacherId())
+                .orElseThrow(() -> new IllegalArgumentException("Teacher not found: " + request.getTeacherId()));
+        CourseSection section = courseSectionRepository.findById(request.getCourseSectionId())
+                .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + request.getCourseSectionId()));
+
+        TeacherCourseSection assignment = new TeacherCourseSection();
+        assignment.setTeacher(teacher);
+        assignment.setCourseSection(section);
+        assignment.setRole("PRIMARY");
+        teacherCourseSectionRepository.save(assignment);
+
+        return ResponseEntity.ok("Teacher " + teacher.getId() + " assigned to section " + section.getId());
+    }
+
+    @PostMapping("/buildings")
+    public ResponseEntity<String> createBuilding(@RequestBody BuildingRequest request) {
+        Building building = new Building();
+        building.setName(request.getName());
+        building.setAddress(request.getAddress());
+        building = buildingRepository.save(building);
+        return ResponseEntity.ok("Building created with ID: " + building.getId());
+    }
+
+    @PostMapping("/classrooms")
+    public ResponseEntity<String> createClassroom(@RequestBody ClassroomRequest request) {
+        Building building = buildingRepository.findById(request.getBuildingId())
+                .orElseThrow(() -> new IllegalArgumentException("Building not found: " + request.getBuildingId()));
+
+        Classroom classroom = new Classroom();
+        classroom.setBuilding(building);
+        classroom.setRoomNumber(request.getRoomNumber());
+        classroom.setCapacity(request.getCapacity());
+        classroom.setRoomType(request.getRoomType());
+        classroom = classroomRepository.save(classroom);
+        return ResponseEntity.ok("Classroom created with ID: " + classroom.getId());
+    }
+
+    @PostMapping("/class-schedules")
+    public ResponseEntity<String> createClassSchedule(@RequestBody ClassScheduleRequest request) {
+        CourseSection courseSection = courseSectionRepository.findById(request.getCourseSectionId())
+                .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + request.getCourseSectionId()));
+        Classroom classroom = classroomRepository.findById(request.getClassroomId())
+                .orElseThrow(() -> new IllegalArgumentException("Classroom not found: " + request.getClassroomId()));
+
+        ClassSchedule schedule = new ClassSchedule();
+        schedule.setCourseSection(courseSection);
+        schedule.setClassroom(classroom);
+        schedule.setDayOfWeek(request.getDayOfWeek());
+        schedule.setStartTime(LocalTime.parse(request.getStartTime()));
+        schedule.setEndTime(LocalTime.parse(request.getEndTime()));
+        schedule = classScheduleRepository.save(schedule);
+        return ResponseEntity.ok("Class schedule created with ID: " + schedule.getId());
+    }
+}

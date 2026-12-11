@@ -1,0 +1,110 @@
+package com.educationalproject.studentlms.controller;
+
+import com.educationalproject.studentlms.dto.StudentDetailResponse;
+import com.educationalproject.studentlms.dto.StudentResponse;
+import com.educationalproject.studentlms.dto.TeacherFeedbackResponse;
+import com.educationalproject.studentlms.dto.TeacherResponse;
+import com.educationalproject.studentlms.dto.TranscriptResponse;
+import com.educationalproject.studentlms.entity.Student;
+import com.educationalproject.studentlms.entity.Teacher;
+import com.educationalproject.studentlms.repository.StudentRepository;
+import com.educationalproject.studentlms.repository.TeacherRepository;
+import com.educationalproject.studentlms.service.TeacherFeedbackService;
+import com.educationalproject.studentlms.service.TranscriptService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/admin")
+public class AdminController {
+
+    private final StudentRepository studentRepository;
+    private final TeacherRepository teacherRepository;
+    private final TranscriptService transcriptService;
+    private final TeacherFeedbackService teacherFeedbackService;
+
+    public AdminController(StudentRepository studentRepository,
+                           TeacherRepository teacherRepository,
+                           TranscriptService transcriptService,
+                           TeacherFeedbackService teacherFeedbackService) {
+        this.studentRepository = studentRepository;
+        this.teacherRepository = teacherRepository;
+        this.transcriptService = transcriptService;
+        this.teacherFeedbackService = teacherFeedbackService;
+    }
+
+    @GetMapping("/students")
+    public ResponseEntity<List<StudentResponse>> getAllStudents() {
+        List<StudentResponse> students = studentRepository.findAll().stream()
+                .map(this::toStudentResponse)
+                .toList();
+        return ResponseEntity.ok(students);
+    }
+
+    @GetMapping("/students/{id}")
+    public ResponseEntity<StudentDetailResponse> getStudentById(@PathVariable Integer id) {
+        Student student = studentRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Student not found: " + id));
+        return ResponseEntity.ok(toStudentDetailResponse(student));
+    }
+
+    @GetMapping("/students/{id}/transcript")
+    public ResponseEntity<TranscriptResponse> getStudentTranscript(@PathVariable Integer id) {
+        return ResponseEntity.ok(transcriptService.getTranscriptById(id));
+    }
+
+    @GetMapping("/teachers")
+    public ResponseEntity<List<TeacherResponse>> getAllTeachers() {
+        List<TeacherResponse> teachers = teacherRepository.findAll().stream()
+                .map(this::toTeacherResponse)
+                .toList();
+        return ResponseEntity.ok(teachers);
+    }
+
+    @GetMapping("/teachers/{id}/feedback")
+    public ResponseEntity<List<TeacherFeedbackResponse>> getTeacherFeedback(@PathVariable Integer id) {
+        return ResponseEntity.ok(teacherFeedbackService.getFeedbackForTeacher(id));
+    }
+
+    private StudentResponse toStudentResponse(Student student) {
+        StudentResponse response = new StudentResponse();
+        response.setStudentId(student.getId());
+        response.setFirstName(student.getUser().getFirstName());
+        response.setLastName(student.getUser().getLastName());
+        response.setEmail(student.getUser().getEmail());
+        response.setSpecializationName(student.getSpecialization().getName());
+        response.setAdmissionYear(student.getAdmissionYear());
+        return response;
+    }
+
+    private StudentDetailResponse toStudentDetailResponse(Student student) {
+        StudentDetailResponse response = new StudentDetailResponse();
+        response.setStudentId(student.getId());
+        response.setFirstName(student.getUser().getFirstName());
+        response.setLastName(student.getUser().getLastName());
+        response.setEmail(student.getUser().getEmail());
+        response.setUniversityNumber(student.getUser().getUniversityNumber());
+        response.setSpecializationName(student.getSpecialization().getName());
+        response.setDepartmentName(student.getSpecialization().getDepartment().getName());
+        response.setAdmissionYear(student.getAdmissionYear());
+        response.setYearLevel(student.getYearLevel());
+        response.setCurrentGpa(student.getCurrentGpa());
+        response.setStatus(student.getStatus());
+        return response;
+    }
+
+    private TeacherResponse toTeacherResponse(Teacher teacher) {
+        TeacherResponse response = new TeacherResponse();
+        response.setTeacherId(teacher.getId());
+        response.setFirstName(teacher.getUser().getFirstName());
+        response.setLastName(teacher.getUser().getLastName());
+        response.setEmail(teacher.getUser().getEmail());
+        response.setDepartmentName(teacher.getDepartment().getName());
+        response.setSpecializationName(teacher.getSpecialization() != null ? teacher.getSpecialization().getName() : null);
+        response.setAcademicTitle(teacher.getAcademicTitle());
+        response.setOfficeNumber(teacher.getOfficeNumber());
+        return response;
+    }
+}

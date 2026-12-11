@@ -1,0 +1,124 @@
+package com.educationalproject.studentlms.service;
+
+import com.educationalproject.studentlms.dto.ExamResponse;
+import com.educationalproject.studentlms.dto.ReviewExamRequest;
+import com.educationalproject.studentlms.dto.SubmitExamRequest;
+import com.educationalproject.studentlms.entity.CourseSection;
+import com.educationalproject.studentlms.entity.ExamSubmission;
+import com.educationalproject.studentlms.entity.Teacher;
+import com.educationalproject.studentlms.entity.User;
+import com.educationalproject.studentlms.repository.*;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+public class ExamSubmissionService {
+
+    private final UserRepository userRepository;
+    private final TeacherRepository teacherRepository;
+    private final CourseSectionRepository courseSectionRepository;
+    private final TeacherCourseSectionRepository teacherCourseSectionRepository;
+    private final ExamSubmissionRepository examRepository;
+
+    public ExamSubmissionService(UserRepository userRepository,
+                                 TeacherRepository teacherRepository,
+                                 CourseSectionRepository courseSectionRepository,
+                                 TeacherCourseSectionRepository teacherCourseSectionRepository,
+                                 ExamSubmissionRepository examRepository) {
+        this.userRepository = userRepository;
+        this.teacherRepository = teacherRepository;
+        this.courseSectionRepository = courseSectionRepository;
+        this.teacherCourseSectionRepository = teacherCourseSectionRepository;
+        this.examRepository = examRepository;
+    }
+
+    private Teacher currentTeacher(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + email));
+        return teacherRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("No teacher profile for this user"));
+    }
+
+    @Transactional
+    public ExamResponse submit(String teacherEmail, SubmitExamRequest request) {
+        Teacher teacher = currentTeacher(teacherEmail);
+        CourseSection section = courseSectionRepository.findById(request.getCourseSectionId())
+                .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + request.getCourseSectionId()));
+
+        if (!teacherCourseSectionRepository.existsByTeacherIdAndCourseSectionId(teacher.getId(), section.getId())) {
+            throw new SecurityException("You do not teach this course section");
+        }
+        if (request.getExamType() == null || request.getExamType().isBlank()
+                || request.getFileUrl() == null || request.getFileUrl().isBlank()) {
+            throw new IllegalArgumentException("examType and fileUrl are required");
+        }
+
+        ExamSubmission exam = new ExamSubmission();
+        exam.setCourseSection(section);
+        exam.setTeacher(teacher);
+        exam.setExamType(request.getExamType().toUpperCase());
+        exam.setFileUrl(request.getFileUrl());
+        exam.setStatus(ExamSubmission.ExamStatus.PENDING);
+        return toResponse(examRepository.save(exam));
+    }
+
+    @Transactional(readOnly = true)
+    public List<ExamResponse> myExams(String teacherEmail) {
+        Teacher teacher = currentTeacher(teacherEmail);
+        return examRepository.findByTeacherId(teacher.getId()).stream().map(this::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ExamResponse> listForAdmin(String status) {
+        List<ExamSubmission> exams;
+        if (status == null || status.isBlank()) {
+            exams = examRepository.findAll();
+        } else {
+            exams = examRepository.findByStatus(ExamSubmission.ExamStatus.valueOf(status.toUpperCase()));
+        }
+        return exams.stream().map(this::toResponse).toList();
+    }
+
+    @Transactional
+    public ExamResponse review(Integer examId, ReviewExamRequest request) {
+        ExamSubmission exam = examRepository.findById(examId)
+                .orElseThrow(() -> new IllegalArgumentException("Exam submission not found: " + examId));
+
+        if (exam.getStatus() != ExamSubmission.ExamStatus.PENDING) {
+            throw new IllegalStateException("This exam was already " + exam.getStatus());
+        }
+
+        ExamSubmission.ExamStatus decision;
+        try {
+            decision = ExamSubmission.ExamStatus.valueOf(request.getDecision().toUpperCase());
+        } catch (Exception e) {
+            throw new IllegalArgumentException("decision must be APPROVED or REJECTED");
+        }
+        if (decision == ExamSubmission.ExamStatus.PENDING) {
+            throw new IllegalArgumentException("decision must be APPROVED or REJECTED");
+        }
+        if (decision == ExamSubmission.ExamStatus.REJECTED
+                && (request.getComment() == null || request.getComment().isBlank())) {
+            throw new IllegalArgumentException("A comment is required when rejecting an exam");
+        }
+
+        exam.setStatus(decision);
+        exam.setAdminComment(request.getComment());
+        return toResponse(examRepository.save(exam));
+    }
+
+    private ExamResponse toResponse(ExamSubmission e) {
+        ExamResponse r = new ExamResponse();
+        r.setExamId(e.getId());
+        r.setCourseSectionId(e.getCourseSection().getId());
+        r.setCourseCode(e.getCourseSection().getCourse().getCourseCode());
+        r.setTeacherId(e.getTeacher().getId());
+        r.setExamType(e.getExamType());
+        r.setFileUrl(e.getFileUrl());
+        r.setStatus(e.getStatus().name());
+        r.setAdminComment(e.getAdminComment());
+        return r;
+    }
+}

@@ -1,0 +1,147 @@
+package com.educationalproject.studentlms.service;
+
+import com.educationalproject.studentlms.dto.AssessmentGradeDetail;
+import com.educationalproject.studentlms.dto.FinalGradeResponse;
+import com.educationalproject.studentlms.entity.*;
+import com.educationalproject.studentlms.repository.*;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class GradeCalculationService {
+
+    private final AssessmentRepository assessmentRepository;
+    private final SubmissionRepository submissionRepository;
+    private final EnrollmentRepository enrollmentRepository;
+    private final StudentRepository studentRepository;
+    private final TeacherRepository teacherRepository;
+    private final UserRepository userRepository;
+    private final TeacherCourseSectionRepository teacherCourseSectionRepository;
+
+    public GradeCalculationService(AssessmentRepository assessmentRepository,
+                                   SubmissionRepository submissionRepository,
+                                   EnrollmentRepository enrollmentRepository,
+                                   StudentRepository studentRepository,
+                                   TeacherRepository teacherRepository,
+                                   UserRepository userRepository,
+                                   TeacherCourseSectionRepository teacherCourseSectionRepository) {
+        this.assessmentRepository = assessmentRepository;
+        this.submissionRepository = submissionRepository;
+        this.enrollmentRepository = enrollmentRepository;
+        this.studentRepository = studentRepository;
+        this.teacherRepository = teacherRepository;
+        this.userRepository = userRepository;
+        this.teacherCourseSectionRepository = teacherCourseSectionRepository;
+    }
+
+    @Transactional
+    public FinalGradeResponse teacherCalculate(String teacherEmail, Integer courseSectionId, Integer studentId) {
+        User user = userRepository.findByEmail(teacherEmail)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + teacherEmail));
+        Teacher teacher = teacherRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("No teacher profile for this user"));
+
+        boolean teachesThisSection = teacherCourseSectionRepository
+                .existsByTeacherIdAndCourseSectionId(teacher.getId(), courseSectionId);
+        if (!teachesThisSection) {
+            throw new SecurityException("You do not teach this course section");
+        }
+
+        FinalGradeResponse response = calculate(courseSectionId, studentId);
+
+        Enrollment enrollment = enrollmentRepository.findByStudentIdAndCourseSectionId(studentId, courseSectionId)
+                .orElseThrow(() -> new IllegalArgumentException("Enrollment not found for this student/section"));
+        enrollment.setFinalGrade(response.getFinalGrade());
+        enrollment.setLetterGrade(response.getLetterGrade());
+        enrollmentRepository.save(enrollment);
+
+        return response;
+    }
+
+    public FinalGradeResponse studentViewGrade(String studentEmail, Integer courseSectionId) {
+        User user = userRepository.findByEmail(studentEmail)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + studentEmail));
+        Student student = studentRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("No student profile for this user"));
+
+        boolean enrolled = enrollmentRepository.existsByStudentIdAndCourseSectionId(student.getId(), courseSectionId);
+        if (!enrolled) {
+            throw new SecurityException("You are not enrolled in this course section");
+        }
+
+        return calculate(courseSectionId, student.getId());
+    }
+
+    private FinalGradeResponse calculate(Integer courseSectionId, Integer studentId) {
+        List<Assessment> assessments = assessmentRepository.findByCourseSectionId(courseSectionId);
+
+        BigDecimal totalWeight = assessments.stream()
+                .map(Assessment::getWeight)
+                .filter(w -> w != null)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        if (totalWeight.compareTo(BigDecimal.valueOf(100)) != 0) {
+            throw new IllegalStateException(
+                    "Assessment weights for this section sum to " + totalWeight +
+                            "%, not 100%. Fix the weights before calculating a final grade.");
+        }
+
+        List<AssessmentGradeDetail> breakdown = new ArrayList<>();
+        BigDecimal finalGrade = BigDecimal.ZERO;
+
+        for (Assessment assessment : assessments) {
+            Optional<Submission> submissionOpt =
+                    submissionRepository.findByAssessmentIdAndStudentId(assessment.getId(), studentId);
+
+            AssessmentGradeDetail detail = new AssessmentGradeDetail();
+            detail.setTitle(assessment.getTitle());
+            detail.setType(assessment.getType().name());
+            detail.setWeight(assessment.getWeight());
+            detail.setMaxPoints(assessment.getMaxPoints());
+
+            if (submissionOpt.isPresent() && "GRADED".equals(submissionOpt.get().getStatus())) {
+                Submission submission = submissionOpt.get();
+                BigDecimal score = submission.getScore();
+                detail.setScore(score);
+                detail.setStatus("GRADED");
+
+                BigDecimal contribution = score
+                        .divide(assessment.getMaxPoints(), 6, RoundingMode.HALF_UP)
+                        .multiply(assessment.getWeight());
+                detail.setContribution(contribution.setScale(2, RoundingMode.HALF_UP));
+                finalGrade = finalGrade.add(contribution);
+            } else {
+                detail.setScore(null);
+                detail.setStatus(submissionOpt.isPresent() ? "SUBMITTED_NOT_GRADED" : "NOT_SUBMITTED");
+                detail.setContribution(BigDecimal.ZERO);
+            }
+
+            breakdown.add(detail);
+        }
+
+        finalGrade = finalGrade.setScale(2, RoundingMode.HALF_UP);
+
+        FinalGradeResponse response = new FinalGradeResponse();
+        response.setStudentId(studentId);
+        response.setCourseSectionId(courseSectionId);
+        response.setFinalGrade(finalGrade);
+        response.setLetterGrade(toLetterGrade(finalGrade));
+        response.setBreakdown(breakdown);
+        return response;
+    }
+
+    private String toLetterGrade(BigDecimal grade) {
+        double g = grade.doubleValue();
+        if (g >= 90) return "A";
+        if (g >= 80) return "B";
+        if (g >= 70) return "C";
+        if (g >= 60) return "D";
+        return "F";
+    }
+}

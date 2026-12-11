@@ -1,0 +1,65 @@
+package com.educationalproject.studentlms.service;
+
+import com.educationalproject.studentlms.dto.AttendanceRequest;
+import com.educationalproject.studentlms.entity.*;
+import com.educationalproject.studentlms.repository.*;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+
+@Service
+public class AttendanceService {
+
+    private final UserRepository userRepository;
+    private final TeacherRepository teacherRepository;
+    private final ClassScheduleRepository classScheduleRepository;
+    private final EnrollmentRepository enrollmentRepository;
+    private final AttendanceRepository attendanceRepository;
+    private final TeacherCourseSectionRepository teacherCourseSectionRepository;
+
+    public AttendanceService(UserRepository userRepository,
+                             TeacherRepository teacherRepository,
+                             ClassScheduleRepository classScheduleRepository,
+                             EnrollmentRepository enrollmentRepository,
+                             AttendanceRepository attendanceRepository,
+                             TeacherCourseSectionRepository teacherCourseSectionRepository) {
+        this.userRepository = userRepository;
+        this.teacherRepository = teacherRepository;
+        this.classScheduleRepository = classScheduleRepository;
+        this.enrollmentRepository = enrollmentRepository;
+        this.attendanceRepository = attendanceRepository;
+        this.teacherCourseSectionRepository = teacherCourseSectionRepository;
+    }
+
+    @Transactional
+    public String markAttendance(String teacherEmail, AttendanceRequest request) {
+        User user = userRepository.findByEmail(teacherEmail)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + teacherEmail));
+        Teacher teacher = teacherRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("No teacher profile for this user"));
+
+        ClassSchedule schedule = classScheduleRepository.findById(request.getScheduleId())
+                .orElseThrow(() -> new IllegalArgumentException("Schedule not found: " + request.getScheduleId()));
+
+        Integer sectionId = schedule.getCourseSection().getId();
+        boolean teachesThisSection = teacherCourseSectionRepository
+                .existsByTeacherIdAndCourseSectionId(teacher.getId(), sectionId);
+        if (!teachesThisSection) {
+            throw new SecurityException("You do not teach this course section");
+        }
+
+        Enrollment enrollment = enrollmentRepository.findByStudentIdAndCourseSectionId(request.getStudentId(), sectionId)
+                .orElseThrow(() -> new IllegalArgumentException("Student is not enrolled in this course section"));
+
+        Attendance attendance = new Attendance();
+        attendance.setEnrollment(enrollment);
+        attendance.setSchedule(schedule);
+        attendance.setDate(LocalDate.parse(request.getDate()));
+        attendance.setStatus(Attendance.AttendanceStatus.valueOf(request.getStatus().toUpperCase()));
+        attendance.setNote(request.getNote());
+        attendanceRepository.save(attendance);
+
+        return "Attendance marked: " + request.getStatus() + " for student " + request.getStudentId();
+    }
+}

@@ -1,0 +1,90 @@
+package com.educationalproject.studentlms.service;
+
+import com.educationalproject.studentlms.dto.EnrollRequest;
+import com.educationalproject.studentlms.dto.EnrollmentResponse;
+import com.educationalproject.studentlms.dto.MaterialResponse;
+import com.educationalproject.studentlms.entity.*;
+import com.educationalproject.studentlms.repository.*;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.List;
+
+@Service
+public class StudentEnrollmentService {
+
+    private final UserRepository userRepository;
+    private final StudentRepository studentRepository;
+    private final CourseSectionRepository courseSectionRepository;
+    private final EnrollmentRepository enrollmentRepository;
+    private final MaterialRepository materialRepository;
+
+    public StudentEnrollmentService(UserRepository userRepository,
+                                    StudentRepository studentRepository,
+                                    CourseSectionRepository courseSectionRepository,
+                                    EnrollmentRepository enrollmentRepository,
+                                    MaterialRepository materialRepository) {
+        this.userRepository = userRepository;
+        this.studentRepository = studentRepository;
+        this.courseSectionRepository = courseSectionRepository;
+        this.enrollmentRepository = enrollmentRepository;
+        this.materialRepository = materialRepository;
+    }
+
+    @Transactional
+    public EnrollmentResponse enroll(String studentEmail, EnrollRequest request) {
+        User user = userRepository.findByEmail(studentEmail)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + studentEmail));
+
+        Student student = studentRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("No student profile for this user"));
+
+        CourseSection courseSection = courseSectionRepository.findById(request.getCourseSectionId())
+                .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + request.getCourseSectionId()));
+
+        if (enrollmentRepository.existsByStudentIdAndCourseSectionId(student.getId(), courseSection.getId())) {
+            throw new IllegalStateException("Already enrolled in this course section");
+        }
+
+        Enrollment enrollment = new Enrollment();
+        enrollment.setStudent(student);
+        enrollment.setCourseSection(courseSection);
+        enrollment.setEnrollmentDate(LocalDate.now());
+        enrollment.setStatus("ACTIVE");
+        enrollment = enrollmentRepository.save(enrollment);
+
+        EnrollmentResponse response = new EnrollmentResponse();
+        response.setEnrollmentId(enrollment.getId());
+        response.setCourseCode(courseSection.getCourse().getCourseCode());
+        response.setCourseName(courseSection.getCourse().getCourseName());
+        response.setSectionCode(courseSection.getSectionCode());
+        response.setStatus(enrollment.getStatus());
+        return response;
+    }
+
+    public List<MaterialResponse> getMaterialsForSection(String studentEmail, Integer courseSectionId) {
+        User user = userRepository.findByEmail(studentEmail)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + studentEmail));
+
+        Student student = studentRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("No student profile for this user"));
+
+        boolean enrolled = enrollmentRepository.existsByStudentIdAndCourseSectionId(student.getId(), courseSectionId);
+        if (!enrolled) {
+            throw new SecurityException("You are not enrolled in this course section");
+        }
+
+        List<Material> materials = materialRepository.findByCourseSectionId(courseSectionId);
+        return materials.stream().map(m -> {
+            MaterialResponse response = new MaterialResponse();
+            response.setMaterialId(m.getId());
+            response.setTitle(m.getTitle());
+            response.setDescription(m.getDescription());
+            response.setFileUrl(m.getFileUrl());
+            response.setMaterialType(m.getMaterialType());
+            response.setCourseSectionCode(m.getCourseSection().getSectionCode());
+            return response;
+        }).toList();
+    }
+}

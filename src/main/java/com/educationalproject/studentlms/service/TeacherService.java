@@ -1,0 +1,76 @@
+package com.educationalproject.studentlms.service;
+
+import com.educationalproject.studentlms.dto.RegisterTeacherRequest;
+import com.educationalproject.studentlms.dto.TeacherResponse;
+import com.educationalproject.studentlms.entity.Department;
+import com.educationalproject.studentlms.entity.Specialization;
+import com.educationalproject.studentlms.entity.Teacher;
+import com.educationalproject.studentlms.entity.User;
+import com.educationalproject.studentlms.repository.DepartmentRepository;
+import com.educationalproject.studentlms.repository.SpecializationRepository;
+import com.educationalproject.studentlms.repository.TeacherRepository;
+import com.educationalproject.studentlms.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class TeacherService {
+
+    private final UserRepository userRepository;
+    private final TeacherRepository teacherRepository;
+    private final DepartmentRepository departmentRepository;
+    private final SpecializationRepository specializationRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    public TeacherService(UserRepository userRepository,
+                          TeacherRepository teacherRepository,
+                          DepartmentRepository departmentRepository,
+                          SpecializationRepository specializationRepository,
+                          PasswordEncoder passwordEncoder) {
+        this.userRepository = userRepository;
+        this.teacherRepository = teacherRepository;
+        this.departmentRepository = departmentRepository;
+        this.specializationRepository = specializationRepository;
+        this.passwordEncoder = passwordEncoder;
+    }
+
+    @Transactional
+    public TeacherResponse registerTeacher(RegisterTeacherRequest request) {
+        Department department = departmentRepository.findById(request.getDepartmentId())
+                .orElseThrow(() -> new IllegalArgumentException("Department not found: " + request.getDepartmentId()));
+
+        Specialization specialization = null;
+        if (request.getSpecializationId() != null) {
+            specialization = specializationRepository.findById(request.getSpecializationId())
+                    .orElseThrow(() -> new IllegalArgumentException("Specialization not found: " + request.getSpecializationId()));
+        }
+
+        User user = new User();
+        user.setFirstName(request.getFirstName());
+        user.setLastName(request.getLastName());
+        user.setEmail(request.getEmail());
+        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        user.setRole(User.Role.TEACHER);
+        user = userRepository.save(user);
+
+        Teacher teacher = new Teacher();
+        teacher.setUser(user);
+        teacher.setDepartment(department);
+        teacher.setSpecialization(specialization);
+        teacher.setAcademicTitle(request.getAcademicTitle());
+        teacher.setOfficeNumber(request.getOfficeNumber());
+        teacher = teacherRepository.save(teacher);
+
+        TeacherResponse response = new TeacherResponse();
+        response.setTeacherId(teacher.getId());
+        response.setFirstName(user.getFirstName());
+        response.setLastName(user.getLastName());
+        response.setEmail(user.getEmail());
+        response.setDepartmentName(department.getName());
+        response.setSpecializationName(specialization != null ? specialization.getName() : null);
+        response.setAcademicTitle(teacher.getAcademicTitle());
+        response.setOfficeNumber(teacher.getOfficeNumber());
+        return response;
+    }
+}
