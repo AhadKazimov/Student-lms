@@ -40,14 +40,19 @@ public final class InputValidation {
 
     /** Checks the password as given (not trimmed: spaces are allowed in passwords). */
     public static String requirePassword(String value) {
+        return requirePassword(value, "password");
+    }
+
+    /** A new password: 8 to 72 characters (72 is the most BCrypt uses). */
+    public static String requirePassword(String value, String field) {
         if (value == null || value.isEmpty()) {
-            throw new IllegalArgumentException("password is required");
+            throw new IllegalArgumentException(field + " is required");
         }
         if (value.length() < MIN_PASSWORD_LENGTH) {
-            throw new IllegalArgumentException("password must be at least " + MIN_PASSWORD_LENGTH + " characters");
+            throw new IllegalArgumentException(field + " must be at least " + MIN_PASSWORD_LENGTH + " characters");
         }
         if (value.length() > MAX_PASSWORD_LENGTH) {
-            throw new IllegalArgumentException("password must be at most " + MAX_PASSWORD_LENGTH + " characters");
+            throw new IllegalArgumentException(field + " must be at most " + MAX_PASSWORD_LENGTH + " characters");
         }
         return value;
     }

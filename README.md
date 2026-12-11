@@ -48,7 +48,7 @@ The database URL and user are in `application.properties` (`jdbc:mysql://localho
 .\mvnw.cmd spring-boot:run
 ```
 
-The API listens on `http://localhost:8080`. On first start an admin account is created: **`admin@university.edu`** with the password from `app.admin.password`.
+The API listens on `http://localhost:8080`. On first start an admin account is created: **`admin@university.edu`** with the password from `app.admin.password`. That setting is only used when the account is first created; to change the admin password later, log in and use `POST /api/account/password`.
 
 ---
 
@@ -98,6 +98,12 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 |---|---|---|
 | POST | `/api/auth/login` | `email`, `password` |
 
+### Any logged-in user
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| POST | `/api/account/password` | `currentPassword`, `newPassword` | New password 8–72 characters and different from the current one. Existing tokens stay valid until they expire |
+
 ### Admin (`ADMIN` role)
 
 | Method | Path | Body / parameters | Notes |
@@ -117,6 +123,10 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 | POST | `/api/admin/class-schedules` | `courseSectionId`, `classroomId`, `dayOfWeek`, `startTime`, `endTime` | See [Timetable rules](#timetable) |
 | GET | `/api/admin/exams?status=` | optional `status`: `PENDING`, `APPROVED`, `REJECTED` | Exam papers sent by teachers |
 | POST | `/api/admin/exams/{id}/review` | `decision` (`APPROVED` or `REJECTED`), `comment` | A comment is required to reject |
+| GET | `/api/admin/users/{id}` | | Login account: name, email, role, active |
+| POST | `/api/admin/users/{id}/deactivate` | | Blocks login; the user's tokens stop working at once. You cannot deactivate yourself |
+| POST | `/api/admin/users/{id}/activate` | | |
+| POST | `/api/admin/users/{id}/reset-password` | `newPassword` | For someone who forgot theirs; tell them to change it after logging in |
 
 ### Teacher (`TEACHER` role)
 
@@ -189,7 +199,7 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-331 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Three test classes need MySQL running with the settings above:
+348 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Three test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests` starts the whole app against `lms_db`.
 - `ClassScheduleRepositoryDbTest` and `StudentTimetableQueriesDbTest` run the timetable, clash and attendance queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
 

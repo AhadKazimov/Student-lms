@@ -57,6 +57,7 @@ class SecurityRulesTest {
         @GetMapping("/api/student/probe/{sectionId}") String studentById(@PathVariable Integer sectionId) { return "ok"; }
         @GetMapping("/api/student/probe-query") String studentQuery(@RequestParam Integer semesterId) { return "ok"; }
         @GetMapping("/api/messages/probe") String messages() { return "ok"; }
+        @PostMapping("/api/account/password") String changePassword() { return "ok"; }
         @GetMapping("/api/students/probe") String studentsOther() { return "ok"; }
         @PostMapping("/api/students/register") String registerStudent() { return "ok"; }
         @PostMapping("/api/teachers/register") String registerTeacher() { return "ok"; }
@@ -253,6 +254,25 @@ class SecurityRulesTest {
     }
 
     // ---------- helpers ----------
+
+    // ---------- own account ----------
+
+    @ParameterizedTest(name = "{0} can change own password")
+    @CsvSource({"ADMIN", "TEACHER", "STUDENT"})
+    void everyRoleCanReachChangePassword(String role) throws Exception {
+        mvc.perform(withToken(post("/api/account/password"), tokenFor(role))).andExpect(status().isOk());
+    }
+
+    @Test
+    void changePasswordNeedsLogin() throws Exception {
+        mvc.perform(post("/api/account/password")).andExpect(status().isUnauthorized());
+    }
+
+    @ParameterizedTest(name = "{0} on admin user actions -> 403")
+    @CsvSource({"TEACHER", "STUDENT"})
+    void onlyAdminManagesAccounts(String role) throws Exception {
+        mvc.perform(withToken(get("/api/admin/probe"), tokenFor(role))).andExpect(status().isForbidden());
+    }
 
     // ---------- wrong value types ----------
 
