@@ -6,6 +6,7 @@ import com.educationalproject.studentlms.dto.ClassScheduleRequest;
 import com.educationalproject.studentlms.dto.ClassroomRequest;
 import com.educationalproject.studentlms.dto.CourseRequest;
 import com.educationalproject.studentlms.dto.CourseSectionRequest;
+import com.educationalproject.studentlms.dto.UpdateSectionRequest;
 import com.educationalproject.studentlms.entity.*;
 import com.educationalproject.studentlms.repository.*;
 import com.educationalproject.studentlms.util.InputValidation;
@@ -30,6 +31,12 @@ public class AdminAcademicService {
     private final BuildingRepository buildingRepository;
     private final ClassroomRepository classroomRepository;
     private final ClassScheduleRepository classScheduleRepository;
+    private final EnrollmentRepository enrollmentRepository;
+    private final AssessmentRepository assessmentRepository;
+    private final MaterialRepository materialRepository;
+    private final ExamSubmissionRepository examSubmissionRepository;
+    private final TeacherFeedbackRepository teacherFeedbackRepository;
+    private final AttendanceRepository attendanceRepository;
 
     public AdminAcademicService(CourseRepository courseRepository,
                                 DepartmentRepository departmentRepository,
@@ -39,7 +46,13 @@ public class AdminAcademicService {
                                 TeacherRepository teacherRepository,
                                 BuildingRepository buildingRepository,
                                 ClassroomRepository classroomRepository,
-                                ClassScheduleRepository classScheduleRepository) {
+                                ClassScheduleRepository classScheduleRepository,
+                                EnrollmentRepository enrollmentRepository,
+                                AssessmentRepository assessmentRepository,
+                                MaterialRepository materialRepository,
+                                ExamSubmissionRepository examSubmissionRepository,
+                                TeacherFeedbackRepository teacherFeedbackRepository,
+                                AttendanceRepository attendanceRepository) {
         this.courseRepository = courseRepository;
         this.departmentRepository = departmentRepository;
         this.courseSectionRepository = courseSectionRepository;
@@ -49,6 +62,12 @@ public class AdminAcademicService {
         this.buildingRepository = buildingRepository;
         this.classroomRepository = classroomRepository;
         this.classScheduleRepository = classScheduleRepository;
+        this.enrollmentRepository = enrollmentRepository;
+        this.assessmentRepository = assessmentRepository;
+        this.materialRepository = materialRepository;
+        this.examSubmissionRepository = examSubmissionRepository;
+        this.teacherFeedbackRepository = teacherFeedbackRepository;
+        this.attendanceRepository = attendanceRepository;
     }
 
     @Transactional
@@ -175,8 +194,269 @@ public class AdminAcademicService {
             throw new IllegalArgumentException("endTime must be after startTime");
         }
 
+        checkClashes(courseSection, classroom, day, start, end, null);
+
+        ClassSchedule schedule = new ClassSchedule();
+        schedule.setCourseSection(courseSection);
+        schedule.setClassroom(classroom);
+        schedule.setDayOfWeek(day.name());
+        schedule.setStartTime(start);
+        schedule.setEndTime(end);
+        schedule = classScheduleRepository.save(schedule);
+        return schedule.getId();
+    }
+
+    // ===================== edit and delete =====================
+
+    private static final java.util.Set<String> SECTION_STATUSES = java.util.Set.of("ACTIVE", "CLOSED", "CANCELLED");
+
+    /** Same rules as creating; the code must stay unique. Credits changes also change GPAs that use this course. */
+    @Transactional
+    public void updateCourse(Integer id, CourseRequest request) {
+        Course course = courseRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Course not found: " + id));
+        InputValidation.requireValue(request.getDepartmentId(), "departmentId");
+        String courseCode = InputValidation.requireText(request.getCourseCode(), "courseCode", 30).toUpperCase();
+        String courseName = InputValidation.requireText(request.getCourseName(), "courseName", 150);
+        InputValidation.requireValue(request.getCredits(), "credits");
+        InputValidation.optionalRange(request.getCredits(), "credits", 0, 30);
+        if (courseRepository.existsByCourseCodeIgnoreCaseAndIdNot(courseCode, id)) {
+            throw new IllegalStateException("A course with code " + courseCode + " already exists");
+        }
+        Department department = departmentRepository.findById(request.getDepartmentId())
+                .orElseThrow(() -> new IllegalArgumentException("Department not found: " + request.getDepartmentId()));
+
+        course.setDepartment(department);
+        course.setCourseCode(courseCode);
+        course.setCourseName(courseName);
+        course.setDescription(request.getDescription());
+        course.setCredits(request.getCredits());
+        courseRepository.save(course);
+    }
+
+    /** Only a course with no sections can be deleted. */
+    @Transactional
+    public void deleteCourse(Integer id) {
+        Course course = courseRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Course not found: " + id));
+        if (courseSectionRepository.existsByCourseId(id)) {
+            throw new IllegalStateException("Course " + course.getCourseCode() + " has sections; delete them first");
+        }
+        courseRepository.delete(course);
+    }
+
+    /**
+     * Section code, capacity and status. Status: ACTIVE (open for enrollment), CLOSED (no new enrollments)
+     * or CANCELLED. Capacity cannot drop below the number of students actively enrolled.
+     */
+    @Transactional
+    public void updateSection(Integer id, UpdateSectionRequest request) {
+        CourseSection section = courseSectionRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + id));
+        String sectionCode = InputValidation.requireText(request.getSectionCode(), "sectionCode", 30);
+        InputValidation.optionalRange(request.getCapacity(), "capacity", 1, 10_000);
+        String status = InputValidation.requireText(request.getStatus(), "status", 30).toUpperCase();
+        if (!SECTION_STATUSES.contains(status)) {
+            throw new IllegalArgumentException("status must be one of ACTIVE, CLOSED, CANCELLED");
+        }
+        if (request.getCapacity() != null) {
+            long enrolled = enrollmentRepository.countByCourseSectionIdAndStatus(id, "ACTIVE");
+            if (request.getCapacity() < enrolled) {
+                throw new IllegalStateException("capacity " + request.getCapacity() + " is below the "
+                        + enrolled + " students already enrolled");
+            }
+        }
+        section.setSectionCode(sectionCode);
+        section.setCapacity(request.getCapacity());
+        section.setStatus(status);
+        courseSectionRepository.save(section);
+    }
+
+    /**
+     * Only an empty section can be deleted: no enrollments, assessments, materials, exam papers, feedback
+     * or schedules. The database would otherwise delete those with it. Teacher assignments go with it.
+     * To stop a section that has students, set its status to CANCELLED instead.
+     */
+    @Transactional
+    public void deleteSection(Integer id) {
+        CourseSection section = courseSectionRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + id));
+        List<String> blockers = new java.util.ArrayList<>();
+        if (enrollmentRepository.existsByCourseSectionId(id)) blockers.add("enrollments");
+        if (assessmentRepository.existsByCourseSectionId(id)) blockers.add("assessments");
+        if (materialRepository.existsByCourseSectionId(id)) blockers.add("materials");
+        if (examSubmissionRepository.existsByCourseSectionId(id)) blockers.add("exam papers");
+        if (teacherFeedbackRepository.existsByCourseSectionId(id)) blockers.add("feedback");
+        if (classScheduleRepository.existsByCourseSectionId(id)) blockers.add("class schedules");
+        if (!blockers.isEmpty()) {
+            throw new IllegalStateException("Section " + section.getSectionCode() + " has "
+                    + String.join(", ", blockers) + "; it cannot be deleted. Set its status to CANCELLED instead");
+        }
+        teacherCourseSectionRepository.deleteAll(teacherCourseSectionRepository.findByCourseSectionId(id));
+        courseSectionRepository.delete(section);
+    }
+
+    /** Removes a teacher from a section. Their materials and assessments stay with the section. */
+    @Transactional
+    public void unassignTeacher(Integer sectionId, Integer teacherId) {
+        TeacherCourseSection assignment = teacherCourseSectionRepository.findByTeacherIdAndCourseSectionId(teacherId, sectionId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Teacher " + teacherId + " is not assigned to section " + sectionId));
+        teacherCourseSectionRepository.delete(assignment);
+    }
+
+    @Transactional
+    public void updateBuilding(Integer id, BuildingRequest request) {
+        Building building = buildingRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Building not found: " + id));
+        building.setName(InputValidation.requireText(request.getName(), "name", 100));
+        building.setAddress(InputValidation.optionalText(request.getAddress(), "address", 255));
+        buildingRepository.save(building);
+    }
+
+    @Transactional
+    public void deleteBuilding(Integer id) {
+        Building building = buildingRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Building not found: " + id));
+        if (classroomRepository.existsByBuildingId(id)) {
+            throw new IllegalStateException("Building " + building.getName() + " has classrooms; delete them first");
+        }
+        buildingRepository.delete(building);
+    }
+
+    /** Room number, capacity and type; the building cannot change. */
+    @Transactional
+    public void updateClassroom(Integer id, ClassroomRequest request) {
+        Classroom classroom = classroomRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Classroom not found: " + id));
+        if (request.getBuildingId() != null && !request.getBuildingId().equals(classroom.getBuilding().getId())) {
+            throw new IllegalArgumentException("buildingId cannot be changed; create a new classroom instead");
+        }
+        classroom.setRoomNumber(InputValidation.requireText(request.getRoomNumber(), "roomNumber", 30));
+        InputValidation.optionalRange(request.getCapacity(), "capacity", 1, 10_000);
+        classroom.setCapacity(request.getCapacity());
+        classroom.setRoomType(InputValidation.optionalText(request.getRoomType(), "roomType", 50));
+        classroomRepository.save(classroom);
+    }
+
+    @Transactional
+    public void deleteClassroom(Integer id) {
+        Classroom classroom = classroomRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Classroom not found: " + id));
+        if (classScheduleRepository.existsByClassroomId(id)) {
+            throw new IllegalStateException("Room " + classroom.getRoomNumber() + " is used in the timetable; "
+                    + "move or delete those classes first");
+        }
+        classroomRepository.delete(classroom);
+    }
+
+    /**
+     * Moves a class to another room, day or time, with the same clash checks as creating one.
+     * The section cannot change. Once attendance has been taken, the day cannot change either,
+     * because those records are dated on the old day; create a new schedule instead.
+     */
+    @Transactional
+    public void updateClassSchedule(Integer id, ClassScheduleRequest request) {
+        ClassSchedule schedule = classScheduleRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Class schedule not found: " + id));
+        if (request.getCourseSectionId() != null
+                && !request.getCourseSectionId().equals(schedule.getCourseSection().getId())) {
+            throw new IllegalArgumentException("courseSectionId cannot be changed; create a new schedule instead");
+        }
+        InputValidation.requireValue(request.getClassroomId(), "classroomId");
+        CourseSection section = courseSectionRepository.findByIdForUpdate(schedule.getCourseSection().getId())
+                .orElseThrow(() -> new IllegalArgumentException("Course section not found"));
+        Classroom classroom = classroomRepository.findByIdForUpdate(request.getClassroomId())
+                .orElseThrow(() -> new IllegalArgumentException("Classroom not found: " + request.getClassroomId()));
+
+        DayOfWeek day = RequestParsing.parseEnum(DayOfWeek.class, request.getDayOfWeek(), "dayOfWeek");
+        LocalTime start = RequestParsing.parseTime(request.getStartTime(), "startTime");
+        LocalTime end = RequestParsing.parseTime(request.getEndTime(), "endTime");
+        if (!end.isAfter(start)) {
+            throw new IllegalArgumentException("endTime must be after startTime");
+        }
+        if (!day.name().equals(schedule.getDayOfWeek()) && attendanceRepository.existsByScheduleId(id)) {
+            throw new IllegalStateException("Attendance has already been taken for this class on "
+                    + schedule.getDayOfWeek() + "; the day cannot change. Create a new schedule instead");
+        }
+        checkClashes(section, classroom, day, start, end, id);
+
+        schedule.setClassroom(classroom);
+        schedule.setDayOfWeek(day.name());
+        schedule.setStartTime(start);
+        schedule.setEndTime(end);
+        classScheduleRepository.save(schedule);
+    }
+
+    /** Only a class with no attendance records can be deleted. */
+    @Transactional
+    public void deleteClassSchedule(Integer id) {
+        ClassSchedule schedule = classScheduleRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Class schedule not found: " + id));
+        if (attendanceRepository.existsByScheduleId(id)) {
+            throw new IllegalStateException("This class has attendance records; it cannot be deleted");
+        }
+        classScheduleRepository.delete(schedule);
+    }
+
+    // ===================== enrollments =====================
+
+    @Transactional(readOnly = true)
+    public List<com.educationalproject.studentlms.dto.AdminViews.EnrollmentView> sectionEnrollments(Integer sectionId) {
+        if (!courseSectionRepository.existsById(sectionId)) {
+            throw new IllegalArgumentException("Course section not found: " + sectionId);
+        }
+        return enrollmentRepository.findByCourseSectionIdOrderByIdAsc(sectionId).stream()
+                .map(e -> {
+                    User u = e.getStudent().getUser();
+                    return new com.educationalproject.studentlms.dto.AdminViews.EnrollmentView(
+                            e.getId(), e.getStudent().getId(), u.getId(), u.getFirstName() + " " + u.getLastName(),
+                            u.getEmail(), e.getStatus(), e.getEnrollmentDate(), e.getFinalGrade(), e.getLetterGrade());
+                })
+                .toList();
+    }
+
+    /** Takes a student out of a section. Grades, submissions and attendance are kept. */
+    @Transactional
+    public void dropEnrollment(Integer enrollmentId) {
+        Enrollment e = enrollmentRepository.findById(enrollmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Enrollment not found: " + enrollmentId));
+        if (!"ACTIVE".equals(e.getStatus())) {
+            throw new IllegalStateException("Only an ACTIVE enrollment can be dropped; this one is " + e.getStatus());
+        }
+        e.setStatus("DROPPED");
+        enrollmentRepository.save(e);
+    }
+
+    /** Puts a dropped student back, if the section still has room. */
+    @Transactional
+    public void reinstateEnrollment(Integer enrollmentId) {
+        Enrollment e = enrollmentRepository.findById(enrollmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Enrollment not found: " + enrollmentId));
+        if (!"DROPPED".equals(e.getStatus())) {
+            throw new IllegalStateException("Only a DROPPED enrollment can be reinstated; this one is " + e.getStatus());
+        }
+        CourseSection section = courseSectionRepository.findByIdForUpdate(e.getCourseSection().getId())
+                .orElseThrow(() -> new IllegalArgumentException("Course section not found"));
+        if (section.getCapacity() != null
+                && enrollmentRepository.countByCourseSectionIdAndStatus(section.getId(), "ACTIVE") >= section.getCapacity()) {
+            throw new IllegalStateException("Section " + section.getSectionCode() + " is full");
+        }
+        e.setStatus("ACTIVE");
+        enrollmentRepository.save(e);
+    }
+
+    // ===================== shared =====================
+
+    /** Room, section and teacher clash checks. excludeScheduleId: the class being edited, which cannot clash with itself. */
+    private void checkClashes(CourseSection courseSection, Classroom classroom, DayOfWeek day,
+                              LocalTime start, LocalTime end, Integer excludeScheduleId) {
+        java.util.function.Predicate<ClassSchedule> other =
+                c -> excludeScheduleId == null || !excludeScheduleId.equals(c.getId());
+
         List<ClassSchedule> conflicts = classScheduleRepository.findRoomConflicts(
-                classroom.getId(), day.name(), courseSection.getSemester().getId(), start, end);
+                classroom.getId(), day.name(), courseSection.getSemester().getId(), start, end)
+                .stream().filter(other).toList();
         if (!conflicts.isEmpty()) {
             ClassSchedule c = conflicts.get(0);
             throw new IllegalStateException("Room " + classroom.getRoomNumber() + " is already booked on " + day
@@ -185,7 +465,8 @@ public class AdminAcademicService {
         }
 
         List<ClassSchedule> sectionConflicts = classScheduleRepository.findSectionConflicts(
-                courseSection.getId(), day.name(), start, end);
+                courseSection.getId(), day.name(), start, end)
+                .stream().filter(other).toList();
         if (!sectionConflicts.isEmpty()) {
             throw new IllegalStateException("Section " + courseSection.getSectionCode()
                     + " already meets at that time: " + slot(sectionConflicts.get(0)));
@@ -198,15 +479,6 @@ public class AdminAcademicService {
             throw new IllegalStateException(teacherName(c.teacher()) + " already teaches at that time: "
                     + slot(c.existing()) + " (section " + c.existing().getCourseSection().getSectionCode() + ")");
         }
-
-        ClassSchedule schedule = new ClassSchedule();
-        schedule.setCourseSection(courseSection);
-        schedule.setClassroom(classroom);
-        schedule.setDayOfWeek(day.name());
-        schedule.setStartTime(start);
-        schedule.setEndTime(end);
-        schedule = classScheduleRepository.save(schedule);
-        return schedule.getId();
     }
 
     private static String slot(ClassSchedule s) {

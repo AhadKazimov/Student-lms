@@ -129,6 +129,20 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 | POST | `/api/admin/buildings` | `name`, optional `address` | |
 | POST | `/api/admin/classrooms` | `buildingId`, `roomNumber`, optional `capacity`, `roomType` | |
 | POST | `/api/admin/class-schedules` | `courseSectionId`, `classroomId`, `dayOfWeek`, `startTime`, `endTime` | See [Timetable rules](#timetable) |
+| PUT | `/api/admin/courses/{id}` | same as create | Code must stay unique. Changing credits changes the GPAs that use this course |
+| DELETE | `/api/admin/courses/{id}` | | Only a course with no sections |
+| PUT | `/api/admin/course-sections/{id}` | `sectionCode`, optional `capacity`, `status` | `status`: `ACTIVE` (open), `CLOSED` (no new enrollments), `CANCELLED`. Capacity cannot go below the number enrolled. Course and semester cannot change |
+| DELETE | `/api/admin/course-sections/{id}` | | Only an empty section (see [Deleting](#deleting)) |
+| DELETE | `/api/admin/course-sections/{sectionId}/teachers/{teacherId}` | | Removes a teacher from a section |
+| GET | `/api/admin/course-sections/{id}/enrollments` | | Every enrollment, including dropped ones, with final grades |
+| POST | `/api/admin/enrollments/{id}/drop` | | Status becomes `DROPPED`; grades, submissions and attendance are kept |
+| POST | `/api/admin/enrollments/{id}/reinstate` | | Back to `ACTIVE`, if the section has room |
+| PUT | `/api/admin/buildings/{id}` | `name`, optional `address` | |
+| DELETE | `/api/admin/buildings/{id}` | | Only a building with no classrooms |
+| PUT | `/api/admin/classrooms/{id}` | `roomNumber`, optional `capacity`, `roomType` | The building cannot change |
+| DELETE | `/api/admin/classrooms/{id}` | | Only a room not used in the timetable |
+| PUT | `/api/admin/class-schedules/{id}` | `classroomId`, `dayOfWeek`, `startTime`, `endTime` | Same clash checks as creating. The day cannot change once attendance has been taken |
+| DELETE | `/api/admin/class-schedules/{id}` | | Only a class with no attendance records |
 | GET | `/api/admin/exams?status=` | optional `status`: `PENDING`, `APPROVED`, `REJECTED` | Exam papers sent by teachers |
 | POST | `/api/admin/exams/{id}/review` | `decision` (`APPROVED` or `REJECTED`), `comment` | A comment is required to reject |
 | GET | `/api/admin/users/{id}` | | Login account: name, email, role, active |
@@ -191,6 +205,9 @@ Submissions after the due date are accepted. The response shows `submittedAt`, `
 ### Attendance rate
 (present + late) ÷ all marked classes, as a percentage with one decimal. Excused counts as not attended. A section with nothing marked yet has no rate (`null`).
 
+### Deleting
+Deleting is refused (409) whenever something real depends on the record, and the message says what. This matters because the database deletes a section's enrollments, assessments, materials and exam papers along with the section (`ON DELETE CASCADE`). A section can only be deleted when it has no enrollments, assessments, materials, exam papers, feedback or class schedules. To stop a section that already has students, set its status to `CANCELLED`: it disappears from students' timetables, and its records are kept.
+
 ### Timetable
 A new class schedule is rejected with 409 when, on the same day and at an overlapping time:
 - the **room** is already booked in the same semester,
@@ -207,7 +224,7 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-353 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Four test classes need MySQL running with the settings above:
+386 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Four test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests` starts the whole app against `lms_db`.
 - `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest` and `AdminCatalogServiceDbTest` run the timetable, clash, attendance and admin list queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
 

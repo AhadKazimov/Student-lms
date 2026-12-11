@@ -86,7 +86,7 @@ public interface ClassScheduleRepository extends JpaRepository<ClassSchedule, In
     List<ScheduleClash> findAssignmentClashes(@Param("teacherId") Integer teacherId,
                                               @Param("sectionId") Integer sectionId);
 
-    /** Weekly classes of every section the student is actively enrolled in, optionally for one semester. */
+    /** Weekly classes of every non-cancelled section the student is actively enrolled in, optionally for one semester. */
     @Query("""
             select cs from ClassSchedule cs
             join fetch cs.courseSection sec
@@ -99,6 +99,7 @@ public interface ClassScheduleRepository extends JpaRepository<ClassSchedule, In
                 where e.courseSection = sec
                   and e.student.id = :studentId
                   and e.status = 'ACTIVE')
+              and (sec.status is null or sec.status <> 'CANCELLED')
               and (:semesterId is null or sec.semester.id = :semesterId)
             """)
     List<ClassSchedule> findWeeklyScheduleForStudent(@Param("studentId") Integer studentId,
@@ -118,4 +119,8 @@ public interface ClassScheduleRepository extends JpaRepository<ClassSchedule, In
     List<ClassSchedule> findForAdmin(@Param("semesterId") Integer semesterId,
                                      @Param("sectionId") Integer sectionId,
                                      @Param("classroomId") Integer classroomId);
+
+    boolean existsByCourseSectionId(Integer courseSectionId);
+
+    boolean existsByClassroomId(Integer classroomId);
 }

@@ -39,4 +39,9 @@ public final class AdminViews {
                                String semester, String dayOfWeek, LocalTime startTime, LocalTime endTime,
                                Integer classroomId, String building, String roomNumber, List<String> teachers) {
     }
+
+    public record EnrollmentView(Integer id, Integer studentId, Integer userId, String studentName, String email,
+                                 String status, LocalDate enrollmentDate, java.math.BigDecimal finalGrade,
+                                 String letterGrade) {
+    }
 }

@@ -98,6 +98,21 @@ class StudentTimetableQueriesDbTest {
     }
 
     @Test
+    void cancelledSectionLeavesTheTimetable() {
+        CourseSection a = section("A", fall);
+        CourseSection cancelled = section("B", fall);
+        cancelled.setStatus("CANCELLED");
+        schedule(a, "MONDAY", "09:00", "10:30");
+        schedule(cancelled, "TUESDAY", "09:00", "10:30");
+        enroll(student, a, "ACTIVE");
+        enroll(student, cancelled, "ACTIVE");
+        flushAndClear();
+
+        assertThat(classScheduleRepository.findWeeklyScheduleForStudent(student.getId(), null))
+                .extracting(cs -> cs.getCourseSection().getSectionCode()).containsExactly("A");
+    }
+
+    @Test
     void semesterFilterKeepsOnlyThatSemester() {
         CourseSection a = section("A", fall);
         CourseSection s = section("S", spring);

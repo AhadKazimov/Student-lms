@@ -39,6 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AdminCatalogServiceDbTest {
 
     @Autowired AdminCatalogService catalog;
+    @Autowired AdminAcademicService academic;
     @Autowired EntityManager em;
 
     private String tag;
@@ -141,6 +142,64 @@ class AdminCatalogServiceDbTest {
         });
         assertThat(catalog.courses()).anySatisfy(c -> assertThat(c.departmentCode()).isEqualTo("D" + tag));
         assertThat(catalog.buildings()).anySatisfy(b -> assertThat(b.name()).isEqualTo("Bldg " + tag));
+    }
+
+    // ---------- delete and drop, for real ----------
+
+    @Test
+    void emptySectionIsDeletedTogetherWithTeacherAssignment() {
+        CourseSection a = section(cs, fall, "A", null);
+        assign(teacher("Huseynova"), a);
+        flushAndClear();
+
+        academic.deleteSection(a.getId());
+        flushAndClear();
+
+        assertThat(em.find(CourseSection.class, a.getId())).isNull();
+        assertThat(catalog.sections(fall.getId(), null)).isEmpty();
+    }
+
+    @Test
+    void sectionWithStudentsAndClassesIsKept() {
+        CourseSection a = section(cs, fall, "A", null);
+        enroll(student("s1"), a, "ACTIVE");
+        schedule(a, r1, "MONDAY", "09:00", "10:00");
+        flushAndClear();
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> academic.deleteSection(a.getId()))
+                .hasMessage("Section A has enrollments, class schedules; it cannot be deleted. "
+                        + "Set its status to CANCELLED instead");
+        assertThat(em.find(CourseSection.class, a.getId())).isNotNull();
+    }
+
+    @Test
+    void droppedStudentLeavesCountButKeepsRecord() {
+        CourseSection a = section(cs, fall, "A", 2);
+        enroll(student("s1"), a, "ACTIVE");
+        enroll(student("s2"), a, "ACTIVE");
+        flushAndClear();
+        Integer first = academic.sectionEnrollments(a.getId()).get(0).id();
+
+        academic.dropEnrollment(first);
+        flushAndClear();
+
+        assertThat(catalog.sections(fall.getId(), null).get(0).enrolled()).isEqualTo(1);
+        assertThat(academic.sectionEnrollments(a.getId()))
+                .extracting(e -> e.status()).containsExactly("DROPPED", "ACTIVE");
+    }
+
+    @Test
+    void roomInUseAndBuildingWithRoomsAreKept() {
+        schedule(section(cs, fall, "A", null), r1, "MONDAY", "09:00", "10:00");
+        flushAndClear();
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> academic.deleteClassroom(r1.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> academic.deleteBuilding(building.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        academic.deleteClassroom(r2.getId());
+        flushAndClear();
+        assertThat(catalog.classrooms(building.getId())).extracting(ClassroomView::roomNumber).containsExactly("R1");
     }
 
     // ---------- helpers ----------

@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.repository;
 
+import java.util.Optional;
 import java.util.List;
 import java.util.Collection;
 import org.springframework.data.repository.query.Param;
@@ -18,4 +19,8 @@ public interface TeacherCourseSectionRepository extends JpaRepository<TeacherCou
             order by tcs.id
             """)
     List<TeacherCourseSection> findWithTeachersBySectionIds(@Param("sectionIds") Collection<Integer> sectionIds);
+
+    Optional<TeacherCourseSection> findByTeacherIdAndCourseSectionId(Integer teacherId, Integer courseSectionId);
+
+    List<TeacherCourseSection> findByCourseSectionId(Integer courseSectionId);
 }

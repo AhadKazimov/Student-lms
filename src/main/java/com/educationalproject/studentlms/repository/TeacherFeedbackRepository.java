@@ -9,4 +9,6 @@ public interface TeacherFeedbackRepository extends JpaRepository<TeacherFeedback
     List<TeacherFeedback> findByTeacherId(Integer teacherId);
 
     boolean existsByStudentIdAndTeacherIdAndCourseSectionId(Integer studentId, Integer teacherId, Integer courseSectionId);
+
+    boolean existsByCourseSectionId(Integer courseSectionId);
 }

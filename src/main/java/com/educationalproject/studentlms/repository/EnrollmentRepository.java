@@ -22,4 +22,8 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Integer>
             group by e.courseSection.id
             """)
     List<Object[]> countActiveBySection(@Param("sectionIds") Collection<Integer> sectionIds);
+
+    boolean existsByCourseSectionId(Integer courseSectionId);
+
+    List<Enrollment> findByCourseSectionIdOrderByIdAsc(Integer courseSectionId);
 }

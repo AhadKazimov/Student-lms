@@ -19,4 +19,6 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Integer>
             order by a.date desc, s.startTime desc
             """)
     List<Attendance> findWithScheduleByEnrollmentIds(@Param("enrollmentIds") Collection<Integer> enrollmentIds);
+
+    boolean existsByScheduleId(Integer scheduleId);
 }

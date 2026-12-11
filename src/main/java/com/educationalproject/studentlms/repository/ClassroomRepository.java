@@ -15,4 +15,6 @@ public interface ClassroomRepository extends JpaRepository<Classroom, Integer> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Classroom c where c.id = :id")
     Optional<Classroom> findByIdForUpdate(@Param("id") Integer id);
+
+    boolean existsByBuildingId(Integer buildingId);
 }

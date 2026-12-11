@@ -7,4 +7,6 @@ import java.util.List;
 
 public interface MaterialRepository extends JpaRepository<Material, Integer> {
     List<Material> findByCourseSectionId(Integer courseSectionId);
+
+    boolean existsByCourseSectionId(Integer courseSectionId);
 }
