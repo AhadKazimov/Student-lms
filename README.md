@@ -4,7 +4,7 @@
 
 A REST API for a university learning management system. Admins set up courses, sections, rooms and timetables; teachers post materials, create assessments, grade work and take attendance; students enroll, submit work, see grades and transcripts, and rate their teachers. Everyone can message each other.
 
-**Stack:** Java 25 · Spring Boot 4.1 · Spring Security with JWT · Spring Data JPA · MySQL 8 · Maven (wrapper included)
+**Stack:** Java 25 · Spring Boot 4.1 · Spring Security with JWT · Spring Data JPA · MySQL 8 · springdoc (Swagger UI) · Maven (wrapper included)
 
 ---
 
@@ -54,7 +54,18 @@ The API listens on `http://localhost:8080`. On first start an admin account is c
 
 ## Using the API
 
-### Logging in
+### In the browser: Swagger UI
+
+With the app running, open **http://localhost:8080/swagger-ui.html**. It lists every endpoint with its fields, and you can call them from the page:
+
+1. Open `POST /api/auth/login`, click **Try it out**, enter an email and password, and **Execute**.
+2. Copy the `token` from the response.
+3. Click **Authorize** at the top, paste the token, and confirm. Every request from the page now sends it.
+
+The page remembers the token in this browser until you log out from the Authorize dialog. The docs themselves need no login (they describe endpoints, not data); every API call still needs a token. To turn the docs off, set `springdoc.api-docs.enabled=false` and `springdoc.swagger-ui.enabled=false`.
+
+### Logging in with curl or another client
+
 
 ```http
 POST /api/auth/login
@@ -224,8 +235,8 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-386 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Four test classes need MySQL running with the settings above:
-- `StudentLmsApplicationTests` starts the whole app against `lms_db`.
+389 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Five test classes need MySQL running with the settings above:
+- `StudentLmsApplicationTests` and `ApiDocsTest` start the whole app against `lms_db`.
 - `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest` and `AdminCatalogServiceDbTest` run the timetable, clash, attendance and admin list queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
 
 ---
