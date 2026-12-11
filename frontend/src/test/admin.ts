@@ -1,0 +1,39 @@
+import { tokenStore } from '../api/client'
+import type { AcademicYear, AdminUser, Schedule, Section, Semester } from '../api/adminTypes'
+import type { Me } from '../api/types'
+import { fakeServer, ok, type Reply } from './fakeServer'
+
+export const adminMe: Me = {
+  id: 1, firstName: 'System', lastName: 'Admin', email: 'admin@uni.edu', role: 'ADMIN', studentId: null, teacherId: null,
+}
+
+export const year: AcademicYear = { id: 1, name: '2026-2027', startDate: '2026-09-01', endDate: '2027-06-30', semesters: 1 }
+export const fall: Semester = { id: 1, name: 'Fall 2026', academicYear: '2026-2027', startDate: '2026-09-01', endDate: '2027-01-15', academicYearId: 1 }
+export const spring: Semester = { id: 2, name: 'Spring 2027', academicYear: '2026-2027', startDate: '2027-02-01', endDate: '2027-06-15', academicYearId: 1 }
+
+export const users: AdminUser[] = [
+  { id: 1, firstName: 'System', lastName: 'Admin', email: 'admin@uni.edu', role: 'ADMIN', active: true, universityNumber: null, studentId: null, teacherId: null },
+  { id: 2, firstName: 'Nigar', lastName: 'Huseynova', email: 'nigar@uni.edu', role: 'TEACHER', active: true, universityNumber: null, studentId: null, teacherId: 1 },
+  { id: 3, firstName: 'Ali', lastName: 'Valiyev', email: 'ali@uni.edu', role: 'STUDENT', active: true, universityNumber: '2026-0001', studentId: 1, teacherId: null },
+]
+
+export function section(id: number, extra: Partial<Section> = {}): Section {
+  return { id, courseId: 1, courseCode: 'CS101', courseName: 'Intro to Programming', semesterId: 1, semester: 'Fall 2026',
+           sectionCode: 'A', status: 'ACTIVE', capacity: 30, enrolled: 1, teachers: [{ id: 1, name: 'Nigar Huseynova' }], ...extra }
+}
+
+export function slot(id: number, extra: Partial<Schedule> = {}): Schedule {
+  return { id, courseSectionId: 1, courseCode: 'CS101', sectionCode: 'A', semester: 'Fall 2026', dayOfWeek: 'MONDAY',
+           startTime: '09:00:00', endTime: '10:30:00', classroomId: 1, building: 'Main', roomNumber: '101',
+           teachers: [{ id: 1, name: 'Nigar Huseynova' }], ...extra }
+}
+
+/** A logged-in admin plus the given routes. */
+export function adminBackend(routes: Record<string, (body: unknown) => Reply>) {
+  tokenStore.set('tok-1')
+  return fakeServer({
+    'GET /api/account/me': () => ok(adminMe),
+    'GET /api/admin/semesters': () => ok([spring, fall]),
+    ...routes,
+  })
+}

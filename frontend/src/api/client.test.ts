@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fakeServer } from '../test/fakeServer'
+import { fakeServer, text } from '../test/fakeServer'
 import { api, ApiError, SESSION_EXPIRED_EVENT, tokenStore } from './client'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -15,6 +15,12 @@ describe('api client', () => {
     expect(server.calls[0].headers.Authorization).toBe('Bearer abc')
     expect(server.calls[0].headers['Content-Type']).toBe('application/json')
     expect(server.calls[0].body).toEqual({ a: 1 })
+  })
+
+  it('returns a plain-text reply as text', async () => {
+    fakeServer({ 'POST /api/admin/courses': () => text('Course created with ID: 5') })
+
+    expect(await api<string>('/api/admin/courses', { method: 'POST', body: {} })).toBe('Course created with ID: 5')
   })
 
   it('sends no Authorization header without a token', async () => {

@@ -11,9 +11,18 @@ import { DashboardPage } from './pages/DashboardPage'
 import { EnrollPage } from './pages/EnrollPage'
 import { LoginPage } from './pages/LoginPage'
 import { MessagesPage } from './pages/MessagesPage'
-import { NotYetPage } from './pages/NotYetPage'
 import { TimetablePage } from './pages/TimetablePage'
 import { TranscriptPage } from './pages/TranscriptPage'
+import { AdminDashboard } from './pages/admin/AdminDashboard'
+import { AdminExamsPage } from './pages/admin/AdminExamsPage'
+import { AdminSectionPage } from './pages/admin/AdminSectionPage'
+import { AdminTimetablePage } from './pages/admin/AdminTimetablePage'
+import { CoursesPage as AdminCoursesPage } from './pages/admin/CoursesPage'
+import { AdminStudentPage, AdminTeacherPage } from './pages/admin/PersonPages'
+import { RoomsPage } from './pages/admin/RoomsPage'
+import { SectionsPage } from './pages/admin/SectionsPage'
+import { SemestersPage } from './pages/admin/SemestersPage'
+import { UsersPage } from './pages/admin/UsersPage'
 import { ExamsPage } from './pages/teacher/ExamsPage'
 import { GradingPage } from './pages/teacher/GradingPage'
 import { RatingsPage } from './pages/teacher/RatingsPage'
@@ -23,10 +32,12 @@ import { TeacherSectionsPage } from './pages/teacher/TeacherSectionsPage'
 
 const student = (el: ReactNode) => <RequireAuth roles={['STUDENT']}>{el}</RequireAuth>
 const teacher = (el: ReactNode) => <RequireAuth roles={['TEACHER']}>{el}</RequireAuth>
+const adminOnly = (el: ReactNode) => <RequireAuth roles={['ADMIN']}>{el}</RequireAuth>
 
 /** The home page depends on who is logged in. */
 function Home() {
   const { user } = useAuth()
+  if (user?.role === 'ADMIN') return <AdminDashboard />
   return user?.role === 'TEACHER' ? <TeacherDashboard /> : <DashboardPage />
 }
 
@@ -34,8 +45,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/not-yet" element={<RequireAuth><NotYetPage /></RequireAuth>} />
-      <Route element={<RequireAuth roles={['STUDENT', 'TEACHER']}><Layout /></RequireAuth>}>
+      <Route element={<RequireAuth><Layout /></RequireAuth>}>
         <Route index element={<Home />} />
         {/* student */}
         <Route path="timetable" element={student(<TimetablePage />)} />
@@ -50,7 +60,18 @@ export default function App() {
         <Route path="grading/:assessmentId" element={teacher(<GradingPage />)} />
         <Route path="exams" element={teacher(<ExamsPage />)} />
         <Route path="ratings" element={teacher(<RatingsPage />)} />
-        {/* both */}
+        {/* admin */}
+        <Route path="admin/users" element={adminOnly(<UsersPage />)} />
+        <Route path="admin/students/:studentId" element={adminOnly(<AdminStudentPage />)} />
+        <Route path="admin/teachers/:teacherId" element={adminOnly(<AdminTeacherPage />)} />
+        <Route path="admin/courses" element={adminOnly(<AdminCoursesPage />)} />
+        <Route path="admin/sections" element={adminOnly(<SectionsPage />)} />
+        <Route path="admin/sections/:sectionId" element={adminOnly(<AdminSectionPage />)} />
+        <Route path="admin/timetable" element={adminOnly(<AdminTimetablePage />)} />
+        <Route path="admin/rooms" element={adminOnly(<RoomsPage />)} />
+        <Route path="admin/semesters" element={adminOnly(<SemestersPage />)} />
+        <Route path="admin/exams" element={adminOnly(<AdminExamsPage />)} />
+        {/* everyone */}
         <Route path="messages" element={<MessagesPage />} />
         <Route path="messages/:conversationId" element={<MessagesPage />} />
         <Route path="account" element={<AccountPage />} />

@@ -253,3 +253,13 @@ label.inline input { width: auto; margin: 0; }
   .seg.on.seg-present, .exam-approved { background: #1d3a26; color: #8fd6a5; }
   .seg.on.seg-late, .exam-pending { color: #f0c46a; }
 }
+
+/* ---------- admin screens ---------- */
+td.actions { white-space: nowrap; text-align: right; }
+td.actions > * + * { margin-left: 0.6rem; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; margin: 0 0 1rem; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.week { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; align-items: start; }
+.week-day h3 { margin: 0 0 0.5rem; }
+.slot { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.6rem; margin-bottom: 0.5rem; }

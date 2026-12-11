@@ -19,10 +19,24 @@ const TEACHER_MENU = [
   { to: '/messages', label: 'Messages' },
 ]
 
+const ADMIN_MENU = [
+  { to: '/', label: 'Dashboard', end: true },
+  { to: '/admin/users', label: 'Users' },
+  { to: '/admin/courses', label: 'Courses' },
+  { to: '/admin/sections', label: 'Sections' },
+  { to: '/admin/timetable', label: 'Timetable' },
+  { to: '/admin/rooms', label: 'Rooms' },
+  { to: '/admin/semesters', label: 'Semesters' },
+  { to: '/admin/exams', label: 'Exam papers' },
+  { to: '/messages', label: 'Messages' },
+]
+
+const MENUS = { STUDENT: STUDENT_MENU, TEACHER: TEACHER_MENU, ADMIN: ADMIN_MENU }
+
 /** Header with the user's name and logout, the menu for their role, and the current page. */
 export function Layout() {
   const { user, logout } = useAuth()
-  const menu = user?.role === 'TEACHER' ? TEACHER_MENU : STUDENT_MENU
+  const menu = MENUS[user?.role ?? 'STUDENT']
 
   return (
     <div className="shell">

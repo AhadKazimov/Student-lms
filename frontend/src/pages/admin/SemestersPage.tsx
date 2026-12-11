@@ -1,0 +1,91 @@
+import { useState } from 'react'
+import { admin, useAcademicYears, useSemesters, useWrite } from '../../api/adminApi'
+import type { AcademicYear, Semester } from '../../api/adminTypes'
+import { ConfirmButton } from '../../components/ConfirmButton'
+import { QueryState } from '../../components/QueryState'
+import { SimpleForm, type Values } from '../../components/SimpleForm'
+import { date } from '../../lib/format'
+
+type Editing = { kind: 'year'; y?: AcademicYear } | { kind: 'semester'; yearId: number; s?: Semester } | null
+
+const DATE_FIELDS = [
+  { name: 'startDate', label: 'Starts', type: 'date' as const, required: true },
+  { name: 'endDate', label: 'Ends', type: 'date' as const, required: true },
+]
+const endAfterStart = (v: Values) => v.startDate && v.endDate && v.endDate <= v.startDate ? 'The end date must be after the start date.' : null
+
+export function SemestersPage() {
+  const years = useAcademicYears()
+  const semesters = useSemesters()
+  const [editing, setEditing] = useState<Editing>(null)
+  const save = useWrite((v: Values) => {
+    const dates = { startDate: v.startDate, endDate: v.endDate }
+    if (editing?.kind === 'year') {
+      const body = { name: v.name.trim(), ...dates }
+      return editing.y ? { method: 'PUT', path: admin(`/academic-years/${editing.y.id}`), body } : { method: 'POST', path: admin('/academic-years'), body }
+    }
+    const e = editing as Extract<Editing, { kind: 'semester' }>
+    const body = { academicYearId: e.yearId, name: v.name.trim(), ...dates }
+    return e.s ? { method: 'PUT', path: admin(`/semesters/${e.s.id}`), body } : { method: 'POST', path: admin('/semesters'), body }
+  })
+  const remove = useWrite((id: number) => ({ method: 'DELETE', path: admin(`/semesters/${id}`) }))
+  const start = (e: Editing) => { save.reset(); setEditing(e) }
+
+  const form = editing && (
+    <SimpleForm key={editing.kind === 'year' ? `y${editing.y?.id ?? 'new'}` : `s${editing.s?.id ?? 'new'}`}
+                title={editing.kind === 'year' ? (editing.y ? `Edit ${editing.y.name}` : 'New academic year')
+                  : (editing.s ? `Edit ${editing.s.name}` : 'New semester')}
+                submitLabel="Save" busy={save.isPending} error={save.isError ? save.error.message : null}
+                initial={editing.kind === 'year'
+                  ? { name: editing.y?.name ?? '', startDate: editing.y?.startDate ?? '', endDate: editing.y?.endDate ?? '' }
+                  : { name: editing.s?.name ?? '', startDate: editing.s?.startDate ?? '', endDate: editing.s?.endDate ?? '' }}
+                fields={[{ name: 'name', label: 'Name', required: true, maxLength: editing.kind === 'year' ? 20 : 30,
+                           placeholder: editing.kind === 'year' ? '2027-2028' : 'Fall 2027' }, ...DATE_FIELDS]}
+                check={endAfterStart}
+                onSubmit={(v) => save.mutate(v, { onSuccess: () => setEditing(null) })} onCancel={() => setEditing(null)} />
+  )
+
+  return (
+    <section>
+      <div className="row-between">
+        <h1>Semesters</h1>
+        {!editing && <button type="button" onClick={() => start({ kind: 'year' })}>New academic year</button>}
+      </div>
+      <p className="muted small">A semester lies inside its academic year and may not overlap another semester of that year.</p>
+      {editing?.kind === 'year' && !editing.y && form}
+      {remove.isError && <p className="error" role="alert">{remove.error.message}</p>}
+      <QueryState query={years} empty={(d) => d.length === 0} emptyText="No academic years yet.">
+        {(list) => list.map((y) => {
+          const own = (semesters.data ?? []).filter((s) => s.academicYearId === y.id)
+            .sort((a, b) => (a.startDate ?? '').localeCompare(b.startDate ?? ''))
+          return (
+            <article key={y.id} className="card" aria-label={y.name}>
+              <div className="row-between">
+                <h2>{y.name} <span className="muted small">{date(y.startDate)} – {date(y.endDate)}</span></h2>
+                <span className="row">
+                  <button type="button" className="link" onClick={() => start({ kind: 'year', y })}>Edit</button>
+                  <button type="button" className="link" onClick={() => start({ kind: 'semester', yearId: y.id })}>Add semester</button>
+                </span>
+              </div>
+              {(editing?.kind === 'year' && editing.y?.id === y.id) || (editing?.kind === 'semester' && editing.yearId === y.id) ? form : null}
+              {own.length === 0 ? <p className="muted small">No semesters yet.</p> : (
+                <ul className="list plain">
+                  {own.map((s) => (
+                    <li key={s.id} className="row-between">
+                      <span><strong>{s.name}</strong> <span className="muted">{date(s.startDate)} – {date(s.endDate)}</span></span>
+                      <span className="row">
+                        <button type="button" className="link" onClick={() => start({ kind: 'semester', yearId: y.id, s })}>Edit</button>
+                        <ConfirmButton label="Delete" danger question={`Delete ${s.name}?`} confirmLabel="Delete"
+                                       busy={remove.isPending} onConfirm={() => remove.mutate(s.id)} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          )
+        })}
+      </QueryState>
+    </section>
+  )
+}

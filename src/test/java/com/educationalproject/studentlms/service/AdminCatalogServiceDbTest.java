@@ -3,6 +3,7 @@ package com.educationalproject.studentlms.service;
 import com.educationalproject.studentlms.dto.AdminViews.ClassroomView;
 import com.educationalproject.studentlms.dto.AdminViews.ScheduleView;
 import com.educationalproject.studentlms.dto.AdminViews.SectionView;
+import com.educationalproject.studentlms.dto.TeacherRef;
 import com.educationalproject.studentlms.entity.AcademicYear;
 import com.educationalproject.studentlms.entity.Building;
 import com.educationalproject.studentlms.entity.ClassSchedule;
@@ -83,7 +84,7 @@ class AdminCatalogServiceDbTest {
         assertThat(v.capacity()).isEqualTo(30);
         assertThat(v.enrolled()).isEqualTo(2);
         assertThat(v.status()).isEqualTo("ACTIVE");
-        assertThat(v.teachers()).containsExactly("Test Huseynova");
+        assertThat(v.teachers()).containsExactly(new TeacherRef(t.getId(), "Test Huseynova"));
     }
 
     @Test
@@ -114,7 +115,8 @@ class AdminCatalogServiceDbTest {
     void schedulesSortedByDayAndTimeWithFilters() {
         CourseSection a = section(cs, fall, "A", null);
         CourseSection b = section(ma, fall, "B", null);
-        assign(teacher("Aliyev"), a);
+        Teacher aliyev = teacher("Aliyev");
+        assign(aliyev, a);
         schedule(a, r1, "WEDNESDAY", "09:00", "10:00");
         schedule(b, r2, "MONDAY", "13:00", "14:00");
         schedule(a, r1, "MONDAY", "09:00", "10:00");
@@ -123,7 +125,7 @@ class AdminCatalogServiceDbTest {
         List<ScheduleView> all = catalog.schedules(fall.getId(), null, null);
         assertThat(all).extracting(s -> s.dayOfWeek() + " " + s.startTime())
                 .containsExactly("MONDAY 09:00", "MONDAY 13:00", "WEDNESDAY 09:00");
-        assertThat(all.get(0).teachers()).containsExactly("Test Aliyev");
+        assertThat(all.get(0).teachers()).containsExactly(new TeacherRef(aliyev.getId(), "Test Aliyev"));
         assertThat(all.get(0).roomNumber()).isEqualTo("R1");
 
         assertThat(catalog.schedules(null, b.getId(), null)).hasSize(1);

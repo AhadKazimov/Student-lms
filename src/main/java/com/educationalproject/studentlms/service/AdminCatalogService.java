@@ -10,6 +10,7 @@ import com.educationalproject.studentlms.dto.AdminViews.SectionView;
 import com.educationalproject.studentlms.dto.AdminViews.SemesterView;
 import com.educationalproject.studentlms.dto.AdminViews.SpecializationView;
 import com.educationalproject.studentlms.dto.AdminViews.UserView;
+import com.educationalproject.studentlms.dto.TeacherRef;
 import com.educationalproject.studentlms.repository.AcademicYearRepository;
 import com.educationalproject.studentlms.repository.StudentRepository;
 import com.educationalproject.studentlms.repository.TeacherRepository;
@@ -163,7 +164,7 @@ public class AdminCatalogService {
         List<Integer> ids = sections.stream().map(CourseSection::getId).toList();
         Map<Integer, Long> enrolled = enrollmentRepository.countActiveBySection(ids).stream()
                 .collect(Collectors.toMap(r -> (Integer) r[0], r -> (Long) r[1]));
-        Map<Integer, List<String>> teachers = teachersBySection(ids);
+        Map<Integer, List<TeacherRef>> teachers = teachersBySection(ids);
 
         return sections.stream()
                 .map(s -> new SectionView(s.getId(), s.getCourse().getId(), s.getCourse().getCourseCode(),
@@ -196,7 +197,7 @@ public class AdminCatalogService {
         if (found.isEmpty()) {
             return List.of();
         }
-        Map<Integer, List<String>> teachers = teachersBySection(
+        Map<Integer, List<TeacherRef>> teachers = teachersBySection(
                 found.stream().map(c -> c.getCourseSection().getId()).distinct().toList());
         return found.stream()
                 .sorted(Comparator.comparing((ClassSchedule c) -> dayOrder(c.getDayOfWeek()))
@@ -211,15 +212,15 @@ public class AdminCatalogService {
                 .toList();
     }
 
-    private Map<Integer, List<String>> teachersBySection(Collection<Integer> sectionIds) {
+    private Map<Integer, List<TeacherRef>> teachersBySection(Collection<Integer> sectionIds) {
         return teacherCourseSectionRepository.findWithTeachersBySectionIds(sectionIds).stream()
                 .collect(Collectors.groupingBy(t -> t.getCourseSection().getId(),
                         Collectors.mapping(AdminCatalogService::teacherName, Collectors.toList())));
     }
 
-    private static String teacherName(TeacherCourseSection tcs) {
+    private static TeacherRef teacherName(TeacherCourseSection tcs) {
         User u = tcs.getTeacher().getUser();
-        return u.getFirstName() + " " + u.getLastName();
+        return new TeacherRef(tcs.getTeacher().getId(), u.getFirstName() + " " + u.getLastName());
     }
 
     private static int dayOrder(String day) {

@@ -28,11 +28,11 @@ The last part of the frontend. Students and teachers have their screens. Admins 
    - Delete is refused while the semester has sections.
 4. **Tests:** unit and real-database tests for each rule, plus the README rows.
 
-## Phase A1: shared frontend changes
+## Phase A1: shared frontend changes ✅ done
 - The admin menu: Dashboard, Users, Courses, Sections, Timetable, Rooms, Semesters, Exam papers, Messages.
 - The "not built yet" note goes away.
 
-## Phase A2: admin screens
+## Phase A2: admin screens ✅ done
 
 | Screen | What it does |
 |---|---|
@@ -54,7 +54,7 @@ The rules for every screen:
 - A new password is typed once by the admin and never shown again.
 
 ## Phase A3: checks
-- Frontend tests for every screen against the fake backend.
+- ✅ Frontend tests for every screen against the fake backend (`src/pages/admin/AdminScreens.test.tsx`). The section and timetable lists now give each teacher's id with the name, so a teacher can be unassigned.
 - Backend tests for every A0 endpoint and rule.
 - A look at every screen on the running app as admin, reading only. Anything that writes uses test records that are removed afterwards, or is shown to you first.
 - The README and this plan get updated.

@@ -161,10 +161,10 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 | GET | `/api/admin/academic-years` | | Newest first, with the number of semesters |
 | GET | `/api/admin/semesters` | | Newest first, with academic year and dates |
 | GET | `/api/admin/courses` | | Sorted by code |
-| GET | `/api/admin/course-sections?semesterId=&courseId=` | optional filters | With status, capacity, number actively enrolled, and teachers |
+| GET | `/api/admin/course-sections?semesterId=&courseId=` | optional filters | With status, capacity, number actively enrolled, and teachers (id and name) |
 | GET | `/api/admin/buildings` | | |
 | GET | `/api/admin/classrooms?buildingId=` | optional filter | |
-| GET | `/api/admin/class-schedules?semesterId=&courseSectionId=&classroomId=` | optional filters | The timetable, Monday to Sunday, with room and teachers |
+| GET | `/api/admin/class-schedules?semesterId=&courseSectionId=&classroomId=` | optional filters | The timetable, Monday to Sunday, with room and teachers (id and name) |
 | POST | `/api/admin/academic-years` | `name`, `startDate`, `endDate` | Name unique (up to 20 characters); end after start |
 | PUT | `/api/admin/academic-years/{id}` | same as create | Its semesters must still fit inside the new dates. Years cannot be deleted |
 | POST | `/api/admin/semesters` | `academicYearId`, `name`, `startDate`, `endDate` | Inside its academic year; does not overlap another semester of that year; name unique within the year |

@@ -34,7 +34,7 @@ public final class AdminViews {
 
     public record SectionView(Integer id, Integer courseId, String courseCode, String courseName,
                               Integer semesterId, String semester, String sectionCode, String status,
-                              Integer capacity, long enrolled, List<String> teachers) {
+                              Integer capacity, long enrolled, List<TeacherRef> teachers) {
     }
 
     public record BuildingView(Integer id, String name, String address) {
@@ -46,7 +46,7 @@ public final class AdminViews {
 
     public record ScheduleView(Integer id, Integer courseSectionId, String courseCode, String sectionCode,
                                String semester, String dayOfWeek, LocalTime startTime, LocalTime endTime,
-                               Integer classroomId, String building, String roomNumber, List<String> teachers) {
+                               Integer classroomId, String building, String roomNumber, List<TeacherRef> teachers) {
     }
 
     public record EnrollmentView(Integer id, Integer studentId, Integer userId, String studentName, String email,

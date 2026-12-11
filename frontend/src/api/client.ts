@@ -71,5 +71,8 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   }
   if (res.status === 204) return undefined as T
   const text = await res.text()
-  return (text ? JSON.parse(text) : undefined) as T
+  if (!text) return undefined as T
+  // Some admin endpoints answer with plain text ("Course created with ID: 5").
+  const isJson = (res.headers.get('Content-Type') ?? '').includes('json')
+  return (isJson ? JSON.parse(text) : text) as T
 }

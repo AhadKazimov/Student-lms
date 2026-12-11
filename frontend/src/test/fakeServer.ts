@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 
-export type Reply = { status: number; body?: unknown }
+export type Reply = { status: number; body?: unknown; text?: boolean }
 type Handler = (body: unknown, headers: Record<string, string>) => Reply
 
 /**
@@ -17,6 +17,9 @@ export function fakeServer(routes: Record<string, Handler>) {
     calls.push({ method, path, headers, body })
     const handler = routes[`${method} ${path}`]
     const res = handler ? handler(body, headers) : { status: 404, body: { error: `No fake route for ${method} ${path}` } }
+    if (res.text) {
+      return new Response(String(res.body), { status: res.status, headers: { 'Content-Type': 'text/plain;charset=UTF-8' } })
+    }
     return new Response(res.body === undefined ? null : JSON.stringify(res.body), {
       status: res.status,
       headers: { 'Content-Type': 'application/json' },
@@ -28,3 +31,5 @@ export function fakeServer(routes: Record<string, Handler>) {
 
 export const ok = (body: unknown): Reply => ({ status: 200, body })
 export const fail = (status: number, error: string): Reply => ({ status, body: { error } })
+/** A plain-text reply, like the admin create endpoints send. */
+export const text = (body: string): Reply => ({ status: 200, body, text: true })

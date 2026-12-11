@@ -1,0 +1,76 @@
+import { useState, type FormEvent } from 'react'
+
+export interface Field {
+  name: string
+  label: string
+  type?: 'text' | 'number' | 'select' | 'date' | 'time' | 'password' | 'email' | 'textarea'
+  options?: { value: string; label: string }[]
+  required?: boolean
+  /** Takes the whole row. */
+  wide?: boolean
+  placeholder?: string
+  maxLength?: number
+  min?: number
+}
+
+export type Values = Record<string, string>
+
+/**
+ * A form built from a field list. Values are strings; required fields must be filled before it can be sent.
+ * `check` may return a message that explains why the values cannot be sent yet.
+ */
+export function SimpleForm({ title, fields, initial = {}, submitLabel, busy, error, check, onSubmit, onCancel }: {
+  title: string
+  fields: Field[]
+  initial?: Values
+  submitLabel: string
+  busy: boolean
+  error: string | null
+  check?: (v: Values) => string | null
+  onSubmit: (v: Values) => void
+  onCancel?: () => void
+}) {
+  const [values, setValues] = useState<Values>(() =>
+    Object.fromEntries(fields.map((f) => [f.name, initial[f.name] ?? ''])))
+  const missing = fields.some((f) => f.required && values[f.name].trim() === '')
+  const problem = check?.(values) ?? null
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    onSubmit(values)
+  }
+
+  return (
+    <form className="card form-grid" onSubmit={submit} aria-label={title}>
+      <h3 className="span-2">{title}</h3>
+      {fields.map((f) => {
+        const set = (v: string) => setValues((prev) => ({ ...prev, [f.name]: v }))
+        const common = { value: values[f.name], required: f.required }
+        return (
+          <label key={f.name} className={f.wide || f.type === 'textarea' ? 'span-2' : undefined}>
+            {f.label}{!f.required && f.type !== 'select' && <span className="muted small"> (optional)</span>}
+            {f.type === 'select' ? (
+              <select {...common} onChange={(e) => set(e.target.value)}>
+                <option value="">{f.required ? 'Choose…' : '—'}</option>
+                {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            ) : f.type === 'textarea' ? (
+              <textarea {...common} rows={2} maxLength={f.maxLength} onChange={(e) => set(e.target.value)} />
+            ) : (
+              <input {...common} type={f.type ?? 'text'} placeholder={f.placeholder} maxLength={f.maxLength}
+                     min={f.min} step={f.type === 'number' ? 'any' : undefined}
+                     autoComplete={f.type === 'password' ? 'new-password' : 'off'}
+                     onChange={(e) => set(e.target.value)} />
+            )}
+          </label>
+        )
+      })}
+      {problem && <p className="error span-2">{problem}</p>}
+      {error && <p className="error span-2" role="alert">{error}</p>}
+      <div className="row span-2">
+        <button type="submit" disabled={busy || missing || problem !== null}>{busy ? 'Saving…' : submitLabel}</button>
+        {onCancel && <button type="button" className="link" onClick={onCancel}>Cancel</button>}
+      </div>
+    </form>
+  )
+}

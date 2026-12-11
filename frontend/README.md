@@ -1,6 +1,6 @@
 # Student LMS frontend
 
-React + TypeScript app for the Student LMS API. Students and teachers each get their own menu; admins see a "not built yet" note. See the main [README](../README.md) for setup and [docs/frontend-plan.md](../docs/frontend-plan.md) for what is planned.
+React + TypeScript app for the Student LMS API. Students, teachers and admins each get their own menu and screens. See the main [README](../README.md) for setup and [docs/frontend-plan.md](../docs/frontend-plan.md) for what is planned.
 
 | Command | What it does |
 |---|---|
@@ -14,9 +14,10 @@ React + TypeScript app for the Student LMS API. Students and teachers each get t
 
 | Path | What |
 |---|---|
-| `src/api/` | `client.ts` (fetch with the token), student `endpoints.ts` and `queries.ts`, teacher `teacherApi.ts` and `teacherTypes.ts` |
+| `src/api/` | `client.ts` (fetch with the token), student `endpoints.ts` and `queries.ts`, teacher `teacherApi.ts` and `teacherTypes.ts`, admin `adminApi.ts` and `adminTypes.ts` |
 | `src/pages/` | Student screens |
+| `src/pages/admin/` | Admin screens: dashboard, users, student and teacher pages, courses, sections, timetable, rooms, semesters, exam papers |
 | `src/pages/teacher/` | Teacher screens: dashboard, sections, section tabs (students, assessments, materials, attendance), grading, exam papers, ratings |
 | `src/test/` | Fake backend and test data |
 
-Deleting an assessment or material and calculating final grades ask "Are you sure?" first. The backend has the last word on every rule (weights up to 100%, scores within max points, no deleting work that students submitted); the screens check the same things early to explain them.
+Every delete, drop, deactivation, approval and final-grade calculation asks "Are you sure?" first. The backend has the last word on every rule (weights up to 100%, scores within max points, no deleting work that students submitted); the screens check the same things early to explain them.

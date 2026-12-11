@@ -102,13 +102,16 @@ describe('login and access', () => {
     expect(tokenStore.get()).toBeNull()
   })
 
-  it('tells an admin their screens are not built yet', async () => {
+  it('gives an admin the admin menu and keeps them off student pages', async () => {
     backend({ ...nigar, role: 'ADMIN', teacherId: null })
     tokenStore.set('tok-1')
-    renderApp('/')
+    renderApp('/transcript')
 
-    expect(await screen.findByText(/admin screens aren't built yet/)).toBeInTheDocument()
-    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    const nav = await screen.findByRole('navigation')
+    expect(nav).toHaveTextContent('Users')
+    expect(nav).toHaveTextContent('Semesters')
+    expect(nav).not.toHaveTextContent('Transcript')
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
   })
 
   it('gives a teacher the teacher menu and keeps them off student pages', async () => {

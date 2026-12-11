@@ -23,8 +23,8 @@ export function RequireAuth({ roles, children }: { roles?: Role[]; children: Rea
     return <Navigate to="/login" replace state={{ from: location.pathname }} />
   }
   if (roles && !roles.includes(user.role)) {
-    // Admins have no screens yet; a student or teacher on the other role's page goes to their home.
-    return <Navigate to={user.role === 'ADMIN' ? '/not-yet' : '/'} replace />
+    // A page of another role: go to your own home page.
+    return <Navigate to="/" replace />
   }
   return <>{children}</>
 }

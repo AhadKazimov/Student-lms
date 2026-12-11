@@ -1,0 +1,106 @@
+// Shapes of the admin endpoints' JSON (see AdminViews.java and the admin DTOs).
+import type { Role, TeacherRef } from './types'
+
+export interface AdminUser {
+  id: number
+  firstName: string
+  lastName: string
+  email: string
+  role: Role
+  active: boolean
+  universityNumber: string | null
+  studentId: number | null
+  teacherId: number | null
+}
+
+export interface AcademicYear { id: number; name: string; startDate: string | null; endDate: string | null; semesters: number }
+export interface Semester {
+  id: number
+  name: string
+  academicYear: string | null
+  startDate: string | null
+  endDate: string | null
+  academicYearId: number | null
+}
+export interface Department { id: number; code: string; name: string }
+export interface Specialization { id: number; code: string | null; name: string; departmentId: number; departmentCode: string }
+export interface Course {
+  id: number
+  courseCode: string
+  courseName: string
+  description: string | null
+  credits: number | null
+  departmentId: number
+  departmentCode: string
+}
+export interface Section {
+  id: number
+  courseId: number
+  courseCode: string
+  courseName: string
+  semesterId: number
+  semester: string
+  sectionCode: string
+  status: string | null
+  capacity: number | null
+  enrolled: number
+  teachers: TeacherRef[]
+}
+export interface Building { id: number; name: string; address: string | null }
+export interface Classroom {
+  id: number
+  buildingId: number
+  building: string
+  roomNumber: string
+  capacity: number | null
+  roomType: string | null
+}
+export interface Schedule {
+  id: number
+  courseSectionId: number
+  courseCode: string
+  sectionCode: string
+  semester: string
+  dayOfWeek: string
+  startTime: string
+  endTime: string
+  classroomId: number
+  building: string
+  roomNumber: string
+  teachers: TeacherRef[]
+}
+export interface Enrollment {
+  id: number
+  studentId: number
+  userId: number
+  studentName: string
+  email: string
+  status: string
+  enrollmentDate: string | null
+  finalGrade: number | null
+  letterGrade: string | null
+}
+export interface StudentDetail {
+  studentId: number
+  firstName: string
+  lastName: string
+  email: string
+  universityNumber: string | null
+  specializationName: string | null
+  departmentName: string | null
+  admissionYear: number | null
+  yearLevel: number | null
+  currentGpa: number | null
+  status: string | null
+}
+export interface TeacherInfo {
+  teacherId: number
+  firstName: string
+  lastName: string
+  email: string
+  departmentName: string | null
+  specializationName: string | null
+  academicTitle: string | null
+  officeNumber: string | null
+}
+export interface TeacherRating { feedbackId: number; rating: number; comment: string | null; sectionCode: string | null }
