@@ -1,5 +1,8 @@
 package com.educationalproject.studentlms.service;
 
+import java.time.ZoneId;
+import java.time.LocalDateTime;
+import java.time.Clock;
 import com.educationalproject.studentlms.dto.SubmissionResponse;
 import com.educationalproject.studentlms.dto.SubmitAssignmentRequest;
 import com.educationalproject.studentlms.entity.Assessment;
@@ -20,7 +23,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -48,9 +50,12 @@ class StudentSubmissionTest {
     @Mock EnrollmentRepository enrollmentRepository;
     @Mock TeacherCourseSectionRepository teacherCourseSectionRepository;
 
-    @InjectMocks SubmissionService service;
+    /** "Now" for these tests: 10 December 2026, 12:00. */
+    private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 10, 12, 0);
 
+    private SubmissionService service;
     private Student student;
+    private Assessment assessment;
 
     @BeforeEach
     void setUp() {
@@ -60,10 +65,14 @@ class StudentSubmissionTest {
         student.setId(20);
         CourseSection section = new CourseSection();
         section.setId(5);
-        Assessment assessment = new Assessment();
+        assessment = new Assessment();
         assessment.setId(9);
         assessment.setTitle("Homework 1");
         assessment.setCourseSection(section);
+
+        Clock fixed = Clock.fixed(NOW.atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
+        service = new SubmissionService(userRepository, studentRepository, teacherRepository, assessmentRepository,
+                submissionRepository, enrollmentRepository, teacherCourseSectionRepository, fixed);
 
         lenient().when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         lenient().when(studentRepository.findByUserId(1)).thenReturn(Optional.of(student));
@@ -103,6 +112,53 @@ class StudentSubmissionTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("A submission needs a fileUrl or a textAnswer");
         verify(submissionRepository, never()).save(any());
+    }
+
+    // ---------- late submissions: accepted and marked ----------
+
+    @Test
+    void submissionTimeIsSetByTheApp() {
+        SubmissionResponse r = service.submit(EMAIL, request(9, "https://f", null));
+
+        ArgumentCaptor<Submission> captor = ArgumentCaptor.forClass(Submission.class);
+        verify(submissionRepository).save(captor.capture());
+        assertThat(captor.getValue().getSubmittedAt()).isEqualTo(NOW);
+        assertThat(r.getSubmittedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void beforeDueDateIsNotLate() {
+        assessment.setDueDate(NOW.plusDays(1));
+
+        SubmissionResponse r = service.submit(EMAIL, request(9, "https://f", null));
+
+        assertThat(r.isLate()).isFalse();
+        assertThat(r.getDueDate()).isEqualTo(NOW.plusDays(1));
+    }
+
+    @Test
+    void exactlyAtDueDateIsNotLate() {
+        assessment.setDueDate(NOW);
+
+        assertThat(service.submit(EMAIL, request(9, "https://f", null)).isLate()).isFalse();
+    }
+
+    @Test
+    void afterDueDateIsAcceptedAndMarkedLate() {
+        assessment.setDueDate(NOW.minusMinutes(1));
+
+        SubmissionResponse r = service.submit(EMAIL, request(9, "https://f", null));
+
+        verify(submissionRepository).save(any(Submission.class));
+        assertThat(r.isLate()).isTrue();
+        assertThat(r.getStatus()).isEqualTo("SUBMITTED");
+    }
+
+    @Test
+    void assessmentWithoutDueDateIsNeverLate() {
+        assessment.setDueDate(null);
+
+        assertThat(service.submit(EMAIL, request(9, "https://f", null)).isLate()).isFalse();
     }
 
     @Test

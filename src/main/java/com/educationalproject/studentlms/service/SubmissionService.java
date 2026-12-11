@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.service;
 
+import java.time.LocalDateTime;
+import java.time.Clock;
 import com.educationalproject.studentlms.util.InputValidation;
 import com.educationalproject.studentlms.dto.GradeSubmissionRequest;
 import com.educationalproject.studentlms.dto.SubmissionResponse;
@@ -21,6 +23,7 @@ public class SubmissionService {
     private final SubmissionRepository submissionRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final TeacherCourseSectionRepository teacherCourseSectionRepository;
+    private final Clock clock;
 
     public SubmissionService(UserRepository userRepository,
                              StudentRepository studentRepository,
@@ -28,7 +31,8 @@ public class SubmissionService {
                              AssessmentRepository assessmentRepository,
                              SubmissionRepository submissionRepository,
                              EnrollmentRepository enrollmentRepository,
-                             TeacherCourseSectionRepository teacherCourseSectionRepository) {
+                             TeacherCourseSectionRepository teacherCourseSectionRepository,
+                             Clock clock) {
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.teacherRepository = teacherRepository;
@@ -36,6 +40,7 @@ public class SubmissionService {
         this.submissionRepository = submissionRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.teacherCourseSectionRepository = teacherCourseSectionRepository;
+        this.clock = clock;
     }
 
     @Transactional
@@ -70,6 +75,7 @@ public class SubmissionService {
         submission.setStudent(student);
         submission.setFileUrl(fileUrl);
         submission.setTextAnswer(textAnswer);
+        submission.setSubmittedAt(LocalDateTime.now(clock));
         submission.setStatus("SUBMITTED");
         submission = submissionRepository.save(submission);
 
@@ -121,6 +127,12 @@ public class SubmissionService {
         response.setStatus(submission.getStatus());
         response.setScore(submission.getScore());
         response.setFeedback(submission.getFeedback());
+
+        LocalDateTime submittedAt = submission.getSubmittedAt();
+        LocalDateTime dueDate = submission.getAssessment().getDueDate();
+        response.setSubmittedAt(submittedAt);
+        response.setDueDate(dueDate);
+        response.setLate(submittedAt != null && dueDate != null && submittedAt.isAfter(dueDate));
         return response;
     }
 }

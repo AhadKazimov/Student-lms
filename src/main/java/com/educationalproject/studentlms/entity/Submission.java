@@ -35,7 +35,8 @@ public class Submission {
     @Column(name = "text_answer", columnDefinition = "TEXT")
     private String textAnswer;
 
-    @Column(name = "submitted_at", insertable = false, updatable = false)
+    /** Set by the app when the student submits (see SubmissionService), so it matches due dates. */
+    @Column(name = "submitted_at", updatable = false)
     private LocalDateTime submittedAt;
 
     private BigDecimal score;

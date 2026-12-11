@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.service;
 
+import java.time.LocalDateTime;
 import com.educationalproject.studentlms.dto.GradeSubmissionRequest;
 import com.educationalproject.studentlms.dto.SubmissionResponse;
 import com.educationalproject.studentlms.entity.Assessment;
@@ -86,6 +87,17 @@ class SubmissionGradingTest {
         assertThat(r.getScore()).isEqualByComparingTo(score);
         assertThat(r.getFeedback()).isEqualTo("Good work");
         verify(submissionRepository).save(submission);
+    }
+
+    @Test
+    void lateFlagIsKeptWhenGrading() {
+        submission.setSubmittedAt(LocalDateTime.of(2026, 12, 2, 9, 0));
+        submission.getAssessment().setDueDate(LocalDateTime.of(2026, 12, 1, 23, 59));
+
+        SubmissionResponse r = service.grade(EMAIL, request("15", null));
+
+        assertThat(r.isLate()).isTrue();
+        assertThat(r.getStatus()).isEqualTo("GRADED");
     }
 
     @Test
