@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.controller;
 
+import com.educationalproject.studentlms.repository.TeacherScheduleConflict;
+import com.educationalproject.studentlms.repository.ScheduleClash;
 import java.util.List;
 import org.springframework.transaction.annotation.Transactional;
 import com.educationalproject.studentlms.util.InputValidation;
@@ -101,6 +103,7 @@ public class AdminAcademicController {
     }
 
     @PostMapping("/assign-teacher")
+    @Transactional
     public ResponseEntity<String> assignTeacher(@RequestBody AssignTeacherRequest request) {
         InputValidation.requireValue(request.getTeacherId(), "teacherId");
         InputValidation.requireValue(request.getCourseSectionId(), "courseSectionId");
@@ -112,6 +115,13 @@ public class AdminAcademicController {
 
         if (teacherCourseSectionRepository.existsByTeacherIdAndCourseSectionId(teacher.getId(), section.getId())) {
             throw new IllegalStateException("This teacher is already assigned to this course section");
+        }
+        List<ScheduleClash> clashes = classScheduleRepository.findAssignmentClashes(teacher.getId(), section.getId());
+        if (!clashes.isEmpty()) {
+            ScheduleClash c = clashes.get(0);
+            throw new IllegalStateException(teacherName(teacher) + " already teaches at that time: this section meets "
+                    + slot(c.sectionSchedule()) + ", which overlaps " + slot(c.teacherSchedule())
+                    + " (section " + c.teacherSchedule().getCourseSection().getSectionCode() + ")");
         }
 
         TeacherCourseSection assignment = new TeacherCourseSection();
@@ -158,7 +168,7 @@ public class AdminAcademicController {
         InputValidation.requireValue(request.getCourseSectionId(), "courseSectionId");
         InputValidation.requireValue(request.getClassroomId(), "classroomId");
 
-        CourseSection courseSection = courseSectionRepository.findById(request.getCourseSectionId())
+        CourseSection courseSection = courseSectionRepository.findByIdForUpdate(request.getCourseSectionId())
                 .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + request.getCourseSectionId()));
         Classroom classroom = classroomRepository.findByIdForUpdate(request.getClassroomId())
                 .orElseThrow(() -> new IllegalArgumentException("Classroom not found: " + request.getClassroomId()));
@@ -179,6 +189,21 @@ public class AdminAcademicController {
                     + " (schedule " + c.getId() + ", section " + c.getCourseSection().getSectionCode() + ")");
         }
 
+        List<ClassSchedule> sectionConflicts = classScheduleRepository.findSectionConflicts(
+                courseSection.getId(), day.name(), start, end);
+        if (!sectionConflicts.isEmpty()) {
+            throw new IllegalStateException("Section " + courseSection.getSectionCode()
+                    + " already meets at that time: " + slot(sectionConflicts.get(0)));
+        }
+
+        List<TeacherScheduleConflict> teacherConflicts = classScheduleRepository.findTeacherConflicts(
+                courseSection.getId(), courseSection.getSemester().getId(), day.name(), start, end);
+        if (!teacherConflicts.isEmpty()) {
+            TeacherScheduleConflict c = teacherConflicts.get(0);
+            throw new IllegalStateException(teacherName(c.teacher()) + " already teaches at that time: "
+                    + slot(c.existing()) + " (section " + c.existing().getCourseSection().getSectionCode() + ")");
+        }
+
         ClassSchedule schedule = new ClassSchedule();
         schedule.setCourseSection(courseSection);
         schedule.setClassroom(classroom);
@@ -187,5 +212,14 @@ public class AdminAcademicController {
         schedule.setEndTime(end);
         schedule = classScheduleRepository.save(schedule);
         return ResponseEntity.ok("Class schedule created with ID: " + schedule.getId());
+    }
+
+    private static String slot(ClassSchedule s) {
+        return s.getDayOfWeek() + " " + s.getStartTime() + "-" + s.getEndTime();
+    }
+
+    private static String teacherName(Teacher t) {
+        return t.getUser() == null ? "Teacher " + t.getId()
+                : "Teacher " + t.getUser().getFirstName() + " " + t.getUser().getLastName();
     }
 }

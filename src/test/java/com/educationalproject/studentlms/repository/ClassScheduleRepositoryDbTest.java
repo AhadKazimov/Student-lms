@@ -1,5 +1,9 @@
 package com.educationalproject.studentlms.repository;
 
+import java.util.List;
+import com.educationalproject.studentlms.entity.User;
+import com.educationalproject.studentlms.entity.TeacherCourseSection;
+import com.educationalproject.studentlms.entity.Teacher;
 import com.educationalproject.studentlms.entity.AcademicYear;
 import com.educationalproject.studentlms.entity.Building;
 import com.educationalproject.studentlms.entity.ClassSchedule;
@@ -39,10 +43,12 @@ class ClassScheduleRepositoryDbTest {
     private Semester otherSemester;
     private Course course;
     private CourseSection section;
+    private Department dept;
+    private String tag;
 
     @BeforeEach
     void fixtures() {
-        String tag = UUID.randomUUID().toString().substring(0, 8);
+        tag = UUID.randomUUID().toString().substring(0, 8);
 
         AcademicYear year = new AcademicYear();
         year.setName("T-" + tag);
@@ -50,7 +56,7 @@ class ClassScheduleRepositoryDbTest {
         semester = semester(year, "Fall");
         otherSemester = semester(year, "Spring");
 
-        Department dept = new Department();
+        dept = new Department();
         dept.setName("Test dept " + tag);
         dept.setCode("T" + tag);
         em.persist(dept);
@@ -119,7 +125,135 @@ class ClassScheduleRepositoryDbTest {
                 .containsExactly("09:00", "11:00");
     }
 
+    // ---------- same section, any room ----------
+
+    @Test
+    void sectionClashIsFoundInAnyRoom() {
+        // section already meets Monday 09:00-10:30 in R1; a second meeting in R2 at 10:00 clashes
+        assertThat(repository.findSectionConflicts(section.getId(), "MONDAY", LocalTime.of(10, 0), LocalTime.of(11, 0)))
+                .hasSize(1);
+    }
+
+    @Test
+    void otherSectionHasNoSectionClash() {
+        CourseSection b = section(semester, "B");
+        em.flush();
+        assertThat(repository.findSectionConflicts(b.getId(), "MONDAY", LocalTime.of(9, 0), LocalTime.of(10, 30)))
+                .isEmpty();
+    }
+
+    // ---------- teacher busy elsewhere ----------
+
+    @Test
+    void teacherOfSectionBusyInAnotherSectionIsFound() {
+        Teacher t = teacher("t1");
+        assign(t, section);                       // teaches A: Monday 09:00-10:30
+        CourseSection b = section(semester, "B");
+        assign(t, b);
+        em.flush();
+
+        // booking B on Monday 10:00-11:00 (another room) clashes with A for this teacher
+        List<TeacherScheduleConflict> found = repository.findTeacherConflicts(
+                b.getId(), semester.getId(), "MONDAY", LocalTime.of(10, 0), LocalTime.of(11, 0));
+
+        assertThat(found).singleElement().satisfies(c -> {
+            assertThat(c.teacher().getId()).isEqualTo(t.getId());
+            assertThat(c.existing().getCourseSection().getId()).isEqualTo(section.getId());
+        });
+    }
+
+    @Test
+    void teacherBackToBackIsFine() {
+        Teacher t = teacher("t1");
+        assign(t, section);
+        CourseSection b = section(semester, "B");
+        assign(t, b);
+        em.flush();
+
+        assertThat(repository.findTeacherConflicts(b.getId(), semester.getId(), "MONDAY",
+                LocalTime.of(10, 30), LocalTime.of(12, 0))).isEmpty();
+    }
+
+    @Test
+    void differentTeacherIsNotAConflict() {
+        assign(teacher("t1"), section);
+        CourseSection b = section(semester, "B");
+        assign(teacher("t2"), b);
+        em.flush();
+
+        assertThat(repository.findTeacherConflicts(b.getId(), semester.getId(), "MONDAY",
+                LocalTime.of(9, 0), LocalTime.of(10, 30))).isEmpty();
+    }
+
+    @Test
+    void sameTeacherInAnotherSemesterIsNotAConflict() {
+        Teacher t = teacher("t1");
+        assign(t, section);
+        CourseSection spring = section(otherSemester, "S");
+        assign(t, spring);
+        em.flush();
+
+        assertThat(repository.findTeacherConflicts(spring.getId(), otherSemester.getId(), "MONDAY",
+                LocalTime.of(9, 0), LocalTime.of(10, 30))).isEmpty();
+    }
+
+    // ---------- assigning a busy teacher ----------
+
+    @Test
+    void assigningTeacherWhoseClassesOverlapIsFound() {
+        Teacher t = teacher("t1");
+        CourseSection b = section(semester, "B");
+        schedule(b, otherRoom, "MONDAY", "10:00", "11:00");
+        assign(t, b);
+        em.flush();
+
+        // section A meets Monday 09:00-10:30, which overlaps the teacher's B class 10:00-11:00
+        List<ScheduleClash> clashes = repository.findAssignmentClashes(t.getId(), section.getId());
+
+        assertThat(clashes).singleElement().satisfies(c -> {
+            assertThat(c.sectionSchedule().getCourseSection().getId()).isEqualTo(section.getId());
+            assertThat(c.teacherSchedule().getCourseSection().getId()).isEqualTo(b.getId());
+        });
+    }
+
+    @Test
+    void assigningTeacherWithoutOverlapIsFine() {
+        Teacher t = teacher("t1");
+        CourseSection b = section(semester, "B");
+        schedule(b, otherRoom, "MONDAY", "10:30", "12:00");
+        CourseSection c = section(semester, "C");
+        schedule(c, otherRoom, "TUESDAY", "09:00", "10:30");
+        assign(t, b);
+        assign(t, c);
+        em.flush();
+
+        assertThat(repository.findAssignmentClashes(t.getId(), section.getId())).isEmpty();
+    }
+
     // ---------- helpers ----------
+
+    private Teacher teacher(String name) {
+        User u = new User();
+        u.setFirstName("Test");
+        u.setLastName(name);
+        u.setEmail(name + "-" + tag + "@test.invalid");
+        u.setPasswordHash("x");
+        u.setRole(User.Role.TEACHER);
+        em.persist(u);
+        Teacher t = new Teacher();
+        t.setUser(u);
+        t.setDepartment(dept);
+        em.persist(t);
+        return t;
+    }
+
+    private void assign(Teacher t, CourseSection cs) {
+        TeacherCourseSection tcs = new TeacherCourseSection();
+        tcs.setTeacher(t);
+        tcs.setCourseSection(cs);
+        tcs.setRole("PRIMARY");
+        em.persist(tcs);
+    }
 
     private Semester semester(AcademicYear year, String name) {
         Semester s = new Semester();

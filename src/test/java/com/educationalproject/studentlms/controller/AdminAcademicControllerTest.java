@@ -1,5 +1,8 @@
 package com.educationalproject.studentlms.controller;
 
+import com.educationalproject.studentlms.repository.TeacherScheduleConflict;
+import com.educationalproject.studentlms.repository.ScheduleClash;
+import com.educationalproject.studentlms.entity.User;
 import java.util.List;
 import com.educationalproject.studentlms.dto.AssignTeacherRequest;
 import com.educationalproject.studentlms.dto.BuildingRequest;
@@ -73,6 +76,10 @@ class AdminAcademicControllerTest {
         semester.setId(3);
         Teacher teacher = new Teacher();
         teacher.setId(100);
+        User teacherUser = new User();
+        teacherUser.setFirstName("Nigar");
+        teacherUser.setLastName("Huseynova");
+        teacher.setUser(teacherUser);
         CourseSection section = new CourseSection();
         section.setId(5);
         section.setSectionCode("CS101-A");
@@ -88,6 +95,7 @@ class AdminAcademicControllerTest {
         lenient().when(semesterRepository.findById(3)).thenReturn(Optional.of(semester));
         lenient().when(teacherRepository.findById(100)).thenReturn(Optional.of(teacher));
         lenient().when(courseSectionRepository.findById(5)).thenReturn(Optional.of(section));
+        lenient().when(courseSectionRepository.findByIdForUpdate(5)).thenReturn(Optional.of(section));
         lenient().when(buildingRepository.findById(6)).thenReturn(Optional.of(building));
         lenient().when(classroomRepository.findByIdForUpdate(7)).thenReturn(Optional.of(classroom));
 
@@ -220,6 +228,20 @@ class AdminAcademicControllerTest {
         }
 
         @Test
+        void assigningTeacherWhoIsBusyAtThoseTimesIsAConflict() {
+            ClassSchedule ofSection = slot("TUESDAY", "10:00", "11:30", "CS101-A");
+            ClassSchedule teachersOther = slot("TUESDAY", "11:00", "12:00", "MA101-B");
+            when(classScheduleRepository.findAssignmentClashes(100, 5))
+                    .thenReturn(List.of(new ScheduleClash(ofSection, teachersOther)));
+
+            assertThatThrownBy(() -> controller.assignTeacher(assign(100, 5)))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("Teacher Nigar Huseynova already teaches at that time: this section meets "
+                            + "TUESDAY 10:00-11:30, which overlaps TUESDAY 11:00-12:00 (section MA101-B)");
+            verify(teacherCourseSectionRepository, never()).save(any());
+        }
+
+        @Test
         void missingIdsAreBadRequest() {
             assertThatThrownBy(() -> controller.assignTeacher(assign(null, 5))).hasMessage("teacherId is required");
             assertThatThrownBy(() -> controller.assignTeacher(assign(100, null))).hasMessage("courseSectionId is required");
@@ -315,6 +337,33 @@ class AdminAcademicControllerTest {
         }
 
         @Test
+        void sectionAlreadyMeetingAtThatTimeIsAConflict() {
+            when(classScheduleRepository.findSectionConflicts(5, "THURSDAY", LocalTime.of(14, 0), LocalTime.of(15, 0)))
+                    .thenReturn(List.of(slot("THURSDAY", "13:30", "14:30", "CS101-A")));
+
+            assertThatThrownBy(() -> controller.createClassSchedule(schedule("thursday", "14:00", "15:00")))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("Section CS101-A already meets at that time: THURSDAY 13:30-14:30");
+            verify(classScheduleRepository, never()).save(any());
+        }
+
+        @Test
+        void teacherAlreadyTeachingAtThatTimeIsAConflict() {
+            Teacher busy = new Teacher();
+            User u = new User();
+            u.setFirstName("Nigar");
+            u.setLastName("Huseynova");
+            busy.setUser(u);
+            when(classScheduleRepository.findTeacherConflicts(5, 3, "FRIDAY", LocalTime.of(9, 0), LocalTime.of(10, 0)))
+                    .thenReturn(List.of(new TeacherScheduleConflict(busy, slot("FRIDAY", "09:30", "11:00", "PH101-C"))));
+
+            assertThatThrownBy(() -> controller.createClassSchedule(schedule("friday", "09:00", "10:00")))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("Teacher Nigar Huseynova already teaches at that time: FRIDAY 09:30-11:00 (section PH101-C)");
+            verify(classScheduleRepository, never()).save(any());
+        }
+
+        @Test
         void unknownClassroomIsBadRequest() {
             ClassScheduleRequest r = schedule("MONDAY", "09:00", "10:00");
             r.setClassroomId(99);
@@ -332,6 +381,17 @@ class AdminAcademicControllerTest {
     }
 
     // ---------- helpers ----------
+
+    private static ClassSchedule slot(String day, String start, String end, String sectionCode) {
+        CourseSection cs = new CourseSection();
+        cs.setSectionCode(sectionCode);
+        ClassSchedule s = new ClassSchedule();
+        s.setDayOfWeek(day);
+        s.setStartTime(LocalTime.parse(start));
+        s.setEndTime(LocalTime.parse(end));
+        s.setCourseSection(cs);
+        return s;
+    }
 
     private static <T> T withId(T entity, int id) {
         try {
