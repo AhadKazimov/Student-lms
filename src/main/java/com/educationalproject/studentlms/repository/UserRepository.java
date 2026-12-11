@@ -27,4 +27,16 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     List<User> searchActiveUsers(@Param("query") String query,
                                  @Param("excludeUserId") Integer excludeUserId,
                                  Pageable pageable);
+
+    /** Optionally one role; the query matches name, email or university number (case-insensitive). */
+    @Query("""
+            select u from User u
+            where (:role is null or u.role = :role)
+              and (:query is null
+                   or lower(concat(u.firstName, ' ', u.lastName)) like lower(concat('%', :query, '%'))
+                   or lower(u.email) like lower(concat('%', :query, '%'))
+                   or lower(u.universityNumber) like lower(concat('%', :query, '%')))
+            order by u.lastName, u.firstName, u.id
+            """)
+    List<User> searchForAdmin(@Param("role") User.Role role, @Param("query") String query);
 }

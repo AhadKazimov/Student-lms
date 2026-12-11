@@ -157,12 +157,19 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 | GET | `/api/admin/teachers/{id}/feedback` | | Ratings and comments (student not shown) |
 | GET | `/api/admin/departments` | | Id, code, name |
 | GET | `/api/admin/specializations` | | With their department |
+| GET | `/api/admin/users?role=&q=` | optional filters | Every account: role, active or not, and the student or teacher id. `q` matches name, email or university number |
+| GET | `/api/admin/academic-years` | | Newest first, with the number of semesters |
 | GET | `/api/admin/semesters` | | Newest first, with academic year and dates |
 | GET | `/api/admin/courses` | | Sorted by code |
 | GET | `/api/admin/course-sections?semesterId=&courseId=` | optional filters | With status, capacity, number actively enrolled, and teachers |
 | GET | `/api/admin/buildings` | | |
 | GET | `/api/admin/classrooms?buildingId=` | optional filter | |
 | GET | `/api/admin/class-schedules?semesterId=&courseSectionId=&classroomId=` | optional filters | The timetable, Monday to Sunday, with room and teachers |
+| POST | `/api/admin/academic-years` | `name`, `startDate`, `endDate` | Name unique (up to 20 characters); end after start |
+| PUT | `/api/admin/academic-years/{id}` | same as create | Its semesters must still fit inside the new dates. Years cannot be deleted |
+| POST | `/api/admin/semesters` | `academicYearId`, `name`, `startDate`, `endDate` | Inside its academic year; does not overlap another semester of that year; name unique within the year |
+| PUT | `/api/admin/semesters/{id}` | same as create | Same rules |
+| DELETE | `/api/admin/semesters/{id}` | | Only a semester with no sections and no transcript rows |
 | POST | `/api/admin/courses` | `departmentId`, `courseCode`, `courseName`, `description`, `credits` | Code stored uppercase and must be unique; credits 0–30 |
 | POST | `/api/admin/course-sections` | `courseId`, `semesterId`, `sectionCode`, optional `capacity` | New sections are `ACTIVE`; no capacity = no limit |
 | POST | `/api/admin/assign-teacher` | `teacherId`, `courseSectionId` | Rejected if the teacher already has a class at those times |
@@ -279,9 +286,9 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 430 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Eight test classes need MySQL running with the settings above:
+Backend: 443 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Nine test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
-- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest` and `TeacherWorkspaceDbTest` run the timetable, clash, attendance, admin, student and teacher queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
+- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest` and `AdminTermDbTest` run the timetable, clash, attendance, admin, term, student and teacher queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
 
 Frontend (in `frontend/`): `npm test` runs the tests (a fake backend, no server needed), `npm run typecheck` and `npm run lint` check the code. GitHub runs these and a production build too, and also packages the jar and checks it has the web app and no secrets file.
 

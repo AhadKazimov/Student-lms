@@ -28,4 +28,6 @@ public interface CourseSectionRepository extends JpaRepository<CourseSection, In
     List<CourseSection> findForAdmin(@Param("semesterId") Integer semesterId, @Param("courseId") Integer courseId);
 
     boolean existsByCourseId(Integer courseId);
+
+    boolean existsBySemesterId(Integer semesterId);
 }

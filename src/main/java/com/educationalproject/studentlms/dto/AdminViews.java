@@ -16,7 +16,16 @@ public final class AdminViews {
     public record SpecializationView(Integer id, String code, String name, Integer departmentId, String departmentCode) {
     }
 
-    public record SemesterView(Integer id, String name, String academicYear, LocalDate startDate, LocalDate endDate) {
+    public record SemesterView(Integer id, String name, String academicYear, LocalDate startDate, LocalDate endDate,
+                               Integer academicYearId) {
+    }
+
+    public record AcademicYearView(Integer id, String name, LocalDate startDate, LocalDate endDate, long semesters) {
+    }
+
+    /** One login account; studentId or teacherId is set for students and teachers. */
+    public record UserView(Integer id, String firstName, String lastName, String email, String role, boolean active,
+                           String universityNumber, Integer studentId, Integer teacherId) {
     }
 
     public record CourseView(Integer id, String courseCode, String courseName, String description, Integer credits,

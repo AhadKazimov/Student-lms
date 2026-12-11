@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.dto.AdminViews.AcademicYearView;
 import com.educationalproject.studentlms.dto.AdminViews.BuildingView;
 import com.educationalproject.studentlms.dto.AdminViews.ClassroomView;
 import com.educationalproject.studentlms.dto.AdminViews.CourseView;
@@ -8,6 +9,12 @@ import com.educationalproject.studentlms.dto.AdminViews.ScheduleView;
 import com.educationalproject.studentlms.dto.AdminViews.SectionView;
 import com.educationalproject.studentlms.dto.AdminViews.SemesterView;
 import com.educationalproject.studentlms.dto.AdminViews.SpecializationView;
+import com.educationalproject.studentlms.dto.AdminViews.UserView;
+import com.educationalproject.studentlms.repository.AcademicYearRepository;
+import com.educationalproject.studentlms.repository.StudentRepository;
+import com.educationalproject.studentlms.repository.TeacherRepository;
+import com.educationalproject.studentlms.repository.UserRepository;
+import com.educationalproject.studentlms.util.RequestParsing;
 import com.educationalproject.studentlms.entity.ClassSchedule;
 import com.educationalproject.studentlms.entity.CourseSection;
 import com.educationalproject.studentlms.entity.TeacherCourseSection;
@@ -48,6 +55,10 @@ public class AdminCatalogService {
     private final BuildingRepository buildingRepository;
     private final ClassroomRepository classroomRepository;
     private final ClassScheduleRepository classScheduleRepository;
+    private final AcademicYearRepository academicYearRepository;
+    private final UserRepository userRepository;
+    private final StudentRepository studentRepository;
+    private final TeacherRepository teacherRepository;
 
     public AdminCatalogService(DepartmentRepository departmentRepository,
                                SpecializationRepository specializationRepository,
@@ -58,7 +69,11 @@ public class AdminCatalogService {
                                TeacherCourseSectionRepository teacherCourseSectionRepository,
                                BuildingRepository buildingRepository,
                                ClassroomRepository classroomRepository,
-                               ClassScheduleRepository classScheduleRepository) {
+                               ClassScheduleRepository classScheduleRepository,
+                               AcademicYearRepository academicYearRepository,
+                               UserRepository userRepository,
+                               StudentRepository studentRepository,
+                               TeacherRepository teacherRepository) {
         this.departmentRepository = departmentRepository;
         this.specializationRepository = specializationRepository;
         this.semesterRepository = semesterRepository;
@@ -69,6 +84,10 @@ public class AdminCatalogService {
         this.buildingRepository = buildingRepository;
         this.classroomRepository = classroomRepository;
         this.classScheduleRepository = classScheduleRepository;
+        this.academicYearRepository = academicYearRepository;
+        this.userRepository = userRepository;
+        this.studentRepository = studentRepository;
+        this.teacherRepository = teacherRepository;
     }
 
     public List<DepartmentView> departments() {
@@ -89,7 +108,42 @@ public class AdminCatalogService {
         return semesterRepository.findAll(Sort.by(Sort.Direction.DESC, "id")).stream()
                 .map(s -> new SemesterView(s.getId(), s.getName(),
                         s.getAcademicYear() == null ? null : s.getAcademicYear().getName(),
-                        s.getStartDate(), s.getEndDate()))
+                        s.getStartDate(), s.getEndDate(),
+                        s.getAcademicYear() == null ? null : s.getAcademicYear().getId()))
+                .toList();
+    }
+
+    /** Newest first, with how many semesters each has. */
+    public List<AcademicYearView> academicYears() {
+        Map<Integer, Long> counts = semesterRepository.findAll().stream()
+                .filter(s -> s.getAcademicYear() != null)
+                .collect(Collectors.groupingBy(s -> s.getAcademicYear().getId(), Collectors.counting()));
+        return academicYearRepository.findAll(Sort.by(Sort.Direction.DESC, "startDate", "id")).stream()
+                .map(y -> new AcademicYearView(y.getId(), y.getName(), y.getStartDate(), y.getEndDate(),
+                        counts.getOrDefault(y.getId(), 0L)))
+                .toList();
+    }
+
+    /**
+     * Every account, optionally only one role (ADMIN, TEACHER, STUDENT) and only those whose name, email or
+     * university number contains the query. Sorted by last name.
+     */
+    public List<UserView> users(String role, String query) {
+        User.Role wanted = role == null || role.isBlank() ? null : RequestParsing.parseEnum(User.Role.class, role, "role");
+        String q = query == null || query.isBlank() ? null : query.trim();
+        List<User> users = userRepository.searchForAdmin(wanted, q);
+        if (users.isEmpty()) {
+            return List.of();
+        }
+        List<Integer> ids = users.stream().map(User::getId).toList();
+        Map<Integer, Integer> students = studentRepository.findIdsByUserIds(ids).stream()
+                .collect(Collectors.toMap(r -> (Integer) r[0], r -> (Integer) r[1]));
+        Map<Integer, Integer> teachers = teacherRepository.findIdsByUserIds(ids).stream()
+                .collect(Collectors.toMap(r -> (Integer) r[0], r -> (Integer) r[1]));
+        return users.stream()
+                .map(u -> new UserView(u.getId(), u.getFirstName(), u.getLastName(), u.getEmail(), u.getRole().name(),
+                        !Boolean.FALSE.equals(u.getIsActive()), u.getUniversityNumber(),
+                        students.get(u.getId()), teachers.get(u.getId())))
                 .toList();
     }
 

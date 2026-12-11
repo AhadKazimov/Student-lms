@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.controller;
 
+import com.educationalproject.studentlms.dto.AdminViews.AcademicYearView;
 import com.educationalproject.studentlms.dto.AdminViews.BuildingView;
 import com.educationalproject.studentlms.dto.AdminViews.ClassroomView;
 import com.educationalproject.studentlms.dto.AdminViews.CourseView;
@@ -8,6 +9,7 @@ import com.educationalproject.studentlms.dto.AdminViews.ScheduleView;
 import com.educationalproject.studentlms.dto.AdminViews.SectionView;
 import com.educationalproject.studentlms.dto.AdminViews.SemesterView;
 import com.educationalproject.studentlms.dto.AdminViews.SpecializationView;
+import com.educationalproject.studentlms.dto.AdminViews.UserView;
 import com.educationalproject.studentlms.service.AdminCatalogService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -40,6 +42,18 @@ public class AdminCatalogController {
     @GetMapping("/semesters")
     public List<SemesterView> semesters() {
         return catalog.semesters();
+    }
+
+    @GetMapping("/academic-years")
+    public List<AcademicYearView> academicYears() {
+        return catalog.academicYears();
+    }
+
+    /** Every account; role (ADMIN, TEACHER, STUDENT) and q (name, email or university number) are optional. */
+    @GetMapping("/users")
+    public List<UserView> users(@RequestParam(required = false) String role,
+                                @RequestParam(required = false) String q) {
+        return catalog.users(role, q);
     }
 
     @GetMapping("/courses")
