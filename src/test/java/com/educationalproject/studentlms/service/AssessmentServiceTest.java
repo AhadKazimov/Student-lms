@@ -16,11 +16,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 /** Tests for AssessmentService.createAssessment: max points and weight must be valid. */
@@ -96,6 +99,55 @@ class AssessmentServiceTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("weight must be greater than 0 and at most 100");
         verify(assessmentRepository, never()).save(any());
+    }
+
+    @Test
+    void unknownTypeListsAllowedTypes() {
+        CreateAssessmentRequest r = request("100", "40");
+        r.setType("essay");
+
+        assertThatThrownBy(() -> service.createAssessment(EMAIL, r))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("type must be one of HOMEWORK, QUIZ, MIDTERM, FINAL, PROJECT, PRESENTATION");
+        verify(assessmentRepository, never()).save(any());
+    }
+
+    @Test
+    void missingTypeIsBadRequestNotACrash() {
+        CreateAssessmentRequest r = request("100", "40");
+        r.setType(null);
+
+        assertThatThrownBy(() -> service.createAssessment(EMAIL, r))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("type is required");
+    }
+
+    @Test
+    void badDueDateIsBadRequestNotACrash() {
+        CreateAssessmentRequest r = request("100", "40");
+        r.setDueDate("tomorrow");
+
+        assertThatThrownBy(() -> service.createAssessment(EMAIL, r))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("dueDate must be a date and time like 2026-12-31T23:59");
+        verify(assessmentRepository, never()).save(any());
+    }
+
+    @Test
+    void validDueDateIsStoredAndBlankMeansNone() {
+        ArgumentCaptor<Assessment> captor = ArgumentCaptor.forClass(Assessment.class);
+
+        CreateAssessmentRequest withDate = request("100", "40");
+        withDate.setDueDate("2026-12-20T18:00");
+        service.createAssessment(EMAIL, withDate);
+
+        CreateAssessmentRequest blank = request("100", "40");
+        blank.setDueDate("  ");
+        service.createAssessment(EMAIL, blank);
+
+        verify(assessmentRepository, times(2)).save(captor.capture());
+        assertThat(captor.getAllValues().get(0).getDueDate()).isEqualTo(LocalDateTime.of(2026, 12, 20, 18, 0));
+        assertThat(captor.getAllValues().get(1).getDueDate()).isNull();
     }
 
     private static CreateAssessmentRequest request(String maxPoints, String weight) {

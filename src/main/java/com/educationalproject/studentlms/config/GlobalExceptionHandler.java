@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.config;
 
+import java.time.DateTimeException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleBadRequest(IllegalArgumentException e) {
         return build(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    /** Safety net: date/time parsing that does not go through RequestParsing. */
+    @ExceptionHandler(DateTimeException.class)
+    public ResponseEntity<Map<String, String>> handleBadDate(DateTimeException e) {
+        return build(HttpStatus.BAD_REQUEST, "Invalid date or time: " + e.getMessage());
     }
 
     @ExceptionHandler(IllegalStateException.class)

@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.util.RequestParsing;
 import com.educationalproject.studentlms.dto.AssessmentResponse;
 import com.educationalproject.studentlms.dto.CreateAssessmentRequest;
 import com.educationalproject.studentlms.entity.*;
@@ -8,7 +9,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 @Service
 public class AssessmentService {
@@ -59,11 +59,11 @@ public class AssessmentService {
         assessment.setCourseSection(courseSection);
         assessment.setTitle(request.getTitle());
         assessment.setDescription(request.getDescription());
-        assessment.setType(Assessment.AssessmentType.valueOf(request.getType().toUpperCase()));
+        assessment.setType(RequestParsing.parseEnum(Assessment.AssessmentType.class, request.getType(), "type"));
         assessment.setMaxPoints(request.getMaxPoints());
         assessment.setWeight(request.getWeight());
-        if (request.getDueDate() != null) {
-            assessment.setDueDate(LocalDateTime.parse(request.getDueDate()));
+        if (request.getDueDate() != null && !request.getDueDate().isBlank()) {
+            assessment.setDueDate(RequestParsing.parseDateTime(request.getDueDate(), "dueDate"));
         }
         assessment = assessmentRepository.save(assessment);
 

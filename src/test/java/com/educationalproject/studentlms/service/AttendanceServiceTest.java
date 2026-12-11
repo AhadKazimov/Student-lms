@@ -1,0 +1,147 @@
+package com.educationalproject.studentlms.service;
+
+import com.educationalproject.studentlms.dto.AttendanceRequest;
+import com.educationalproject.studentlms.entity.Attendance;
+import com.educationalproject.studentlms.entity.ClassSchedule;
+import com.educationalproject.studentlms.entity.CourseSection;
+import com.educationalproject.studentlms.entity.Enrollment;
+import com.educationalproject.studentlms.entity.Teacher;
+import com.educationalproject.studentlms.entity.User;
+import com.educationalproject.studentlms.repository.AttendanceRepository;
+import com.educationalproject.studentlms.repository.ClassScheduleRepository;
+import com.educationalproject.studentlms.repository.EnrollmentRepository;
+import com.educationalproject.studentlms.repository.TeacherCourseSectionRepository;
+import com.educationalproject.studentlms.repository.TeacherRepository;
+import com.educationalproject.studentlms.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDate;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class AttendanceServiceTest {
+
+    private static final String EMAIL = "teacher@uni.edu";
+
+    @Mock UserRepository userRepository;
+    @Mock TeacherRepository teacherRepository;
+    @Mock ClassScheduleRepository classScheduleRepository;
+    @Mock EnrollmentRepository enrollmentRepository;
+    @Mock AttendanceRepository attendanceRepository;
+    @Mock TeacherCourseSectionRepository teacherCourseSectionRepository;
+
+    @InjectMocks AttendanceService service;
+
+    private ClassSchedule schedule;
+    private Enrollment enrollment;
+
+    @BeforeEach
+    void setUp() {
+        User user = new User();
+        user.setId(1);
+        Teacher teacher = new Teacher();
+        teacher.setId(100);
+        lenient().when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        lenient().when(teacherRepository.findByUserId(1)).thenReturn(Optional.of(teacher));
+
+        CourseSection section = new CourseSection();
+        section.setId(5);
+        schedule = new ClassSchedule();
+        schedule.setId(7);
+        schedule.setCourseSection(section);
+        enrollment = new Enrollment();
+        enrollment.setId(300);
+        lenient().when(classScheduleRepository.findById(7)).thenReturn(Optional.of(schedule));
+        lenient().when(teacherCourseSectionRepository.existsByTeacherIdAndCourseSectionId(100, 5)).thenReturn(true);
+        lenient().when(enrollmentRepository.findByStudentIdAndCourseSectionId(20, 5)).thenReturn(Optional.of(enrollment));
+    }
+
+    @Test
+    void marksAttendance() {
+        String result = service.markAttendance(EMAIL, request("2026-12-11", "late", "Bus delay"));
+
+        ArgumentCaptor<Attendance> captor = ArgumentCaptor.forClass(Attendance.class);
+        verify(attendanceRepository).save(captor.capture());
+        Attendance saved = captor.getValue();
+        assertThat(saved.getStatus()).isEqualTo(Attendance.AttendanceStatus.LATE);
+        assertThat(saved.getDate()).isEqualTo(LocalDate.of(2026, 12, 11));
+        assertThat(saved.getEnrollment()).isSameAs(enrollment);
+        assertThat(saved.getSchedule()).isSameAs(schedule);
+        assertThat(saved.getNote()).isEqualTo("Bus delay");
+        assertThat(result).isEqualTo("Attendance marked: LATE for student 20");
+    }
+
+    @Test
+    void unknownStatusIsBadRequest() {
+        assertThatThrownBy(() -> service.markAttendance(EMAIL, request("2026-12-11", "sick", null)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("status must be one of PRESENT, ABSENT, LATE, EXCUSED");
+        verify(attendanceRepository, never()).save(any());
+    }
+
+    @Test
+    void missingStatusIsBadRequestNotACrash() {
+        assertThatThrownBy(() -> service.markAttendance(EMAIL, request("2026-12-11", null, null)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("status is required");
+    }
+
+    @Test
+    void badDateIsBadRequestNotACrash() {
+        assertThatThrownBy(() -> service.markAttendance(EMAIL, request("11.12.2026", "PRESENT", null)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("date must be a date like 2026-12-31");
+        verify(attendanceRepository, never()).save(any());
+    }
+
+    @Test
+    void teacherWhoDoesNotTeachSectionIsForbidden() {
+        when(teacherCourseSectionRepository.existsByTeacherIdAndCourseSectionId(100, 5)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.markAttendance(EMAIL, request("2026-12-11", "PRESENT", null)))
+                .isInstanceOf(SecurityException.class);
+        verify(attendanceRepository, never()).save(any());
+    }
+
+    @Test
+    void studentNotEnrolledIsBadRequest() {
+        when(enrollmentRepository.findByStudentIdAndCourseSectionId(20, 5)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.markAttendance(EMAIL, request("2026-12-11", "PRESENT", null)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not enrolled");
+    }
+
+    @Test
+    void unknownScheduleIsBadRequest() {
+        when(classScheduleRepository.findById(7)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.markAttendance(EMAIL, request("2026-12-11", "PRESENT", null)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Schedule not found");
+    }
+
+    private static AttendanceRequest request(String date, String status, String note) {
+        AttendanceRequest r = new AttendanceRequest();
+        r.setScheduleId(7);
+        r.setStudentId(20);
+        r.setDate(date);
+        r.setStatus(status);
+        r.setNote(note);
+        return r;
+    }
+}

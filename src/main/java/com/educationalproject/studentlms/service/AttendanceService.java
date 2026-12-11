@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.util.RequestParsing;
 import com.educationalproject.studentlms.dto.AttendanceRequest;
 import com.educationalproject.studentlms.entity.*;
 import com.educationalproject.studentlms.repository.*;
@@ -39,6 +40,10 @@ public class AttendanceService {
         Teacher teacher = teacherRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new IllegalArgumentException("No teacher profile for this user"));
 
+        LocalDate date = RequestParsing.parseDate(request.getDate(), "date");
+        Attendance.AttendanceStatus status =
+                RequestParsing.parseEnum(Attendance.AttendanceStatus.class, request.getStatus(), "status");
+
         ClassSchedule schedule = classScheduleRepository.findById(request.getScheduleId())
                 .orElseThrow(() -> new IllegalArgumentException("Schedule not found: " + request.getScheduleId()));
 
@@ -55,11 +60,11 @@ public class AttendanceService {
         Attendance attendance = new Attendance();
         attendance.setEnrollment(enrollment);
         attendance.setSchedule(schedule);
-        attendance.setDate(LocalDate.parse(request.getDate()));
-        attendance.setStatus(Attendance.AttendanceStatus.valueOf(request.getStatus().toUpperCase()));
+        attendance.setDate(date);
+        attendance.setStatus(status);
         attendance.setNote(request.getNote());
         attendanceRepository.save(attendance);
 
-        return "Attendance marked: " + request.getStatus() + " for student " + request.getStudentId();
+        return "Attendance marked: " + status + " for student " + request.getStudentId();
     }
 }

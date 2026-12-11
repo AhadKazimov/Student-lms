@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.controller;
 
+import java.time.DayOfWeek;
+import com.educationalproject.studentlms.util.RequestParsing;
 import com.educationalproject.studentlms.dto.AssignTeacherRequest;
 import com.educationalproject.studentlms.dto.BuildingRequest;
 import com.educationalproject.studentlms.dto.ClassroomRequest;
@@ -127,12 +129,19 @@ public class AdminAcademicController {
         Classroom classroom = classroomRepository.findById(request.getClassroomId())
                 .orElseThrow(() -> new IllegalArgumentException("Classroom not found: " + request.getClassroomId()));
 
+        DayOfWeek day = RequestParsing.parseEnum(DayOfWeek.class, request.getDayOfWeek(), "dayOfWeek");
+        LocalTime start = RequestParsing.parseTime(request.getStartTime(), "startTime");
+        LocalTime end = RequestParsing.parseTime(request.getEndTime(), "endTime");
+        if (!end.isAfter(start)) {
+            throw new IllegalArgumentException("endTime must be after startTime");
+        }
+
         ClassSchedule schedule = new ClassSchedule();
         schedule.setCourseSection(courseSection);
         schedule.setClassroom(classroom);
-        schedule.setDayOfWeek(request.getDayOfWeek());
-        schedule.setStartTime(LocalTime.parse(request.getStartTime()));
-        schedule.setEndTime(LocalTime.parse(request.getEndTime()));
+        schedule.setDayOfWeek(day.name());
+        schedule.setStartTime(start);
+        schedule.setEndTime(end);
         schedule = classScheduleRepository.save(schedule);
         return ResponseEntity.ok("Class schedule created with ID: " + schedule.getId());
     }
