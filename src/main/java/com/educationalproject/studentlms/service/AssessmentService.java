@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.util.InputValidation;
 import com.educationalproject.studentlms.util.RequestParsing;
 import com.educationalproject.studentlms.dto.AssessmentResponse;
 import com.educationalproject.studentlms.dto.CreateAssessmentRequest;
@@ -47,6 +48,7 @@ public class AssessmentService {
             throw new SecurityException("You do not teach this course section");
         }
 
+        String title = InputValidation.requireText(request.getTitle(), "title", 150);
         if (request.getMaxPoints() == null || request.getMaxPoints().signum() <= 0) {
             throw new IllegalArgumentException("maxPoints must be greater than 0");
         }
@@ -57,7 +59,7 @@ public class AssessmentService {
 
         Assessment assessment = new Assessment();
         assessment.setCourseSection(courseSection);
-        assessment.setTitle(request.getTitle());
+        assessment.setTitle(title);
         assessment.setDescription(request.getDescription());
         assessment.setType(RequestParsing.parseEnum(Assessment.AssessmentType.class, request.getType(), "type"));
         assessment.setMaxPoints(request.getMaxPoints());

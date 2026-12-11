@@ -1,0 +1,208 @@
+# Student LMS
+
+A REST API for a university learning management system. Admins set up courses, sections, rooms and timetables; teachers post materials, create assessments, grade work and take attendance; students enroll, submit work, see grades and transcripts, and rate their teachers. Everyone can message each other.
+
+**Stack:** Java 25 · Spring Boot 4.1 · Spring Security with JWT · Spring Data JPA · MySQL 8 · Maven (wrapper included)
+
+---
+
+## Setup
+
+### 1. Requirements
+- JDK 25
+- MySQL 8 running on `localhost:3306`
+
+### 2. Create the database
+
+```sql
+CREATE DATABASE lms_db;
+```
+
+```powershell
+mysql -u root -p lms_db -e "source db/schema.sql"
+```
+
+The app never creates or changes tables itself (`spring.jpa.hibernate.ddl-auto=validate`). It checks at startup that the tables match the code and stops if they do not. `db/schema.sql` has every table the app needs.
+
+### 3. Add your secrets
+
+Secrets are kept out of git in `src/main/resources/application-local.properties`. Copy the example and fill it in:
+
+```powershell
+Copy-Item src/main/resources/application-local.properties.example src/main/resources/application-local.properties
+```
+
+| Key | What to put |
+|---|---|
+| `spring.datasource.password` | Your MySQL `root` password |
+| `app.jwt.secret` | A long random string, **at least 32 characters**, used to sign login tokens |
+| `app.admin.password` | Password for the admin account created on first start |
+
+The database URL and user are in `application.properties` (`jdbc:mysql://localhost:3306/lms_db`, user `root`).
+
+### 4. Run
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+The API listens on `http://localhost:8080`. On first start an admin account is created: **`admin@university.edu`** with the password from `app.admin.password`.
+
+---
+
+## Using the API
+
+### Logging in
+
+```http
+POST /api/auth/login
+Content-Type: application/json
+
+{ "email": "admin@university.edu", "password": "..." }
+```
+
+The response contains a `token`. Send it on every other request:
+
+```http
+Authorization: Bearer <token>
+```
+
+Tokens are valid for 10 hours (`app.jwt.expiration-ms`). A user's role is read from the database on every request, not from the token. Deactivated users (`is_active = false`) cannot log in, and their existing tokens stop working.
+
+### Errors
+
+Every error has the same shape:
+
+```json
+{ "error": "capacity must be between 1 and 10000" }
+```
+
+| Status | Meaning |
+|---|---|
+| 400 | Bad input: a missing or invalid field, or an unknown id |
+| 401 | Not logged in, or the token is invalid or expired |
+| 403 | Logged in, but not allowed (wrong role, not your course, account deactivated) |
+| 409 | Conflicts with existing data: duplicate, section full, room already booked, ... |
+
+Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values such as `type`, `status` and `dayOfWeek` accept any letter case.
+
+---
+
+## Endpoints
+
+### Public
+
+| Method | Path | Body |
+|---|---|---|
+| POST | `/api/auth/login` | `email`, `password` |
+
+### Admin (`ADMIN` role)
+
+| Method | Path | Body / parameters | Notes |
+|---|---|---|---|
+| POST | `/api/students/register` | `firstName`, `lastName`, `email`, `password`, `universityNumber`, `specializationId`, `admissionYear` | Password 8–72 characters; email and university number must be unused |
+| POST | `/api/teachers/register` | `firstName`, `lastName`, `email`, `password`, `departmentId`, optional `specializationId`, `academicTitle`, `officeNumber` | |
+| GET | `/api/admin/students` | | All students |
+| GET | `/api/admin/students/{id}` | | One student with details |
+| GET | `/api/admin/students/{id}/transcript` | | Also saves the GPA on the student |
+| GET | `/api/admin/teachers` | | All teachers |
+| GET | `/api/admin/teachers/{id}/feedback` | | Ratings and comments (student not shown) |
+| POST | `/api/admin/courses` | `departmentId`, `courseCode`, `courseName`, `description`, `credits` | Code stored uppercase and must be unique; credits 0–30 |
+| POST | `/api/admin/course-sections` | `courseId`, `semesterId`, `sectionCode`, optional `capacity` | New sections are `ACTIVE`; no capacity = no limit |
+| POST | `/api/admin/assign-teacher` | `teacherId`, `courseSectionId` | Rejected if the teacher already has a class at those times |
+| POST | `/api/admin/buildings` | `name`, optional `address` | |
+| POST | `/api/admin/classrooms` | `buildingId`, `roomNumber`, optional `capacity`, `roomType` | |
+| POST | `/api/admin/class-schedules` | `courseSectionId`, `classroomId`, `dayOfWeek`, `startTime`, `endTime` | See [Timetable rules](#timetable) |
+| GET | `/api/admin/exams?status=` | optional `status`: `PENDING`, `APPROVED`, `REJECTED` | Exam papers sent by teachers |
+| POST | `/api/admin/exams/{id}/review` | `decision` (`APPROVED` or `REJECTED`), `comment` | A comment is required to reject |
+
+### Teacher (`TEACHER` role)
+
+Teachers can only act on sections they are assigned to.
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| POST | `/api/teacher/materials` | `courseSectionId`, `title`, optional `description`, `fileUrl`, `materialType` | |
+| POST | `/api/teacher/assessments` | `courseSectionId`, `title`, `type`, `maxPoints`, `weight`, optional `description`, `dueDate` | `type`: `HOMEWORK`, `QUIZ`, `MIDTERM`, `FINAL`, `PROJECT`, `PRESENTATION`; `maxPoints` above 0; `weight` above 0 and at most 100 |
+| POST | `/api/teacher/grade` | `submissionId`, `score`, `feedback` | Score from 0 to the assessment's max points |
+| POST | `/api/teacher/calculate-grade` | `courseSectionId`, `studentId` | Calculates and saves the final grade |
+| POST | `/api/teacher/attendance` | `scheduleId`, `studentId`, `date`, `status`, `note` | `status`: `PRESENT`, `ABSENT`, `LATE`, `EXCUSED` |
+| POST | `/api/teacher/exams` | `courseSectionId`, `examType`, `fileUrl` | Sent to the admin for review |
+| GET | `/api/teacher/exams` | | Your exam papers and their review status |
+
+### Student (`STUDENT` role)
+
+Students can only act on sections they are enrolled in.
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| POST | `/api/student/enroll` | `courseSectionId` | Section must be `ACTIVE` and not full |
+| GET | `/api/student/materials/{courseSectionId}` | | |
+| POST | `/api/student/submit` | `assessmentId`, `fileUrl` and/or `textAnswer` | One submission per assessment; see [Late work](#late-work) |
+| GET | `/api/student/grade/{courseSectionId}` | | Current grade with a per-assessment breakdown |
+| GET | `/api/student/transcript` | | |
+| POST | `/api/student/feedback` | `teacherId`, `courseSectionId`, `rating` (1–5), `comment` | One per teacher per section |
+
+### Messaging (any logged-in user)
+
+| Method | Path | Body / parameters | Notes |
+|---|---|---|---|
+| GET | `/api/messages/users?query=` | `query`, at least 2 characters | Find people by name or email (up to 20) |
+| POST | `/api/messages/conversations` | `recipientId` | Starts a conversation, or returns the existing one |
+| GET | `/api/messages/conversations` | | Your conversations, newest first, with unread counts |
+| GET | `/api/messages/conversations/{id}` | | Messages, oldest first; marks incoming ones read |
+| POST | `/api/messages/conversations/{id}` | `messageText` and/or `fileUrl` | |
+
+---
+
+## Rules
+
+### Grades
+- A section's assessment weights must add up to exactly 100%, or the final grade cannot be calculated.
+- Each assessment counts `score / maxPoints × weight`. Work that is missing or not graded yet counts as 0.
+- Letter grades: **A** ≥ 90, **B** ≥ 80, **C** ≥ 70, **D** ≥ 60, otherwise **F**.
+- GPA is weighted by credits: A = 4, B = 3, C = 2, D = 1, F = 0. Courses without a final grade are left out.
+
+### Late work
+Submissions after the due date are accepted. The response shows `submittedAt`, `dueDate` and `late: true`. Submitting exactly at the due date is on time; an assessment with no due date is never late.
+
+### Timetable
+A new class schedule is rejected with 409 when, on the same day and at an overlapping time:
+- the **room** is already booked in the same semester,
+- the **section** already meets (in any room), or
+- a **teacher** of the section already teaches another section in the same semester.
+
+Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Assigning a teacher to a section is also rejected if it would give them two classes at once.
+
+---
+
+## Tests
+
+```powershell
+.\mvnw.cmd test
+```
+
+307 tests. Almost all use mocks and need no database. Two test classes need MySQL running with the settings above:
+- `StudentLmsApplicationTests` starts the whole app against `lms_db`.
+- `ClassScheduleRepositoryDbTest` runs the timetable queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
+
+---
+
+## Project layout
+
+```
+src/main/java/com/educationalproject/studentlms/
+  config/        security rules, error responses, clock, admin account on first start
+  controller/    REST endpoints
+  dto/           request and response bodies
+  entity/        JPA entities (one per table)
+  repository/    Spring Data repositories and custom queries
+  security/      JWT creation, checking and the request filter
+  service/       business logic
+  util/          input checks (InputValidation, RequestParsing)
+db/
+  schema.sql     every table; load this into a new database
+  *.sql          dated changes, for databases created before that change
+```
+
+When you change an entity, change the database to match (the app will not do it), add a dated script to `db/`, and update `db/schema.sql`.

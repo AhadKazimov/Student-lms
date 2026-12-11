@@ -102,6 +102,17 @@ class AssessmentServiceTest {
     }
 
     @Test
+    void missingTitleIsBadRequest() {
+        CreateAssessmentRequest r = request("100", "40");
+        r.setTitle("  ");
+
+        assertThatThrownBy(() -> service.createAssessment(EMAIL, r))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("title is required");
+        verify(assessmentRepository, never()).save(any());
+    }
+
+    @Test
     void unknownTypeListsAllowedTypes() {
         CreateAssessmentRequest r = request("100", "40");
         r.setType("essay");
