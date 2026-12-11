@@ -115,6 +115,14 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 | GET | `/api/admin/students/{id}/transcript` | | Also saves the GPA on the student |
 | GET | `/api/admin/teachers` | | All teachers |
 | GET | `/api/admin/teachers/{id}/feedback` | | Ratings and comments (student not shown) |
+| GET | `/api/admin/departments` | | Id, code, name |
+| GET | `/api/admin/specializations` | | With their department |
+| GET | `/api/admin/semesters` | | Newest first, with academic year and dates |
+| GET | `/api/admin/courses` | | Sorted by code |
+| GET | `/api/admin/course-sections?semesterId=&courseId=` | optional filters | With status, capacity, number actively enrolled, and teachers |
+| GET | `/api/admin/buildings` | | |
+| GET | `/api/admin/classrooms?buildingId=` | optional filter | |
+| GET | `/api/admin/class-schedules?semesterId=&courseSectionId=&classroomId=` | optional filters | The timetable, Monday to Sunday, with room and teachers |
 | POST | `/api/admin/courses` | `departmentId`, `courseCode`, `courseName`, `description`, `credits` | Code stored uppercase and must be unique; credits 0–30 |
 | POST | `/api/admin/course-sections` | `courseId`, `semesterId`, `sectionCode`, optional `capacity` | New sections are `ACTIVE`; no capacity = no limit |
 | POST | `/api/admin/assign-teacher` | `teacherId`, `courseSectionId` | Rejected if the teacher already has a class at those times |
@@ -199,9 +207,9 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-348 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Three test classes need MySQL running with the settings above:
+353 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh MySQL loaded from `db/schema.sql`. Almost all use mocks and need no database. Four test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests` starts the whole app against `lms_db`.
-- `ClassScheduleRepositoryDbTest` and `StudentTimetableQueriesDbTest` run the timetable, clash and attendance queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
+- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest` and `AdminCatalogServiceDbTest` run the timetable, clash, attendance and admin list queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
 
 ---
 

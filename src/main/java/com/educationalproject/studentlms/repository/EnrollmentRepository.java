@@ -1,5 +1,8 @@
 package com.educationalproject.studentlms.repository;
 
+import java.util.Collection;
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Query;
 import com.educationalproject.studentlms.entity.Enrollment;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -11,4 +14,12 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Integer>
     List<Enrollment> findByStudentId(Integer studentId);
     Optional<Enrollment> findByStudentIdAndCourseSectionId(Integer studentId, Integer courseSectionId);
     long countByCourseSectionIdAndStatus(Integer courseSectionId, String status);
+
+    /** [courseSectionId, number of ACTIVE enrollments] for the given sections. */
+    @Query("""
+            select e.courseSection.id, count(e) from Enrollment e
+            where e.courseSection.id in :sectionIds and e.status = 'ACTIVE'
+            group by e.courseSection.id
+            """)
+    List<Object[]> countActiveBySection(@Param("sectionIds") Collection<Integer> sectionIds);
 }

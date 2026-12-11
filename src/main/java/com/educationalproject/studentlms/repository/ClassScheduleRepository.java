@@ -103,4 +103,19 @@ public interface ClassScheduleRepository extends JpaRepository<ClassSchedule, In
             """)
     List<ClassSchedule> findWeeklyScheduleForStudent(@Param("studentId") Integer studentId,
                                                      @Param("semesterId") Integer semesterId);
+
+    @Query("""
+            select cs from ClassSchedule cs
+            join fetch cs.courseSection sec
+            join fetch sec.course
+            join fetch sec.semester sem
+            join fetch cs.classroom room
+            join fetch room.building
+            where (:semesterId is null or sem.id = :semesterId)
+              and (:sectionId is null or sec.id = :sectionId)
+              and (:classroomId is null or room.id = :classroomId)
+            """)
+    List<ClassSchedule> findForAdmin(@Param("semesterId") Integer semesterId,
+                                     @Param("sectionId") Integer sectionId,
+                                     @Param("classroomId") Integer classroomId);
 }

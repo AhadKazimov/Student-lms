@@ -1,0 +1,42 @@
+package com.educationalproject.studentlms.dto;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+
+/** Read-only list items for the admin screens. */
+public final class AdminViews {
+
+    private AdminViews() {
+    }
+
+    public record DepartmentView(Integer id, String code, String name) {
+    }
+
+    public record SpecializationView(Integer id, String code, String name, Integer departmentId, String departmentCode) {
+    }
+
+    public record SemesterView(Integer id, String name, String academicYear, LocalDate startDate, LocalDate endDate) {
+    }
+
+    public record CourseView(Integer id, String courseCode, String courseName, String description, Integer credits,
+                             Integer departmentId, String departmentCode) {
+    }
+
+    public record SectionView(Integer id, Integer courseId, String courseCode, String courseName,
+                              Integer semesterId, String semester, String sectionCode, String status,
+                              Integer capacity, long enrolled, List<String> teachers) {
+    }
+
+    public record BuildingView(Integer id, String name, String address) {
+    }
+
+    public record ClassroomView(Integer id, Integer buildingId, String building, String roomNumber,
+                                Integer capacity, String roomType) {
+    }
+
+    public record ScheduleView(Integer id, Integer courseSectionId, String courseCode, String sectionCode,
+                               String semester, String dayOfWeek, LocalTime startTime, LocalTime endTime,
+                               Integer classroomId, String building, String roomNumber, List<String> teachers) {
+    }
+}
