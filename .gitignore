@@ -34,3 +34,4 @@ build/
 
 ### Local secrets ###
 src/main/resources/application-local.properties
+/application-local.properties

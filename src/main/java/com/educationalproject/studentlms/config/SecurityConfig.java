@@ -7,6 +7,7 @@ import com.educationalproject.studentlms.security.JwtAuthenticationFilter;
 import com.educationalproject.studentlms.security.JwtService;
 import com.educationalproject.studentlms.security.CustomUserDetailsService;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -47,6 +48,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/teacher/**").hasRole("TEACHER")
                         .requestMatchers("/api/student/**").hasRole("STUDENT")
                         .requestMatchers("/api/messages/**", "/api/account/**").authenticated()
+                        // Every other API path needs a login too.
+                        .requestMatchers("/api/**").authenticated()
+                        // The web app itself (its pages, scripts and styles) is public: it holds no data,
+                        // and every call it makes goes through the rules above.
+                        .requestMatchers(HttpMethod.GET, "/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex

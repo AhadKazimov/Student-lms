@@ -57,6 +57,14 @@ jobs:
       - name: Run tests
         run: ./mvnw -B test
 
+      - name: Package the app (API + web app in one jar)
+        run: |
+          ./mvnw -B package -DskipTests
+          JAR=$(ls target/student-lms-*.jar | grep -v original)
+          unzip -l "$JAR" | grep -q 'BOOT-INF/classes/static/index.html' || { echo "web app missing from the jar"; exit 1; }
+          if unzip -l "$JAR" | grep -q 'application-local.properties$'; then echo "secrets file found in the jar"; exit 1; fi
+          echo "OK: $JAR has the web app and no secrets file"
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v5

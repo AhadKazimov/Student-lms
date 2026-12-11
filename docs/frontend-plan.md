@@ -28,7 +28,7 @@ The student screens need data the API doesn't return yet. Each item gets tests l
 | `GET /api/student/assessments/{courseSectionId}` | **Blocking:** each assessment's id, type, weight, max points and due date, plus the student's submission (status, score, feedback, late). Submitting needs the assessment id, and nothing returns it today |
 | Teacher ids in the timetable and section views | Feedback needs `teacherId`; the views only show names |
 
-Still to do with Phase 3 (packaging): Spring serves `frontend/dist` as static files, and any non-`/api` path falls back to `index.html`, so that page reloads work with React Router.
+Done in Phase 3: Spring serves `frontend/dist` as static files, and any non-`/api` path falls back to `index.html`, so that page reloads work with React Router.
 
 ## Phase 1: setup and login ✅ done
 - Install Node.js LTS (`winget install OpenJS.NodeJS.LTS`), then create `frontend/` with Vite's React + TypeScript template.
@@ -50,7 +50,7 @@ Still to do with Phase 3 (packaging): Spring serves `frontend/dist` as static fi
 | Messages (conversations, chat, find a person) | `/api/messages/...` |
 | Change password | `POST /api/account/password` |
 
-## Phase 3: polish and packaging
+## Phase 3: polish and packaging ✅ done
 - Loading, empty and error states on every screen; works on a phone screen; keyboard-friendly forms.
 - Maven builds the frontend and copies it into the jar, so `.\mvnw.cmd package` produces one runnable app.
 - README: how to run both parts in development.
