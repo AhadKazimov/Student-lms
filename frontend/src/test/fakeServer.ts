@@ -13,7 +13,8 @@ export function fakeServer(routes: Record<string, Handler>) {
     const method = init.method ?? 'GET'
     const path = String(input)
     const headers = (init.headers ?? {}) as Record<string, string>
-    const body = init.body ? JSON.parse(String(init.body)) : undefined
+    // An upload stays FormData (handlers can read the file); everything else is JSON.
+    const body = init.body instanceof FormData ? init.body : init.body ? JSON.parse(String(init.body)) : undefined
     calls.push({ method, path, headers, body })
     const handler = routes[`${method} ${path}`]
     const res = handler ? handler(body, headers) : { status: 404, body: { error: `No fake route for ${method} ${path}` } }

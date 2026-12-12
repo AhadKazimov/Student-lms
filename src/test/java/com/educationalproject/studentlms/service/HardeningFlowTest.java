@@ -233,6 +233,37 @@ class HardeningFlowTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void theImportEndpointsGiveATemplateCheckAFileAndAreForAdminsOnly() throws Exception {
+        String adminToken = loginOk(admin.getEmail(), ADMIN_PASSWORD, false);
+        String teacher = loginOk(nigar.getUser().getEmail(), TEACHER_PASSWORD, false);
+
+        call(get("/api/admin/import/courses/template"), adminToken)
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"courses-template.csv\""))
+                .andExpect(result -> assertThat(result.getResponse().getContentAsString())
+                        .startsWith("courseCode,courseName,department,credits,description\r\n"));
+
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "c.csv", "text/csv",
+                "code,name\nX,Y\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        upload("/api/admin/import/courses/check", file, adminToken)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.canImport").value(false))
+                .andExpect(jsonPath("$.fileName").value("c.csv"))
+                .andExpect(jsonPath("$.fileProblems[0]").value(org.hamcrest.Matchers.containsString("Unknown column \"code\"")));
+        upload("/api/admin/import/courses", file, adminToken)
+                .andExpect(status().isBadRequest());
+        upload("/api/admin/import/rooms/check", file, adminToken)
+                .andExpect(status().isBadRequest());
+        upload("/api/admin/import/courses/check", file, teacher)
+                .andExpect(status().isForbidden());
+    }
+
+    private ResultActions upload(String path, org.springframework.mock.web.MockMultipartFile file, String token) throws Exception {
+        return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(path).file(file)
+                .header("Authorization", "Bearer " + token));
+    }
+
     private Integer aliHwVersion() {
         return DbFixture.versionOf(em, com.educationalproject.studentlms.entity.Submission.class, aliHw.getId());
     }

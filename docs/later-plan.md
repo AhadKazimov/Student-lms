@@ -94,7 +94,19 @@ Today, if two people edit the same thing, the one who saves last silently overwr
   - two transactions saving at once: exactly one wins;
   - the screens' 409 handling.
 
-## Phase L3: bulk import (CSV)
+## Phase L3: bulk import (CSV) ✅ done
+What changed from the plan:
+- **The report lists the rows with problems** and counts the OK ones, instead of a line for every row: a
+  5,000-row file would otherwise mean 5,000 lines of "OK". A row shows its first problem.
+- **The check really creates each row and then rolls everything back.** So it applies exactly the rules of
+  adding a record by hand, including against rows earlier in the same file.
+- **Lookups are a little forgiving:** specialization by name or code, department by code or name, all ignoring
+  letter case. A name that matches two records is refused as ambiguous.
+- **Codes for many accounts** are hashed in parallel (each code needs two slow BCrypt hashes), and only after
+  every row has been saved.
+- **Sections:** a section with the same course, semester and code as an existing one is refused (adding one by
+  hand still allows it).
+
 - **What can be imported:** students, teachers, courses and sections.
   - Each kind has fixed columns and a template to download.
   - Rows name related records by their codes, not by database ids: department code, specialization name,

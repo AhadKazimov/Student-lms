@@ -552,3 +552,111 @@ describe('audit log', () => {
     await vi.waitFor(() => expect(server.calls.some((c) => c.path === '/api/admin/audit?action=PASSWORD_RESET&page=0&size=50')).toBe(true))
   })
 })
+
+describe('import', () => {
+  const { createObjectURL, revokeObjectURL } = URL
+  afterEach(() => {
+    vi.restoreAllMocks()
+    Object.assign(URL, { createObjectURL, revokeObjectURL })
+  })
+
+  /** Captures what the page saves as a download. */
+  function captureDownloads() {
+    const saved: { name: string; blob: Blob }[] = []
+    let last: Blob | null = null
+    const create = vi.fn((b: Blob) => { last = b; return 'blob:x' })
+    Object.assign(URL, { createObjectURL: create, revokeObjectURL: vi.fn() })
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push({ name: this.download, blob: last! })
+    })
+    return saved
+  }
+  const file = (text: string) => new File([text], 'students.csv', { type: 'text/csv' })
+
+  it('checks the file first and lists each row with a problem, saving nothing', async () => {
+    const server = adminBackend({
+      'POST /api/admin/import/students/check': () => ok({
+        kind: 'students', fileName: 'students.csv', rows: 3, okRows: 1, fileProblems: [], canImport: false,
+        problems: [{ row: 3, message: 'Unknown specialization "Nowhere".' }, { row: 4, message: 'Same email as row 2.' }],
+      }),
+    })
+    renderApp('/admin/import')
+    const user = userEvent.setup()
+
+    await user.upload(await screen.findByLabelText(/CSV file/), file('a,b'))
+
+    const check = await screen.findByLabelText('Check')
+    expect(within(check).getByRole('status')).toHaveTextContent('3 rows checked: 1 OK, 2 with problems.')
+    expect(within(check).getByRole('row', { name: '4 Same email as row 2.' })).toBeInTheDocument()
+    expect(within(check).queryByRole('button', { name: /Import/ })).not.toBeInTheDocument()
+    const sent = server.calls.find((c) => c.method === 'POST')?.body as FormData
+    expect((sent.get('file') as File).name).toBe('students.csv')
+    expect(server.calls.filter((c) => c.path === '/api/admin/import/students')).toHaveLength(0)
+  })
+
+  it('imports a clean file after confirming and offers the login codes once', async () => {
+    const saved = captureDownloads()
+    const server = adminBackend({
+      'POST /api/admin/import/students/check': () => ok({
+        kind: 'students', fileName: 'students.csv', rows: 2, okRows: 2, fileProblems: [], problems: [], canImport: true,
+      }),
+      'POST /api/admin/import/students': () => ok({
+        kind: 'students', fileName: 'students.csv', imported: 2, accounts: [
+          { firstName: 'Aysel', lastName: 'Mammadova', email: 'aysel@uni.edu', universityNumber: '2026-0101', code: 'ABCD-EFGH-JKMN', expiresAt: '2026-09-17T12:00:00' },
+          { firstName: 'Kamal', lastName: 'Aliyev, Jr', email: 'kamal@uni.edu', universityNumber: '2026-0102', code: 'PQRS-TUVW-XYZ2', expiresAt: '2026-09-17T12:00:00' },
+        ],
+      }),
+    })
+    renderApp('/admin/import')
+    const user = userEvent.setup()
+
+    await user.upload(await screen.findByLabelText(/CSV file/), file('a,b'))
+    await user.click(await screen.findByRole('button', { name: 'Import 2 students' }))
+    expect(server.calls.filter((c) => c.path === '/api/admin/import/students')).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Import' }))
+
+    expect(await screen.findByText('Imported 2 students from students.csv.')).toBeInTheDocument()
+    expect(screen.getByText(/The file contains login codes: hand them out, then delete it./)).toBeInTheDocument()
+
+    // Leaving without the codes asks first.
+    await user.click(screen.getByRole('button', { name: 'Import another file' }))
+    expect(screen.getByText(/cannot be shown again/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Download 2 login codes' }))
+    expect(saved[0].name).toBe('login-codes-students.csv')
+    expect(await saved[0].blob.text()).toBe(
+      'firstName,lastName,email,universityNumber,loginCode,validUntil\r\n'
+      + 'Aysel,Mammadova,aysel@uni.edu,2026-0101,ABCD-EFGH-JKMN,2026-09-17T12:00:00\r\n'
+      + 'Kamal,"Aliyev, Jr",kamal@uni.edu,2026-0102,PQRS-TUVW-XYZ2,2026-09-17T12:00:00\r\n')
+  })
+
+  it('shows the columns of each kind and downloads its template', async () => {
+    const saved = captureDownloads()
+    adminBackend({ 'GET /api/admin/import/sections/template': () => text('courseCode,semester,sectionCode,capacity\r\n') })
+    renderApp('/admin/import')
+    const user = userEvent.setup()
+
+    await user.selectOptions(await screen.findByLabelText('What to import'), 'sections')
+    expect(screen.getByText('courseCode, semester, sectionCode')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Download the template' }))
+
+    await vi.waitFor(() => expect(saved[0]?.name).toBe('sections-template.csv'))
+    expect(await saved[0].blob.text()).toBe('courseCode,semester,sectionCode,capacity\r\n')
+  })
+
+  it('explains a file that cannot be read', async () => {
+    adminBackend({
+      'POST /api/admin/import/students/check': () => ok({
+        kind: 'students', fileName: 'students.csv', rows: 0, okRows: 0, problems: [], canImport: false,
+        fileProblems: ['The file is not UTF-8 text. In Excel, save it as "CSV UTF-8".'],
+      }),
+    })
+    renderApp('/admin/import')
+    const user = userEvent.setup()
+
+    await user.upload(await screen.findByLabelText(/CSV file/), file('x'))
+
+    expect(await screen.findByText(/save it as "CSV UTF-8"/)).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('This file cannot be imported:')
+  })
+})

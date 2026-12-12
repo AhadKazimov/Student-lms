@@ -40,6 +40,28 @@ public class StudentService {
 
     @Transactional
     public StudentResponse registerStudent(RegisterStudentRequest request) {
+        Student student = createStudent(request);
+        User user = student.getUser();
+        StudentResponse response = new StudentResponse();
+        response.setStudentId(student.getId());
+        response.setFirstName(user.getFirstName());
+        response.setLastName(user.getLastName());
+        response.setEmail(user.getEmail());
+        response.setSpecializationName(student.getSpecialization().getName());
+        response.setAdmissionYear(student.getAdmissionYear());
+        // The account starts with a one-time code instead of a password: shown once, here.
+        var code = accountService.issueCode(user, null);
+        response.setOneTimeCode(code.code());
+        response.setCodeExpiresAt(code.expiresAt());
+        return response;
+    }
+
+    /**
+     * Checks and saves a new student, without a login code yet (the caller issues it): also used by the CSV
+     * import, which checks every row first and issues all the codes at the end.
+     */
+    @Transactional
+    public Student createStudent(RegisterStudentRequest request) {
         String firstName = InputValidation.requireText(request.getFirstName(), "firstName", 50);
         String lastName = InputValidation.requireText(request.getLastName(), "lastName", 50);
         String email = InputValidation.requireEmail(request.getEmail());
@@ -80,18 +102,6 @@ public class StudentService {
         audit.record(event("ACCOUNT_CREATED", "user", user.getId()).subject(user)
                 .after(values("role", "STUDENT", "email", user.getEmail(), "universityNumber", universityNumber,
                         "studentId", student.getId())));
-
-        StudentResponse response = new StudentResponse();
-        response.setStudentId(student.getId());
-        response.setFirstName(user.getFirstName());
-        response.setLastName(user.getLastName());
-        response.setEmail(user.getEmail());
-        response.setSpecializationName(specialization.getName());
-        response.setAdmissionYear(student.getAdmissionYear());
-        // The account starts with a one-time code instead of a password: shown once, here.
-        var code = accountService.issueCode(user, null);
-        response.setOneTimeCode(code.code());
-        response.setCodeExpiresAt(code.expiresAt());
-        return response;
+        return student;
     }
 }

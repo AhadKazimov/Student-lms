@@ -152,6 +152,29 @@ Every error has the same shape:
 | 409 | Conflicts with existing data: duplicate, section full, room already booked, ... — or someone else saved the record first (`"code": "STALE_VERSION"`, see below) |
 | 429 | Too many failed logins; the `Retry-After` header says how many seconds to wait |
 
+### Importing from CSV
+
+The admin **Import** page adds many students, teachers, courses or sections at once:
+
+1. Choose what to import and download the template. The columns are:
+   - students: `firstName, lastName, email, universityNumber, specialization, admissionYear`
+   - teachers: `firstName, lastName, email, department`, optional `specialization, academicTitle, officeNumber`
+   - courses: `courseCode, courseName, department, credits`, optional `description`
+   - sections: `courseCode, semester, sectionCode`, optional `capacity`
+
+   Related records are named by their code or name (department code, specialization name, course code,
+   semester name), never by id. Import courses before the sections that use them.
+2. Upload the file. It is checked row by row with the same rules as adding one record by hand, and nothing is
+   saved: the report lists each row with a problem (rows numbered as in the spreadsheet, the header is row 1),
+   including repeats within the file such as the same email twice.
+3. When every row is OK, import: all rows are saved in one transaction, so either all go in or none do.
+4. New students and teachers start with one-time login codes. Download the list of names, emails and codes
+   right away (it is shown only once), hand the codes out, then delete the file.
+
+Files: UTF-8 (Excel: *Save as → CSV UTF-8*; its byte-order mark is fine), comma or semicolon separated, quoted
+fields may hold commas and line breaks, up to 5 MB and 5,000 rows. Each import is logged once in the audit log
+(`IMPORT`, with the kind, file name and row count), plus the usual entry for each account created.
+
 ### Editing at the same time
 
 Every record people edit (courses, sections, buildings, rooms, class times, academic years, semesters,
@@ -242,6 +265,9 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 | GET | `/api/admin/exams?status=` | optional `status`: `PENDING`, `APPROVED`, `REJECTED` | Exam papers sent by teachers |
 | POST | `/api/admin/exams/{id}/review` | `decision` (`APPROVED` or `REJECTED`), `comment` | A comment is required to reject |
 | GET | `/api/admin/audit?sectionId=&userId=&action=&from=&to=&page=&size=` | all optional; `from`/`to` are dates (both included), `page` from 0, `size` 1–200 (default 50) | The audit log, newest first. `userId` matches who made the change or whom it was about. Read only |
+| GET | `/api/admin/import/{kind}/template` | `kind`: `students`, `teachers`, `courses` or `sections` | A CSV with the columns and one example row |
+| POST | `/api/admin/import/{kind}/check` | multipart `file` (CSV, up to 5 MB and 5,000 rows) | Checks the file and every row; **saves nothing**. Returns `rows`, `okRows`, `fileProblems`, `problems` (`row`, `message`) and `canImport` |
+| POST | `/api/admin/import/{kind}` | multipart `file` | Saves all rows in one transaction, or none (400 naming the first bad row). New students and teachers get one-time codes, returned once in `accounts` |
 | GET | `/api/admin/users/{id}` | | Login account: name, email, role, active |
 | POST | `/api/admin/users/{id}/deactivate` | | Blocks login; the user's tokens stop working at once. You cannot deactivate yourself |
 | POST | `/api/admin/users/{id}/activate` | | |
@@ -350,10 +376,10 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 510 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Seventeen test classes need MySQL running with the settings above:
+Backend: 525 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Eighteen test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
-- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest` and `VersionDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging and version checks for real. Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions, which deletes its one building afterwards). `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry.
+- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest` and `ImportDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version and import checks for real. Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry.
 - `HardeningFlowTest` runs the login and grade rules end to end over HTTP, through the real security filters: a new account's one-time code, the forced password change, old sessions ending, the login limit, and submitting, locking and reopening grades with the audit log. It also runs in a rolled-back transaction.
 
 Frontend (in `frontend/`): `npm test` runs the tests (a fake backend, no server needed), `npm run typecheck` and `npm run lint` check the code. GitHub runs these and a production build too, and also packages the jar and checks it has the web app and no secrets file.

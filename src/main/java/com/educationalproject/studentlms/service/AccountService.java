@@ -91,19 +91,45 @@ public class AccountService {
     @Transactional
     public OneTimeCodeResponse issueCode(User user, String auditAction) {
         String code = codes.generate();
-        LocalDateTime now = LocalDateTime.now(clock).withNano(0);
-        user.setResetCodeHash(codes.hash(code));
-        user.setResetCodeExpiresAt(now.plus(CODE_VALID_FOR));
-        user.setPasswordHash(codes.unusablePasswordHash());
-        user.setMustChangePassword(true);
-        user.setPasswordChangedAt(nextChangeTime(user));
-        userRepository.save(user);
+        apply(user, codes.hash(code), codes.unusablePasswordHash());
         // The code itself is never logged.
         if (auditAction != null) {
             audit.record(event(auditAction, "user", user.getId()).subject(user)
                     .with("expiresAt", user.getResetCodeExpiresAt().toString()));
         }
         return new OneTimeCodeResponse(user.getId(), user.getEmail(), code, user.getResetCodeExpiresAt());
+    }
+
+    /**
+     * Codes for many new accounts at once (the CSV import). Each needs two slow BCrypt hashes, so those are worked
+     * out in parallel first; the accounts are then updated here, in the caller's transaction. Not logged one by one.
+     */
+    @Transactional
+    public java.util.List<OneTimeCodeResponse> issueCodes(java.util.List<User> users) {
+        record Prepared(String code, String codeHash, String passwordHash) {
+        }
+        java.util.List<Prepared> prepared = users.parallelStream().map(u -> {
+            String code = codes.generate();
+            return new Prepared(code, codes.hash(code), codes.unusablePasswordHash());
+        }).toList();
+        java.util.List<OneTimeCodeResponse> issued = new java.util.ArrayList<>();
+        for (int i = 0; i < users.size(); i++) {
+            User user = users.get(i);
+            Prepared p = prepared.get(i);
+            apply(user, p.codeHash(), p.passwordHash());
+            issued.add(new OneTimeCodeResponse(user.getId(), user.getEmail(), p.code(), user.getResetCodeExpiresAt()));
+        }
+        return issued;
+    }
+
+    private void apply(User user, String codeHash, String passwordHash) {
+        LocalDateTime now = LocalDateTime.now(clock).withNano(0);
+        user.setResetCodeHash(codeHash);
+        user.setResetCodeExpiresAt(now.plus(CODE_VALID_FOR));
+        user.setPasswordHash(passwordHash);
+        user.setMustChangePassword(true);
+        user.setPasswordChangedAt(nextChangeTime(user));
+        userRepository.save(user);
     }
 
     /**

@@ -34,6 +34,12 @@
         <skipFrontend>false</skipFrontend>
     </properties>
     <dependencies>
+        <!-- CSV import (later phase L3): quoting, separators and line breaks inside fields done right -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-csv</artifactId>
+            <version>1.14.1</version>
+        </dependency>
         <!-- Swagger UI at /swagger-ui.html; springdoc 3.1.x is built for Spring Boot 4.1 -->
         <dependency>
             <groupId>org.springdoc</groupId>

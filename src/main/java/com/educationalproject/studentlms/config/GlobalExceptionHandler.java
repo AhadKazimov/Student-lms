@@ -62,6 +62,16 @@ public class GlobalExceptionHandler {
                 "code", com.educationalproject.studentlms.util.StaleVersionException.CODE));
     }
 
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, String>> handleTooLarge(RuntimeException e) {
+        return build(HttpStatus.CONTENT_TOO_LARGE, "The file is larger than 5 MB. Split it into smaller files.");
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.support.MissingServletRequestPartException.class)
+    public ResponseEntity<Map<String, String>> handleMissingFile(Exception e) {
+        return build(HttpStatus.BAD_REQUEST, "Choose a CSV file to upload.");
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, String>> handleDataIntegrity(DataIntegrityViolationException e) {
         return build(HttpStatus.CONFLICT, "A record with this unique value already exists, or a required reference is invalid.");

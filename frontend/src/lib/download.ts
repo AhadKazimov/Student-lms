@@ -1,0 +1,19 @@
+/** Saves text as a file in the browser's downloads. */
+export function downloadText(fileName: string, text: string, type = 'text/csv;charset=utf-8') {
+  const url = URL.createObjectURL(new Blob([text], { type }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = fileName
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
+}
+
+/** One CSV line: fields with a comma, quote or line break are quoted. */
+export function csvLine(fields: (string | null | undefined)[]): string {
+  return fields.map((f) => {
+    const v = f ?? ''
+    return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
+  }).join(',')
+}

@@ -44,6 +44,27 @@ public class TeacherService {
 
     @Transactional
     public TeacherResponse registerTeacher(RegisterTeacherRequest request) {
+        Teacher teacher = createTeacher(request);
+        User user = teacher.getUser();
+        TeacherResponse response = new TeacherResponse();
+        response.setTeacherId(teacher.getId());
+        response.setFirstName(user.getFirstName());
+        response.setLastName(user.getLastName());
+        response.setEmail(user.getEmail());
+        response.setDepartmentName(teacher.getDepartment().getName());
+        response.setSpecializationName(teacher.getSpecialization() != null ? teacher.getSpecialization().getName() : null);
+        response.setAcademicTitle(teacher.getAcademicTitle());
+        response.setOfficeNumber(teacher.getOfficeNumber());
+        // The account starts with a one-time code instead of a password: shown once, here.
+        var code = accountService.issueCode(user, null);
+        response.setOneTimeCode(code.code());
+        response.setCodeExpiresAt(code.expiresAt());
+        return response;
+    }
+
+    /** Checks and saves a new teacher, without a login code yet (the caller issues it); also used by the CSV import. */
+    @Transactional
+    public Teacher createTeacher(RegisterTeacherRequest request) {
         String firstName = InputValidation.requireText(request.getFirstName(), "firstName", 50);
         String lastName = InputValidation.requireText(request.getLastName(), "lastName", 50);
         String email = InputValidation.requireEmail(request.getEmail());
@@ -79,20 +100,6 @@ public class TeacherService {
         teacher = teacherRepository.save(teacher);
         audit.record(event("ACCOUNT_CREATED", "user", user.getId()).subject(user)
                 .after(values("role", "TEACHER", "email", user.getEmail(), "teacherId", teacher.getId())));
-
-        TeacherResponse response = new TeacherResponse();
-        response.setTeacherId(teacher.getId());
-        response.setFirstName(user.getFirstName());
-        response.setLastName(user.getLastName());
-        response.setEmail(user.getEmail());
-        response.setDepartmentName(department.getName());
-        response.setSpecializationName(specialization != null ? specialization.getName() : null);
-        response.setAcademicTitle(teacher.getAcademicTitle());
-        response.setOfficeNumber(teacher.getOfficeNumber());
-        // The account starts with a one-time code instead of a password: shown once, here.
-        var code = accountService.issueCode(user, null);
-        response.setOneTimeCode(code.code());
-        response.setCodeExpiresAt(code.expiresAt());
-        return response;
+        return teacher;
     }
 }
