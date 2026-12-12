@@ -10,4 +10,7 @@ public class ClassroomRequest {
     private String roomNumber;
     private Integer capacity;
     private String roomType;
+
+    /** For edits: the version of the record this change starts from (from when it was read). */
+    private Integer version;
 }

@@ -16,11 +16,13 @@ public final class AdminViews {
     public record SpecializationView(Integer id, String code, String name, Integer departmentId, String departmentCode) {
     }
 
+    /** Every view of an editable record carries its version: send it back with an edit. */
     public record SemesterView(Integer id, String name, String academicYear, LocalDate startDate, LocalDate endDate,
-                               Integer academicYearId) {
+                               Integer academicYearId, Integer version) {
     }
 
-    public record AcademicYearView(Integer id, String name, LocalDate startDate, LocalDate endDate, long semesters) {
+    public record AcademicYearView(Integer id, String name, LocalDate startDate, LocalDate endDate, long semesters,
+                                   Integer version) {
     }
 
     /** One login account; studentId or teacherId is set for students and teachers. */
@@ -29,7 +31,7 @@ public final class AdminViews {
     }
 
     public record CourseView(Integer id, String courseCode, String courseName, String description, Integer credits,
-                             Integer departmentId, String departmentCode) {
+                             Integer departmentId, String departmentCode, Integer version) {
     }
 
     /** The admin dashboard: counts, and the first few sections that need attention (see the counts for all). */
@@ -41,19 +43,20 @@ public final class AdminViews {
     public record SectionView(Integer id, Integer courseId, String courseCode, String courseName,
                               Integer semesterId, String semester, String sectionCode, String status,
                               Integer capacity, long enrolled, List<TeacherRef> teachers,
-                              java.time.LocalDateTime gradesSubmittedAt) {
+                              java.time.LocalDateTime gradesSubmittedAt, Integer version) {
     }
 
-    public record BuildingView(Integer id, String name, String address) {
+    public record BuildingView(Integer id, String name, String address, Integer version) {
     }
 
     public record ClassroomView(Integer id, Integer buildingId, String building, String roomNumber,
-                                Integer capacity, String roomType) {
+                                Integer capacity, String roomType, Integer version) {
     }
 
     public record ScheduleView(Integer id, Integer courseSectionId, String courseCode, String sectionCode,
                                String semester, String dayOfWeek, LocalTime startTime, LocalTime endTime,
-                               Integer classroomId, String building, String roomNumber, List<TeacherRef> teachers) {
+                               Integer classroomId, String building, String roomNumber, List<TeacherRef> teachers,
+                               Integer version) {
     }
 
     public record EnrollmentView(Integer id, Integer studentId, Integer userId, String studentName, String email,

@@ -149,8 +149,27 @@ Every error has the same shape:
 | 400 | Bad input: a missing or invalid field, or an unknown id |
 | 401 | Not logged in, or the token is invalid or expired |
 | 403 | Logged in, but not allowed (wrong role, not your course, account deactivated), or `Change your password first` |
-| 409 | Conflicts with existing data: duplicate, section full, room already booked, ... |
+| 409 | Conflicts with existing data: duplicate, section full, room already booked, ... — or someone else saved the record first (`"code": "STALE_VERSION"`, see below) |
 | 429 | Too many failed logins; the `Retry-After` header says how many seconds to wait |
+
+### Editing at the same time
+
+Every record people edit (courses, sections, buildings, rooms, class times, academic years, semesters,
+assessments, materials, and submitted work when grading) carries a `version` in what the API returns. Every edit
+(the `PUT` endpoints and `POST /api/teacher/grade`) must send back the version it started from:
+
+```json
+{ "sectionCode": "A", "capacity": 40, "status": "ACTIVE", "version": 3 }
+```
+
+- No `version`: **400**.
+- The record changed since that version: **409** with
+  `{ "error": "Someone else changed this since you opened it. Reload to see their change.", "code": "STALE_VERSION" }`,
+  and nothing is saved. Two saves at the very same moment get the same answer for the one that commits second.
+- Grading answers with the work's new `version`, so the same screen can change the grade again.
+
+On the screens a 409 shows that message with a **Reload** button: it takes the other person's version and keeps
+what you typed, so saving again replaces their change knowingly (or Cancel keeps it).
 
 Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values such as `type`, `status` and `dayOfWeek` accept any letter case. Ids must be whole numbers.
 
@@ -331,10 +350,10 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 504 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Sixteen test classes need MySQL running with the settings above:
+Backend: 510 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Seventeen test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
-- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `AuditDbTest`, `GradeSubmissionDbTest` and `PagingDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission and paging queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry.
+- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest` and `VersionDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging and version checks for real. Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions, which deletes its one building afterwards). `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry.
 - `HardeningFlowTest` runs the login and grade rules end to end over HTTP, through the real security filters: a new account's one-time code, the forced password change, old sessions ending, the login limit, and submitting, locking and reopening grades with the audit log. It also runs in a rolled-back transaction.
 
 Frontend (in `frontend/`): `npm test` runs the tests (a fake backend, no server needed), `npm run typecheck` and `npm run lint` check the code. GitHub runs these and a production build too, and also packages the jar and checks it has the web app and no secrets file.

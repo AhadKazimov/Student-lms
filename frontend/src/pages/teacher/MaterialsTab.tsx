@@ -5,6 +5,7 @@ import type { MaterialInput } from '../../api/teacherTypes'
 import type { Material } from '../../api/types'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { QueryState } from '../../components/QueryState'
+import { FormError } from '../../components/FormError'
 import { label } from '../../lib/format'
 
 export function MaterialsTab({ sectionId }: { sectionId: number }) {
@@ -14,8 +15,9 @@ export function MaterialsTab({ sectionId }: { sectionId: number }) {
   const refresh = () => queryClient.invalidateQueries({ queryKey: tkeys.materials(sectionId) })
   const save = useMutation({
     mutationFn: (m: MaterialInput) => editing && editing !== 'new'
-      ? updateMaterial(editing.materialId, m) : createMaterial(sectionId, m),
+      ? updateMaterial(editing.materialId, m, editing.version) : createMaterial(sectionId, m),
     onSuccess: async () => { await refresh(); setEditing(null) },
+    onError: () => refresh(),
   })
   const remove = useMutation({ mutationFn: deleteMaterial, onSuccess: refresh })
 
@@ -27,7 +29,9 @@ export function MaterialsTab({ sectionId }: { sectionId: number }) {
       </div>
       {editing !== null && (
         <MaterialForm key={editing === 'new' ? 'new' : editing.materialId} initial={editing === 'new' ? undefined : editing}
-                      busy={save.isPending} error={save.isError ? save.error.message : null}
+                      busy={save.isPending} error={save.error}
+                      onReload={editing === 'new' ? undefined
+                        : () => setEditing(query.data?.find((m) => m.materialId === editing.materialId) ?? editing)}
                       onSubmit={(m) => save.mutate(m)} onCancel={() => setEditing(null)} />
       )}
       {remove.isError && <p className="error" role="alert">{remove.error.message}</p>}
@@ -58,10 +62,11 @@ export function MaterialsTab({ sectionId }: { sectionId: number }) {
   )
 }
 
-function MaterialForm({ initial, busy, error, onSubmit, onCancel }: {
+function MaterialForm({ initial, busy, error, onSubmit, onCancel, onReload }: {
   initial?: Material
   busy: boolean
-  error: string | null
+  error: string | Error | null
+  onReload?: () => void
   onSubmit: (m: MaterialInput) => void
   onCancel: () => void
 }) {
@@ -86,7 +91,7 @@ function MaterialForm({ initial, busy, error, onSubmit, onCancel }: {
         <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
       </label>
       {badLink && <p className="error span-2">The link must start with http:// or https://</p>}
-      {error && <p className="error span-2" role="alert">{error}</p>}
+      <FormError error={error} onReload={onReload} className="span-2" />
       <div className="row span-2">
         <button type="submit" disabled={busy || !title.trim() || badLink}>{busy ? 'Saving…' : initial ? 'Save changes' : 'Post'}</button>
         <button type="button" className="link" onClick={onCancel}>Cancel</button>

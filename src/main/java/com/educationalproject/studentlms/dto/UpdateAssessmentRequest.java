@@ -15,4 +15,7 @@ public class UpdateAssessmentRequest {
     private BigDecimal maxPoints;
     private BigDecimal weight;
     private String dueDate;
+
+    /** For edits: the version of the record this change starts from (from when it was read). */
+    private Integer version;
 }

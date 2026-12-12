@@ -270,6 +270,7 @@ class AuditDbTest {
         r.setSubmissionId(s.getId());
         r.setScore(new BigDecimal(score));
         r.setFeedback(feedback);
+        r.setVersion(DbFixture.versionOf(em, Submission.class, s.getId()));
         return r;
     }
 

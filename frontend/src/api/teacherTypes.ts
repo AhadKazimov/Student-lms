@@ -50,6 +50,7 @@ export interface AssessmentSummary {
   dueDate: string | null
   submitted: number
   graded: number
+  version: number
 }
 
 export interface SectionAssessments {
@@ -72,6 +73,7 @@ export interface SubmissionRow {
   fileUrl: string | null
   score: number | null
   feedback: string | null
+  version: number | null
 }
 
 export interface AssessmentSubmissions {

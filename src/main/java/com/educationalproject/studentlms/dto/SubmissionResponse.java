@@ -17,4 +17,6 @@ public class SubmissionResponse {
     private LocalDateTime dueDate;
     /** True when submitted after the assessment's due date. Late work is accepted. */
     private boolean late;
+    /** Send it back with the next grade for this work (see Versions). */
+    private Integer version;
 }

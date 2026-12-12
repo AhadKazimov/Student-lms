@@ -5,7 +5,7 @@ import type { AdminUser, AuditEntry, Enrollment, Schedule, Section, Semester } f
 import type { ExamPaper } from '../../api/teacherTypes'
 import { currentSemester } from '../../lib/semesters'
 import { adminBackend, fall, section, slot, spring, users, year } from '../../test/admin'
-import { fail, ok, paged, text } from '../../test/fakeServer'
+import { fail, ok, paged, stale, text } from '../../test/fakeServer'
 import { renderApp } from '../../test/renderApp'
 
 beforeEach(() => {
@@ -341,6 +341,41 @@ describe('rooms', () => {
 
     expect(await screen.findByText('102')).toBeInTheDocument()
     expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ buildingId: 1, roomNumber: '102', capacity: 25, roomType: null })
+  })
+
+  it('sends the version it opened, and after someone else saved first reloads theirs but keeps what was typed', async () => {
+    let building = { id: 1, name: 'Main', address: null, version: 0 }
+    const server = adminBackend({
+      'GET /api/admin/buildings': () => ok([building]),
+      'GET /api/admin/classrooms': () => ok([]),
+      'PUT /api/admin/buildings/1': (b) => {
+        if ((b as { version: number }).version !== building.version) return stale()
+        building = { ...building, name: (b as { name: string }).name, version: building.version + 1 }
+        return text('Building updated')
+      },
+    })
+    renderApp('/admin/rooms')
+    const user = userEvent.setup()
+
+    await user.click(within(await screen.findByRole('article', { name: 'Main' })).getByRole('button', { name: 'Edit' }))
+    const form = screen.getByRole('form', { name: 'Edit Main' })
+    // Meanwhile another admin renames it.
+    building = { ...building, name: 'Main Hall', version: 1 }
+    await user.clear(within(form).getByLabelText('Name'))
+    await user.type(within(form).getByLabelText('Name'), 'North Wing')
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }))
+
+    expect(await within(form).findByRole('alert')).toHaveTextContent('Someone else changed this since you opened it.')
+    expect(server.calls.filter((c) => c.method === 'PUT')[0].body).toEqual({ name: 'North Wing', address: null, version: 0 })
+    expect(await screen.findByRole('article', { name: 'Main Hall' })).toBeInTheDocument()
+
+    await user.click(within(form).getByRole('button', { name: 'Reload' }))
+    expect(within(form).getByRole('status')).toHaveTextContent('Their change is loaded and yours is still in the form.')
+    expect(within(form).getByLabelText('Name')).toHaveValue('North Wing')
+
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByRole('article', { name: 'North Wing' })).toBeInTheDocument()
+    expect(server.calls.filter((c) => c.method === 'PUT')[1].body).toEqual({ name: 'North Wing', address: null, version: 1 })
   })
 })
 

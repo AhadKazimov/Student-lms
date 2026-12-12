@@ -31,6 +31,10 @@ export function fakeServer(routes: Record<string, Handler>) {
 
 export const ok = (body: unknown): Reply => ({ status: 200, body })
 export const fail = (status: number, error: string): Reply => ({ status, body: { error } })
+/** Someone else saved the record after it was read. */
+export const stale = (): Reply => ({
+  status: 409, body: { error: 'Someone else changed this since you opened it. Reload to see their change.', code: 'STALE_VERSION' },
+})
 /** A plain-text reply, like the admin create endpoints send. */
 export const text = (body: string): Reply => ({ status: 200, body, text: true })
 

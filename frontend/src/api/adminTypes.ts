@@ -13,7 +13,7 @@ export interface AdminUser {
   teacherId: number | null
 }
 
-export interface AcademicYear { id: number; name: string; startDate: string | null; endDate: string | null; semesters: number }
+export interface AcademicYear { id: number; name: string; startDate: string | null; endDate: string | null; semesters: number; version: number }
 export interface Semester {
   id: number
   name: string
@@ -21,6 +21,8 @@ export interface Semester {
   startDate: string | null
   endDate: string | null
   academicYearId: number | null
+  /** Send it back with an edit: a save based on an older version is refused. */
+  version: number
 }
 export interface Department { id: number; code: string; name: string }
 export interface Specialization { id: number; code: string | null; name: string; departmentId: number; departmentCode: string }
@@ -32,6 +34,8 @@ export interface Course {
   credits: number | null
   departmentId: number
   departmentCode: string
+  /** Send it back with an edit: a save based on an older version is refused. */
+  version: number
 }
 export interface Section {
   id: number
@@ -46,8 +50,10 @@ export interface Section {
   enrolled: number
   teachers: TeacherRef[]
   gradesSubmittedAt: string | null
+  /** Send it back with an edit: a save based on an older version is refused. */
+  version: number
 }
-export interface Building { id: number; name: string; address: string | null }
+export interface Building { id: number; name: string; address: string | null; version: number }
 export interface Classroom {
   id: number
   buildingId: number
@@ -55,6 +61,8 @@ export interface Classroom {
   roomNumber: string
   capacity: number | null
   roomType: string | null
+  /** Send it back with an edit: a save based on an older version is refused. */
+  version: number
 }
 export interface Schedule {
   id: number
@@ -69,6 +77,8 @@ export interface Schedule {
   building: string
   roomNumber: string
   teachers: TeacherRef[]
+  /** Send it back with an edit: a save based on an older version is refused. */
+  version: number
 }
 export interface Enrollment {
   id: number

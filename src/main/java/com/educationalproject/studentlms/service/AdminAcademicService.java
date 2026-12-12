@@ -224,6 +224,7 @@ public class AdminAcademicService {
     public void updateCourse(Integer id, CourseRequest request) {
         Course course = courseRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Course not found: " + id));
+        com.educationalproject.studentlms.util.Versions.check(course.getVersion(), request.getVersion());
         InputValidation.requireValue(request.getDepartmentId(), "departmentId");
         String courseCode = InputValidation.requireText(request.getCourseCode(), "courseCode", 30).toUpperCase();
         String courseName = InputValidation.requireText(request.getCourseName(), "courseName", 150);
@@ -265,6 +266,7 @@ public class AdminAcademicService {
     public void updateSection(Integer id, UpdateSectionRequest request) {
         CourseSection section = courseSectionRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + id));
+        com.educationalproject.studentlms.util.Versions.check(section.getVersion(), request.getVersion());
         String sectionCode = InputValidation.requireText(request.getSectionCode(), "sectionCode", 30);
         InputValidation.optionalRange(request.getCapacity(), "capacity", 1, 10_000);
         String status = InputValidation.requireText(request.getStatus(), "status", 30).toUpperCase();
@@ -333,6 +335,7 @@ public class AdminAcademicService {
     public void updateBuilding(Integer id, BuildingRequest request) {
         Building building = buildingRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Building not found: " + id));
+        com.educationalproject.studentlms.util.Versions.check(building.getVersion(), request.getVersion());
         building.setName(InputValidation.requireText(request.getName(), "name", 100));
         building.setAddress(InputValidation.optionalText(request.getAddress(), "address", 255));
         buildingRepository.save(building);
@@ -354,6 +357,7 @@ public class AdminAcademicService {
     public void updateClassroom(Integer id, ClassroomRequest request) {
         Classroom classroom = classroomRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Classroom not found: " + id));
+        com.educationalproject.studentlms.util.Versions.check(classroom.getVersion(), request.getVersion());
         if (request.getBuildingId() != null && !request.getBuildingId().equals(classroom.getBuilding().getId())) {
             throw new IllegalArgumentException("buildingId cannot be changed; create a new classroom instead");
         }
@@ -387,6 +391,7 @@ public class AdminAcademicService {
     public void updateClassSchedule(Integer id, ClassScheduleRequest request) {
         ClassSchedule schedule = classScheduleRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Class schedule not found: " + id));
+        com.educationalproject.studentlms.util.Versions.check(schedule.getVersion(), request.getVersion());
         if (request.getCourseSectionId() != null
                 && !request.getCourseSectionId().equals(schedule.getCourseSection().getId())) {
             throw new IllegalArgumentException("courseSectionId cannot be changed; create a new schedule instead");

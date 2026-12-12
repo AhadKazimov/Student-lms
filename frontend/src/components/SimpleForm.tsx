@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { FormError } from './FormError'
 
 export interface Field {
   name: string
@@ -21,17 +22,19 @@ export type Values = Record<string, string>
 /**
  * A form built from a field list. Values are strings; required fields must be filled before it can be sent.
  * `check` may return a message that explains why the values cannot be sent yet.
+ * When someone else saved the record first (a stale version), `onReload` takes their version: what was typed stays.
  */
-export function SimpleForm({ title, fields, initial = {}, submitLabel, busy, error, check, onSubmit, onCancel }: {
+export function SimpleForm({ title, fields, initial = {}, submitLabel, busy, error, check, onSubmit, onCancel, onReload }: {
   title: string
   fields: Field[]
   initial?: Values
   submitLabel: string
   busy: boolean
-  error: string | null
+  error: string | Error | null
   check?: (v: Values) => string | null
   onSubmit: (v: Values) => void
   onCancel?: () => void
+  onReload?: () => void
 }) {
   const [values, setValues] = useState<Values>(() =>
     Object.fromEntries(fields.map((f) => [f.name, initial[f.name] ?? ''])))
@@ -72,7 +75,7 @@ export function SimpleForm({ title, fields, initial = {}, submitLabel, busy, err
         )
       })}
       {problem && <p className="error span-2">{problem}</p>}
-      {error && <p className="error span-2" role="alert">{error}</p>}
+      <FormError error={error} onReload={onReload} className="span-2" />
       <div className="row span-2">
         <button type="submit" disabled={busy || missing || problem !== null}>{busy ? 'Saving…' : submitLabel}</button>
         {onCancel && <button type="button" className="link" onClick={onCancel}>Cancel</button>}

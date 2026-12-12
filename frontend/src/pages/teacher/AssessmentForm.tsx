@@ -1,15 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import type { AssessmentInput, AssessmentSummary } from '../../api/teacherTypes'
+import { FormError } from '../../components/FormError'
 import { num } from '../../lib/format'
 
 const ASSESSMENT_TYPES = ['HOMEWORK', 'QUIZ', 'MIDTERM', 'FINAL', 'PROJECT', 'PRESENTATION']
 
 /** Create or edit an assessment. maxWeight is the most this assessment may weigh (100 minus the others). */
-export function AssessmentForm({ initial, maxWeight, busy, error, onSubmit, onCancel }: {
+export function AssessmentForm({ initial, maxWeight, busy, error, onSubmit, onCancel, onReload }: {
   initial?: AssessmentSummary
   maxWeight: number
   busy: boolean
-  error: string | null
+  error: string | Error | null
+  onReload?: () => void
   onSubmit: (a: AssessmentInput) => void
   onCancel: () => void
 }) {
@@ -52,7 +54,7 @@ export function AssessmentForm({ initial, maxWeight, busy, error, onSubmit, onCa
         <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
       </label>
       {problem && <p className="error span-2">{problem}</p>}
-      {error && <p className="error span-2" role="alert">{error}</p>}
+      <FormError error={error} onReload={onReload} className="span-2" />
       <div className="row span-2">
         <button type="submit" disabled={busy || !title.trim() || weight === '' || problem !== null}>
           {busy ? 'Saving…' : initial ? 'Save changes' : 'Create assessment'}

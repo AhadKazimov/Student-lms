@@ -229,6 +229,7 @@ class AdminEditDeleteTest {
         void renamesBuilding() {
             BuildingRequest r = new BuildingRequest();
             r.setName(" North Wing ");
+            r.setVersion(0);
             service.updateBuilding(20, r);
 
             assertThat(building.getName()).isEqualTo("North Wing");
@@ -237,6 +238,7 @@ class AdminEditDeleteTest {
         @Test
         void roomCannotMoveToAnotherBuilding() {
             ClassroomRequest r = new ClassroomRequest();
+            r.setVersion(0);
             r.setBuildingId(21);
             r.setRoomNumber("101");
 
@@ -399,6 +401,7 @@ class AdminEditDeleteTest {
         r.setCourseCode(code);
         r.setCourseName(name);
         r.setCredits(credits);
+        r.setVersion(0);
         return r;
     }
 
@@ -407,6 +410,7 @@ class AdminEditDeleteTest {
         r.setSectionCode(code);
         r.setCapacity(capacity);
         r.setStatus(status);
+        r.setVersion(0);
         return r;
     }
 
@@ -417,6 +421,7 @@ class AdminEditDeleteTest {
         r.setDayOfWeek(day);
         r.setStartTime(start);
         r.setEndTime(end);
+        r.setVersion(0);
         return r;
     }
 }

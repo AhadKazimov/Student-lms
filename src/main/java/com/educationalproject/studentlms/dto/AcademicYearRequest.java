@@ -10,4 +10,7 @@ public class AcademicYearRequest {
     private String name;
     private String startDate;
     private String endDate;
+
+    /** For edits: the version of the record this change starts from (from when it was read). */
+    private Integer version;
 }

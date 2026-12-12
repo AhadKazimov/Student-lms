@@ -123,6 +123,8 @@ export interface Material {
   fileUrl: string | null
   materialType: string | null
   courseSectionCode: string
+  /** Only in a teacher's own list: send it back when editing. */
+  version?: number | null
 }
 
 export interface GradeLine {

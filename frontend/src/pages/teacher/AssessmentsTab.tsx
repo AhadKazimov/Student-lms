@@ -16,8 +16,9 @@ export function AssessmentsTab({ sectionId }: { sectionId: number }) {
 
   const save = useMutation({
     mutationFn: (a: AssessmentInput) => editing && editing !== 'new'
-      ? updateAssessment(editing.assessmentId, a) : createAssessment(sectionId, a),
+      ? updateAssessment(editing.assessmentId, a, editing.version) : createAssessment(sectionId, a),
     onSuccess: async () => { await refresh(); setEditing(null) },
+    onError: () => refresh(),
   })
   const remove = useMutation({ mutationFn: deleteAssessment, onSuccess: refresh })
 
@@ -45,7 +46,9 @@ export function AssessmentsTab({ sectionId }: { sectionId: number }) {
                 initial={editing === 'new' ? undefined : editing}
                 maxWeight={Number(d.weightLeft) + (editing === 'new' ? 0 : Number(editing.weight))}
                 busy={save.isPending}
-                error={save.isError ? save.error.message : null}
+                error={save.error}
+                onReload={editing === 'new' ? undefined
+                  : () => setEditing(d.assessments.find((x) => x.assessmentId === editing.assessmentId) ?? editing)}
                 onSubmit={(a) => save.mutate(a)}
                 onCancel={() => setEditing(null)} />
             )}

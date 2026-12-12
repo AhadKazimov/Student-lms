@@ -85,10 +85,10 @@ class AdminTermDbTest {
         void renamingKeepsItsOwnNameAndDatesCanOnlyShrinkAroundSemesters() {
             terms.createSemester(semester("Fall", "2030-09-01", "2031-01-15"));
 
-            AcademicYear same = terms.updateAcademicYear(year.getId(), yearRequest("Y" + tag, "2030-08-25", "2031-08-31"));
+            AcademicYear same = terms.updateAcademicYear(year.getId(), edit(yearRequest("Y" + tag, "2030-08-25", "2031-08-31")));
             assertThat(same.getStartDate()).isEqualTo(LocalDate.of(2030, 8, 25));
 
-            assertThatThrownBy(() -> terms.updateAcademicYear(year.getId(), yearRequest("Y" + tag, "2030-10-01", "2031-08-31")))
+            assertThatThrownBy(() -> terms.updateAcademicYear(year.getId(), edit(yearRequest("Y" + tag, "2030-10-01", "2031-08-31"))))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Semester Fall (2030-09-01 to 2031-01-15) would no longer fit inside the year");
         }
@@ -141,7 +141,9 @@ class AdminTermDbTest {
         void editingMayKeepItsOwnDatesAndName() {
             Semester fall = terms.createSemester(semester("Fall", "2030-09-01", "2031-01-15"));
 
-            Semester edited = terms.updateSemester(fall.getId(), semester("Fall", "2030-09-02", "2031-01-15"));
+            SemesterRequest change = semester("Fall", "2030-09-02", "2031-01-15");
+            change.setVersion(DbFixture.versionOf(em, Semester.class, fall.getId()));
+            Semester edited = terms.updateSemester(fall.getId(), change);
 
             assertThat(edited.getStartDate()).isEqualTo(LocalDate.of(2030, 9, 2));
         }
@@ -218,6 +220,12 @@ class AdminTermDbTest {
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessage("role must be one of ADMIN, TEACHER, STUDENT");
         }
+    }
+
+    /** An edit sends the year's version as it is now, like the screen that just read it. */
+    private AcademicYearRequest edit(AcademicYearRequest r) {
+        r.setVersion(DbFixture.versionOf(em, AcademicYear.class, year.getId()));
+        return r;
     }
 
     private AcademicYearRequest yearRequest(String name, String start, String end) {

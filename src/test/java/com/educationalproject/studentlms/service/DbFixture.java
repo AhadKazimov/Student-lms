@@ -40,6 +40,17 @@ final class DbFixture {
     final AcademicYear year;
     final Semester fall;
 
+    /** The record's version as the database has it now (after writing pending changes), as a screen would read it. */
+    static Integer versionOf(EntityManager em, Class<?> type, Object id) {
+        em.flush();
+        Object entity = em.find(type, id);
+        try {
+            return (Integer) type.getMethod("getVersion").invoke(entity);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     DbFixture(EntityManager em) {
         this.em = em;
         year = persist(new AcademicYear(), y -> y.setName("T-" + tag));

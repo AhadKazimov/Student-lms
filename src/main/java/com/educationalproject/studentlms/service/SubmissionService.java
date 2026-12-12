@@ -109,6 +109,8 @@ public class SubmissionService {
         }
 
         submission.getAssessment().getCourseSection().requireGradesOpen();
+        // Another teacher of the section graded it since this teacher opened it.
+        com.educationalproject.studentlms.util.Versions.check(submission.getVersion(), request.getVersion());
 
         BigDecimal score = request.getScore();
         BigDecimal maxPoints = submission.getAssessment().getMaxPoints();
@@ -129,6 +131,8 @@ public class SubmissionService {
         submission.setFeedback(request.getFeedback());
         submission.setStatus("GRADED");
         submission = submissionRepository.save(submission);
+        // Write it now, so the reply carries the new version: the grading screen stays open for further changes.
+        submissionRepository.flush();
 
         var after = values("score", submission.getScore(), "feedback", submission.getFeedback(),
                 "status", submission.getStatus());
@@ -151,6 +155,7 @@ public class SubmissionService {
         response.setStatus(submission.getStatus());
         response.setScore(submission.getScore());
         response.setFeedback(submission.getFeedback());
+        response.setVersion(submission.getVersion());
 
         LocalDateTime submittedAt = submission.getSubmittedAt();
         LocalDateTime dueDate = submission.getAssessment().getDueDate();

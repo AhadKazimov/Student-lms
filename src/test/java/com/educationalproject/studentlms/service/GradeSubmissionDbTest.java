@@ -230,6 +230,7 @@ class GradeSubmissionDbTest {
         GradeSubmissionRequest r = new GradeSubmissionRequest();
         r.setSubmissionId(aliHw.getId());
         r.setScore(new BigDecimal(score));
+        r.setVersion(DbFixture.versionOf(em, Submission.class, aliHw.getId()));
         submissions.grade(teacherEmail, r);
     }
 
@@ -269,6 +270,7 @@ class GradeSubmissionDbTest {
         r.setSubmissionId(s.getId());
         r.setScore(new BigDecimal(score));
         r.setFeedback(feedback);
+        r.setVersion(DbFixture.versionOf(em, Submission.class, s.getId()));
         return r;
     }
 

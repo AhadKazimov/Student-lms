@@ -191,6 +191,7 @@ class TeacherEditRulesTest {
         r.setTitle(" Week 1 slides ");
         r.setFileUrl("https://x.test/w1.pdf");
         r.setMaterialType("  ");
+        r.setVersion(0);
 
         assertThat(materials.updateMaterial(EMAIL, 8, r).getTitle()).isEqualTo("Week 1 slides");
         assertThat(m.getMaterialType()).isNull();
@@ -206,7 +207,9 @@ class TeacherEditRulesTest {
         m.setCourseSection(section);
         when(materialRepository.findById(8)).thenReturn(Optional.of(m));
 
-        assertThatThrownBy(() -> materials.updateMaterial(EMAIL, 8, new UpdateMaterialRequest()))
+        UpdateMaterialRequest noTitle = new UpdateMaterialRequest();
+        noTitle.setVersion(0);
+        assertThatThrownBy(() -> materials.updateMaterial(EMAIL, 8, noTitle))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("title is required");
         verify(materialRepository, never()).save(any());
@@ -241,6 +244,7 @@ class TeacherEditRulesTest {
         r.setType("MIDTERM");
         r.setMaxPoints(new BigDecimal(maxPoints));
         r.setWeight(new BigDecimal(weight));
+        r.setVersion(0);
         return r;
     }
 }

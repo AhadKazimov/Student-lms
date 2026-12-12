@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router'
 import { gradeSubmission, tkeys, useSubmissions } from '../../api/teacherApi'
 import type { AssessmentSummary, SubmissionRow } from '../../api/teacherTypes'
 import { QueryState } from '../../components/QueryState'
+import { FormError } from '../../components/FormError'
 import { dateTime, label, num } from '../../lib/format'
 
 /** Waiting for a grade first, then graded, then students who handed nothing in. */
@@ -54,9 +55,12 @@ function GradeRow({ r, a }: { r: SubmissionRow; a: AssessmentSummary }) {
   const queryClient = useQueryClient()
   const [score, setScore] = useState(r.score == null ? '' : String(r.score))
   const [feedback, setFeedback] = useState(r.feedback ?? '')
+  // The version this grade starts from: the row's when it was shown, then each save's own; Reload takes the latest.
+  const [version, setVersion] = useState(r.version)
   const mutation = useMutation({
-    mutationFn: () => gradeSubmission(r.submissionId!, Number(score), feedback),
-    onSuccess: () => Promise.all([
+    mutationFn: () => gradeSubmission(r.submissionId!, Number(score), feedback, version),
+    onSuccess: (saved) => setVersion(saved.version),
+    onSettled: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: tkeys.submissions(a.assessmentId) }),
       queryClient.invalidateQueries({ queryKey: ['t-assessments'] }),
     ]),
@@ -102,7 +106,7 @@ function GradeRow({ r, a }: { r: SubmissionRow; a: AssessmentSummary }) {
             </button>
           </form>
           {problem && <p className="error">{problem}</p>}
-          {mutation.isError && <p className="error" role="alert">{mutation.error.message}</p>}
+          <FormError error={mutation.error} onReload={() => setVersion(r.version)} />
           {mutation.isSuccess && <p className="ok-text" role="status">Grade saved.</p>}
         </>
       )}

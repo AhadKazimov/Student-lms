@@ -232,7 +232,7 @@ public class TeacherWorkspaceService {
     private static AssessmentSummary summary(Assessment a, long[] counts) {
         return new AssessmentSummary(a.getId(), a.getTitle(), a.getDescription(),
                 a.getType() == null ? null : a.getType().name(), a.getMaxPoints(), a.getWeight(), a.getDueDate(),
-                counts[0], counts[1]);
+                counts[0], counts[1], a.getVersion());
     }
 
     private static SubmissionRow row(Enrollment e, Submission s, Assessment a) {
@@ -240,12 +240,12 @@ public class TeacherWorkspaceService {
         String name = u.getFirstName() + " " + u.getLastName();
         if (s == null) {
             return new SubmissionRow(e.getStudent().getId(), name, u.getUniversityNumber(), e.getStatus(),
-                    null, null, null, false, null, null, null, null);
+                    null, null, null, false, null, null, null, null, null);
         }
         boolean late = s.getSubmittedAt() != null && a.getDueDate() != null && s.getSubmittedAt().isAfter(a.getDueDate());
         return new SubmissionRow(e.getStudent().getId(), name, u.getUniversityNumber(), e.getStatus(),
                 s.getId(), s.getStatus(), s.getSubmittedAt(), late, s.getTextAnswer(), s.getFileUrl(),
-                s.getScore(), s.getFeedback());
+                s.getScore(), s.getFeedback(), s.getVersion());
     }
 
     private static int dayOrder(String day) {

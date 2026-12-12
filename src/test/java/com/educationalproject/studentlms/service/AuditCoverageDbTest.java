@@ -108,6 +108,7 @@ class AuditCoverageDbTest {
         update.setMaxPoints(new BigDecimal("10"));
         update.setWeight(new BigDecimal("25"));
         Integer id = created.getEntityId();
+        update.setVersion(DbFixture.versionOf(em, Assessment.class, id));
         AuditEntry changed = exactlyOne("ASSESSMENT_CHANGED", () -> assessments.updateAssessment(teacher, id, update));
         assertThat(changed.getDetails()).contains("\"weight\":20").contains("\"weight\":25");
 
@@ -177,6 +178,7 @@ class AuditCoverageDbTest {
         u.setSectionCode("A");
         u.setCapacity(40);
         u.setStatus("ACTIVE");
+        u.setVersion(DbFixture.versionOf(em, com.educationalproject.studentlms.entity.CourseSection.class, a.getId()));
         exactlyOne("SECTION_CHANGED", () -> admin.updateSection(a.getId(), u));
     }
 
@@ -229,6 +231,7 @@ class AuditCoverageDbTest {
         tooHeavy.setType("HOMEWORK");
         tooHeavy.setMaxPoints(new BigDecimal("10"));
         tooHeavy.setWeight(new BigDecimal("101"));
+        tooHeavy.setVersion(DbFixture.versionOf(em, Assessment.class, hw.getId()));
         long rows = auditRows.count();
 
         org.assertj.core.api.Assertions.assertThatThrownBy(

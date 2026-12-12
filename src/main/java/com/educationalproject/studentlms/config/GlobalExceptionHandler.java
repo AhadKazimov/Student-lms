@@ -52,6 +52,16 @@ public class GlobalExceptionHandler {
                 .body(Map.of("error", e.getMessage()));
     }
 
+    /** An edit based on an older version, or two saves of the same record at the same instant. */
+    @ExceptionHandler({com.educationalproject.studentlms.util.StaleVersionException.class,
+            org.springframework.dao.OptimisticLockingFailureException.class,
+            jakarta.persistence.OptimisticLockException.class})
+    public ResponseEntity<Map<String, String>> handleStale(RuntimeException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                "error", com.educationalproject.studentlms.util.StaleVersionException.MESSAGE,
+                "code", com.educationalproject.studentlms.util.StaleVersionException.CODE));
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, String>> handleDataIntegrity(DataIntegrityViolationException e) {
         return build(HttpStatus.CONFLICT, "A record with this unique value already exists, or a required reference is invalid.");

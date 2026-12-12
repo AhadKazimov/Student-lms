@@ -141,6 +141,7 @@ class SubmissionGradingTest {
         r.setSubmissionId(42);
         r.setScore(score == null ? null : new BigDecimal(score));
         r.setFeedback(feedback);
+        r.setVersion(0);
         return r;
     }
 }

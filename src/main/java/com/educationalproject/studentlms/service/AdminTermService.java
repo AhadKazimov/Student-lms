@@ -60,6 +60,7 @@ public class AdminTermService {
     public AcademicYear updateAcademicYear(Integer id, AcademicYearRequest request) {
         AcademicYear year = academicYearRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Academic year not found: " + id));
+        com.educationalproject.studentlms.util.Versions.check(year.getVersion(), request.getVersion());
         applyYear(year, request);
         return academicYearRepository.save(year);
     }
@@ -99,6 +100,7 @@ public class AdminTermService {
 
     public Semester updateSemester(Integer id, SemesterRequest request) {
         Semester semester = findSemester(id);
+        com.educationalproject.studentlms.util.Versions.check(semester.getVersion(), request.getVersion());
         applySemester(semester, request);
         return semesterRepository.save(semester);
     }

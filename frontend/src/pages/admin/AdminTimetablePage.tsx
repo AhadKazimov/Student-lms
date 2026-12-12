@@ -28,7 +28,7 @@ export function AdminTimetablePage() {
     const body = { courseSectionId: Number(v.courseSectionId), classroomId: Number(v.classroomId), dayOfWeek: v.dayOfWeek,
                    startTime: v.startTime, endTime: v.endTime }
     return editing && editing !== 'new'
-      ? { method: 'PUT', path: admin(`/class-schedules/${editing.id}`), body }
+      ? { method: 'PUT', path: admin(`/class-schedules/${editing.id}`), body: { ...body, version: editing.version } }
       : { method: 'POST', path: admin('/class-schedules'), body }
   })
   const remove = useWrite((id: number) => ({ method: 'DELETE', path: admin(`/class-schedules/${id}`) }))
@@ -78,7 +78,9 @@ export function AdminTimetablePage() {
       {editing !== null && (
         <SimpleForm key={editing === 'new' ? 'new' : editing.id} title={editing === 'new' ? 'New class time' : 'Edit class time'}
                     initial={initial} submitLabel={editing === 'new' ? 'Add' : 'Save changes'} busy={save.isPending}
-                    error={save.isError ? save.error.message : null}
+                    error={save.error}
+                    onReload={editing === 'new' ? undefined
+                      : () => setEditing(schedules.data?.find((c) => c.id === editing.id) ?? editing)}
                     fields={[
                       { name: 'courseSectionId', label: 'Section', type: 'custom', required: true,
                         render: (value, set) => (

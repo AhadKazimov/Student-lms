@@ -115,16 +115,18 @@ class HardeningFlowTest {
         String adminToken = loginOk(admin.getEmail(), ADMIN_PASSWORD, false);
         String teacher = loginOk(nigar.getUser().getEmail(), TEACHER_PASSWORD, false);
 
-        send(post("/api/teacher/grade"), teacher, Map.of("submissionId", aliHw.getId(), "score", 9)).andExpect(status().isOk());
+        send(post("/api/teacher/grade"), teacher, Map.of("submissionId", aliHw.getId(), "score", 9, "version", aliHwVersion()))
+                .andExpect(status().isOk());
         call(post("/api/teacher/sections/" + a.getId() + "/submit-grades"), teacher).andExpect(status().isOk());
 
         // Locked: the teacher can no longer change a grade.
-        send(post("/api/teacher/grade"), teacher, Map.of("submissionId", aliHw.getId(), "score", 10))
+        send(post("/api/teacher/grade"), teacher, Map.of("submissionId", aliHw.getId(), "score", 10, "version", aliHwVersion()))
                 .andExpect(status().isConflict());
 
         send(post("/api/admin/course-sections/" + a.getId() + "/reopen-grades"), adminToken, Map.of("reason", "Wrong score for Ali"))
                 .andExpect(status().isOk());
-        send(post("/api/teacher/grade"), teacher, Map.of("submissionId", aliHw.getId(), "score", 10)).andExpect(status().isOk());
+        send(post("/api/teacher/grade"), teacher, Map.of("submissionId", aliHw.getId(), "score", 10, "version", aliHwVersion()))
+                .andExpect(status().isOk());
 
         String log = call(get("/api/admin/audit?sectionId=" + a.getId()), adminToken)
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
@@ -213,5 +215,25 @@ class HardeningFlowTest {
             sb.append(v == null ? "null" : v instanceof Number ? v.toString() : "\"" + v.toString().replace("\"", "\\\"") + "\"");
         });
         return sb.append('}').toString();
+    }
+
+    @Test
+    void aSaveFromAnOlderVersionIsAConflictTheScreenCanRecognise() throws Exception {
+        String teacher = loginOk(nigar.getUser().getEmail(), TEACHER_PASSWORD, false);
+        Integer opened = aliHwVersion();
+        send(post("/api/teacher/grade"), teacher, Map.of("submissionId", aliHw.getId(), "score", 7, "version", opened))
+                .andExpect(status().isOk());
+        em.flush(); // the test is one transaction; a real request would have committed here
+        send(post("/api/teacher/grade"), teacher, Map.of("submissionId", aliHw.getId(), "score", 2, "version", opened))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("STALE_VERSION"))
+                .andExpect(jsonPath("$.error").value("Someone else changed this since you opened it. Reload to see their change."));
+        // Without a version the edit is refused outright.
+        send(post("/api/teacher/grade"), teacher, Map.of("submissionId", aliHw.getId(), "score", 2))
+                .andExpect(status().isBadRequest());
+    }
+
+    private Integer aliHwVersion() {
+        return DbFixture.versionOf(em, com.educationalproject.studentlms.entity.Submission.class, aliHw.getId());
     }
 }

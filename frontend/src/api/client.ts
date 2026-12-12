@@ -15,26 +15,32 @@ export const SESSION_EXPIRED_EVENT = 'lms:session-expired'
 
 export class ApiError extends Error {
   readonly status: number
+  /** A machine-readable reason when the backend gives one, e.g. STALE_VERSION. */
+  readonly code: string | null
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code: string | null = null) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.code = code
   }
 }
 
-/** The backend answers errors as {"error": "..."}; fall back to a generic message otherwise. */
-async function errorMessage(res: Response): Promise<string> {
+/** Someone else saved the record after this screen read it: reload before saving again. */
+export const isStale = (e: unknown): boolean => e instanceof ApiError && e.code === 'STALE_VERSION'
+
+/** The backend answers errors as {"error": "...", "code"?: "..."}; fall back to a generic message otherwise. */
+async function errorOf(res: Response): Promise<{ message: string; code: string | null }> {
   try {
     const body = await res.json()
     if (body && typeof body.error === 'string' && body.error.trim() !== '') {
-      return body.error
+      return { message: body.error, code: typeof body.code === 'string' ? body.code : null }
     }
   } catch {
     // not JSON
   }
-  if (res.status >= 500) return 'The server had a problem. Please try again.'
-  return `Request failed (${res.status})`
+  if (res.status >= 500) return { message: 'The server had a problem. Please try again.', code: null }
+  return { message: `Request failed (${res.status})`, code: null }
 }
 
 export interface RequestOptions {
@@ -67,7 +73,8 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
       tokenStore.clear()
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
     }
-    throw new ApiError(res.status, await errorMessage(res))
+    const { message, code } = await errorOf(res)
+    throw new ApiError(res.status, message, code)
   }
   if (res.status === 204) return undefined as T
   const text = await res.text()

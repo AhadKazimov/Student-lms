@@ -11,6 +11,7 @@ CREATE TABLE `academic_years` (
   `name` varchar(20) NOT NULL,
   `start_date` date DEFAULT NULL,
   `end_date` date DEFAULT NULL,
+  `version` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 CREATE TABLE `assessments` (
@@ -23,6 +24,7 @@ CREATE TABLE `assessments` (
   `weight` decimal(5,2) DEFAULT NULL,
   `due_date` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `version` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `course_section_id` (`course_section_id`),
   CONSTRAINT `assessments_ibfk_1` FOREIGN KEY (`course_section_id`) REFERENCES `course_sections` (`id`) ON DELETE CASCADE
@@ -64,6 +66,7 @@ CREATE TABLE `buildings` (
   `id` int NOT NULL AUTO_INCREMENT,
   `name` varchar(100) NOT NULL,
   `address` varchar(255) DEFAULT NULL,
+  `version` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 CREATE TABLE `class_schedules` (
@@ -73,6 +76,7 @@ CREATE TABLE `class_schedules` (
   `day_of_week` varchar(15) NOT NULL,
   `start_time` time NOT NULL,
   `end_time` time NOT NULL,
+  `version` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `course_section_id` (`course_section_id`),
   KEY `classroom_id` (`classroom_id`),
@@ -85,6 +89,7 @@ CREATE TABLE `classrooms` (
   `room_number` varchar(30) NOT NULL,
   `capacity` int DEFAULT NULL,
   `room_type` varchar(50) DEFAULT NULL,
+  `version` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `building_id` (`building_id`),
   CONSTRAINT `classrooms_ibfk_1` FOREIGN KEY (`building_id`) REFERENCES `buildings` (`id`)
@@ -113,6 +118,7 @@ CREATE TABLE `course_sections` (
   `status` varchar(30) DEFAULT NULL,
   `grades_submitted_at` datetime DEFAULT NULL,
   `grades_submitted_by` int DEFAULT NULL,
+  `version` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `course_id` (`course_id`),
   KEY `semester_id` (`semester_id`),
@@ -128,6 +134,7 @@ CREATE TABLE `courses` (
   `course_name` varchar(150) NOT NULL,
   `description` text,
   `credits` int DEFAULT NULL,
+  `version` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `course_code` (`course_code`),
   KEY `department_id` (`department_id`),
@@ -178,6 +185,7 @@ CREATE TABLE `materials` (
   `file_url` varchar(500) DEFAULT NULL,
   `material_type` varchar(50) DEFAULT NULL,
   `uploaded_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `version` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `course_section_id` (`course_section_id`),
   KEY `teacher_id` (`teacher_id`),
@@ -204,6 +212,7 @@ CREATE TABLE `semesters` (
   `name` varchar(30) NOT NULL,
   `start_date` date DEFAULT NULL,
   `end_date` date DEFAULT NULL,
+  `version` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `academic_year_id` (`academic_year_id`),
   CONSTRAINT `semesters_ibfk_1` FOREIGN KEY (`academic_year_id`) REFERENCES `academic_years` (`id`) ON DELETE CASCADE
@@ -243,6 +252,7 @@ CREATE TABLE `submissions` (
   `score` decimal(6,2) DEFAULT NULL,
   `feedback` text,
   `status` varchar(30) DEFAULT NULL,
+  `version` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_submission` (`assessment_id`,`student_id`),
   KEY `student_id` (`student_id`),
@@ -332,6 +342,7 @@ CREATE TABLE `users` (
   `password_changed_at` datetime DEFAULT NULL,
   `reset_code_hash` varchar(100) DEFAULT NULL,
   `reset_code_expires_at` datetime DEFAULT NULL,
+  `version` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `email` (`email`),
   UNIQUE KEY `university_number` (`university_number`)

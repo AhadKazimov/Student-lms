@@ -7,9 +7,9 @@ export const adminMe: Me = {
   id: 1, firstName: 'System', lastName: 'Admin', email: 'admin@uni.edu', role: 'ADMIN', studentId: null, teacherId: null, mustChangePassword: false,
 }
 
-export const year: AcademicYear = { id: 1, name: '2026-2027', startDate: '2026-09-01', endDate: '2027-06-30', semesters: 1 }
-export const fall: Semester = { id: 1, name: 'Fall 2026', academicYear: '2026-2027', startDate: '2026-09-01', endDate: '2027-01-15', academicYearId: 1 }
-export const spring: Semester = { id: 2, name: 'Spring 2027', academicYear: '2026-2027', startDate: '2027-02-01', endDate: '2027-06-15', academicYearId: 1 }
+export const year: AcademicYear = { id: 1, name: '2026-2027', startDate: '2026-09-01', endDate: '2027-06-30', semesters: 1, version: 0 }
+export const fall: Semester = { id: 1, name: 'Fall 2026', academicYear: '2026-2027', startDate: '2026-09-01', endDate: '2027-01-15', academicYearId: 1, version: 0 }
+export const spring: Semester = { id: 2, name: 'Spring 2027', academicYear: '2026-2027', startDate: '2027-02-01', endDate: '2027-06-15', academicYearId: 1, version: 0 }
 
 export const users: AdminUser[] = [
   { id: 1, firstName: 'System', lastName: 'Admin', email: 'admin@uni.edu', role: 'ADMIN', active: true, universityNumber: null, studentId: null, teacherId: null },
@@ -19,13 +19,13 @@ export const users: AdminUser[] = [
 
 export function section(id: number, extra: Partial<Section> = {}): Section {
   return { id, courseId: 1, courseCode: 'CS101', courseName: 'Intro to Programming', semesterId: 1, semester: 'Fall 2026',
-           sectionCode: 'A', status: 'ACTIVE', capacity: 30, enrolled: 1, teachers: [{ id: 1, name: 'Nigar Huseynova' }], gradesSubmittedAt: null, ...extra }
+           sectionCode: 'A', status: 'ACTIVE', capacity: 30, enrolled: 1, teachers: [{ id: 1, name: 'Nigar Huseynova' }], gradesSubmittedAt: null, version: 0, ...extra }
 }
 
 export function slot(id: number, extra: Partial<Schedule> = {}): Schedule {
   return { id, courseSectionId: 1, courseCode: 'CS101', sectionCode: 'A', semester: 'Fall 2026', dayOfWeek: 'MONDAY',
            startTime: '09:00:00', endTime: '10:30:00', classroomId: 1, building: 'Main', roomNumber: '101',
-           teachers: [{ id: 1, name: 'Nigar Huseynova' }], ...extra }
+           teachers: [{ id: 1, name: 'Nigar Huseynova' }], version: 0, ...extra }
 }
 
 /** A logged-in admin plus the given routes. */

@@ -18,7 +18,7 @@ export function CoursesPage() {
     const body = { departmentId: Number(v.departmentId), courseCode: v.courseCode.trim(), courseName: v.courseName.trim(),
                    description: opt(v.description), credits: optNum(v.credits) }
     return editing && editing !== 'new'
-      ? { method: 'PUT', path: admin(`/courses/${editing.id}`), body }
+      ? { method: 'PUT', path: admin(`/courses/${editing.id}`), body: { ...body, version: editing.version } }
       : { method: 'POST', path: admin('/courses'), body }
   })
   const remove = useWrite((id: number) => ({ method: 'DELETE', path: admin(`/courses/${id}`) }))
@@ -38,7 +38,9 @@ export function CoursesPage() {
       {editing !== null && (
         <SimpleForm key={editing === 'new' ? 'new' : editing.id} title={editing === 'new' ? 'New course' : `Edit ${editing.courseCode}`}
                     initial={initial} submitLabel={editing === 'new' ? 'Create course' : 'Save changes'}
-                    busy={save.isPending} error={save.isError ? save.error.message : null}
+                    busy={save.isPending} error={save.error}
+                    onReload={editing === 'new' ? undefined
+                      : () => setEditing(courses.data?.items.find((c) => c.id === editing.id) ?? editing)}
                     fields={[
                       { name: 'courseCode', label: 'Code', required: true, maxLength: 20 },
                       { name: 'departmentId', label: 'Department', type: 'select', required: true,

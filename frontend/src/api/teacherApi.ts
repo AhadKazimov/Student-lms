@@ -34,8 +34,9 @@ const assessmentBody = (a: AssessmentInput) => ({
 
 export const createAssessment = (courseSectionId: number, a: AssessmentInput) =>
   api<unknown>(`${T}/assessments`, { method: 'POST', body: { courseSectionId, ...assessmentBody(a) } })
-export const updateAssessment = (id: number, a: AssessmentInput) =>
-  api<unknown>(`${T}/assessments/${id}`, { method: 'PUT', body: assessmentBody(a) })
+/** `version` is the one the edit started from: a save based on an older version is refused. */
+export const updateAssessment = (id: number, a: AssessmentInput, version: number) =>
+  api<unknown>(`${T}/assessments/${id}`, { method: 'PUT', body: { ...assessmentBody(a), version } })
 export const deleteAssessment = (id: number) => api<unknown>(`${T}/assessments/${id}`, { method: 'DELETE' })
 
 const materialBody = (m: MaterialInput) => ({
@@ -47,12 +48,13 @@ const materialBody = (m: MaterialInput) => ({
 
 export const createMaterial = (courseSectionId: number, m: MaterialInput) =>
   api<unknown>(`${T}/materials`, { method: 'POST', body: { courseSectionId, ...materialBody(m) } })
-export const updateMaterial = (id: number, m: MaterialInput) =>
-  api<unknown>(`${T}/materials/${id}`, { method: 'PUT', body: materialBody(m) })
+export const updateMaterial = (id: number, m: MaterialInput, version: number | null | undefined) =>
+  api<unknown>(`${T}/materials/${id}`, { method: 'PUT', body: { ...materialBody(m), version } })
 export const deleteMaterial = (id: number) => api<unknown>(`${T}/materials/${id}`, { method: 'DELETE' })
 
-export const gradeSubmission = (submissionId: number, score: number, feedback: string) =>
-  api<unknown>(`${T}/grade`, { method: 'POST', body: { submissionId, score, feedback: feedback.trim() || null } })
+/** Answers with the work's new version, for the next change from the same screen. */
+export const gradeSubmission = (submissionId: number, score: number, feedback: string, version: number | null) =>
+  api<{ version: number | null }>(`${T}/grade`, { method: 'POST', body: { submissionId, score, feedback: feedback.trim() || null, version } })
 
 export const markAttendance = (scheduleId: number, studentId: number, date: string, status: string, note: string) =>
   api<string>(`${T}/attendance`, { method: 'POST', body: { scheduleId, studentId, date, status, note: note.trim() || null } })

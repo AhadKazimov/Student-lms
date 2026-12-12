@@ -113,7 +113,7 @@ public class AdminCatalogService {
                 .map(s -> new SemesterView(s.getId(), s.getName(),
                         s.getAcademicYear() == null ? null : s.getAcademicYear().getName(),
                         s.getStartDate(), s.getEndDate(),
-                        s.getAcademicYear() == null ? null : s.getAcademicYear().getId()))
+                        s.getAcademicYear() == null ? null : s.getAcademicYear().getId(), s.getVersion()))
                 .toList();
     }
 
@@ -124,7 +124,7 @@ public class AdminCatalogService {
                 .collect(Collectors.groupingBy(s -> s.getAcademicYear().getId(), Collectors.counting()));
         return academicYearRepository.findAll(Sort.by(Sort.Direction.DESC, "startDate", "id")).stream()
                 .map(y -> new AcademicYearView(y.getId(), y.getName(), y.getStartDate(), y.getEndDate(),
-                        counts.getOrDefault(y.getId(), 0L)))
+                        counts.getOrDefault(y.getId(), 0L), y.getVersion()))
                 .toList();
     }
 
@@ -156,7 +156,7 @@ public class AdminCatalogService {
         return PageView.of(courseRepository.searchForAdmin(Paging.query(query), Paging.of(page, size)),
                 list -> list.stream()
                         .map(c -> new CourseView(c.getId(), c.getCourseCode(), c.getCourseName(), c.getDescription(),
-                                c.getCredits(), c.getDepartment().getId(), c.getDepartment().getCode()))
+                                c.getCredits(), c.getDepartment().getId(), c.getDepartment().getCode(), c.getVersion()))
                         .toList());
     }
 
@@ -211,13 +211,13 @@ public class AdminCatalogService {
                         s.getCourse().getCourseName(), s.getSemester().getId(), s.getSemester().getName(),
                         s.getSectionCode(), s.getStatus(), s.getCapacity(),
                         enrolled.getOrDefault(s.getId(), 0L), teachers.getOrDefault(s.getId(), List.of()),
-                        s.getGradesSubmittedAt()))
+                        s.getGradesSubmittedAt(), s.getVersion()))
                 .toList();
     }
 
     public List<BuildingView> buildings() {
         return buildingRepository.findAll(Sort.by("name")).stream()
-                .map(b -> new BuildingView(b.getId(), b.getName(), b.getAddress()))
+                .map(b -> new BuildingView(b.getId(), b.getName(), b.getAddress(), b.getVersion()))
                 .toList();
     }
 
@@ -228,7 +228,7 @@ public class AdminCatalogService {
                 .sorted(Comparator.comparing((com.educationalproject.studentlms.entity.Classroom c) -> c.getBuilding().getName())
                         .thenComparing(c -> c.getRoomNumber()))
                 .map(c -> new ClassroomView(c.getId(), c.getBuilding().getId(), c.getBuilding().getName(),
-                        c.getRoomNumber(), c.getCapacity(), c.getRoomType()))
+                        c.getRoomNumber(), c.getCapacity(), c.getRoomType(), c.getVersion()))
                 .toList();
     }
 
@@ -249,7 +249,7 @@ public class AdminCatalogService {
                         c.getCourseSection().getSemester().getName(), c.getDayOfWeek(), c.getStartTime(),
                         c.getEndTime(), c.getClassroom().getId(), c.getClassroom().getBuilding().getName(),
                         c.getClassroom().getRoomNumber(),
-                        teachers.getOrDefault(c.getCourseSection().getId(), List.of())))
+                        teachers.getOrDefault(c.getCourseSection().getId(), List.of()), c.getVersion()))
                 .toList();
     }
 

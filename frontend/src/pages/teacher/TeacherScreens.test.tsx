@@ -281,14 +281,14 @@ describe('grading', () => {
   it('shows work waiting first and saves a grade within max points', async () => {
     let rows = [
       row(1, 'Ali Valiyev', { submissionId: 10, status: 'GRADED', score: 40, submittedAt: '2026-09-10T10:00:00' }),
-      row(2, 'Leyla Mammadova', { submissionId: 11, status: 'SUBMITTED', late: true, textAnswer: 'my essay', submittedAt: '2026-09-12T10:00:00' }),
+      row(2, 'Leyla Mammadova', { submissionId: 11, status: 'SUBMITTED', late: true, textAnswer: 'my essay', submittedAt: '2026-09-12T10:00:00', version: 2 }),
       row(3, 'Nobody Here'),
     ]
     const server = teacherBackend({
       'GET /api/teacher/assessments/1/submissions': () => ok(data(rows)),
       'POST /api/teacher/grade': () => {
-        rows = rows.map((r) => r.studentId === 2 ? { ...r, status: 'GRADED', score: 45 } : r)
-        return ok({})
+        rows = rows.map((r) => r.studentId === 2 ? { ...r, status: 'GRADED', score: 45, version: 3 } : r)
+        return ok({ version: 3 })
       },
     })
     renderApp('/grading/1')
@@ -308,12 +308,33 @@ describe('grading', () => {
     await user.click(within(leyla).getByRole('button', { name: 'Save grade' }))
 
     await vi.waitFor(() => expect(server.calls.find((c) => c.method === 'POST')?.body)
-      .toEqual({ submissionId: 11, score: 45, feedback: 'Well argued' }))
+      .toEqual({ submissionId: 11, score: 45, feedback: 'Well argued', version: 2 }))
     expect(await screen.findByText('Nothing is waiting to be graded.')).toBeInTheDocument()
 
     await user.click(screen.getByLabelText(/Show graded work/))
     expect(screen.getByRole('article', { name: 'Ali Valiyev' })).toBeInTheDocument()
     expect(within(screen.getByRole('article', { name: 'Nobody Here' })).getByText('Nothing submitted')).toBeInTheDocument()
+  })
+
+  it('changes a grade again from the version its own save returned', async () => {
+    const server = teacherBackend({
+      'GET /api/teacher/assessments/1/submissions': () =>
+        ok(data([row(1, 'Ali Valiyev', { submissionId: 10, status: 'SUBMITTED', submittedAt: '2026-09-10T10:00:00', version: 5 })])),
+      'POST /api/teacher/grade': (b) => ok({ version: (b as { version: number }).version + 1 }),
+    })
+    renderApp('/grading/1')
+    const user = userEvent.setup()
+
+    const ali = await screen.findByRole('article', { name: 'Ali Valiyev' })
+    await user.type(within(ali).getByLabelText(/Score/), '30')
+    await user.click(within(ali).getByRole('button', { name: 'Save grade' }))
+    expect(await within(ali).findByText('Grade saved.')).toBeInTheDocument()
+    await user.clear(within(ali).getByLabelText(/Score/))
+    await user.type(within(ali).getByLabelText(/Score/), '35')
+    await user.click(within(ali).getByRole('button', { name: /grade/ }))
+
+    await vi.waitFor(() => expect(server.calls.filter((c) => c.method === 'POST').map((c) => (c.body as { version: number }).version))
+      .toEqual([5, 6]))
   })
 })
 

@@ -60,7 +60,14 @@ paged.
 - **Tests:** paging queries against MySQL (stable order, last page, empty page, limits), plus the pager on
   the screens.
 
-## Phase L2: version numbers on edited records
+## Phase L2: version numbers on edited records ✅ done
+What changed from the plan:
+- **Users** got the version column (JPA refuses two simultaneous writes of an account), but no screen edits a
+  user as a form: deactivating and issuing a code are single actions, so they don't send a version.
+- **Grading answers with the new version.** The grading screen stays open after a save, so its next change
+  starts from the version its own save made.
+- **The version is checked first**, before the other rules of an edit.
+
 Today, if two people edit the same thing, the one who saves last silently overwrites the other.
 
 - **Migration V5** adds `version int NOT NULL DEFAULT 0` to the records people edit:

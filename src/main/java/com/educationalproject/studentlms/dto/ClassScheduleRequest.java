@@ -11,4 +11,7 @@ public class ClassScheduleRequest {
     private String dayOfWeek;
     private String startTime;
     private String endTime;
+
+    /** For edits: the version of the record this change starts from (from when it was read). */
+    private Integer version;
 }

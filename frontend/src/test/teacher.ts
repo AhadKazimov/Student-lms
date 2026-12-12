@@ -17,7 +17,7 @@ export const cs101Section: TeacherSection = {
 
 export function summary(id: number, title: string, extra: Partial<AssessmentSummary> = {}): AssessmentSummary {
   return { assessmentId: id, title, description: null, type: 'HOMEWORK', maxPoints: 100, weight: 30, dueDate: null,
-           submitted: 0, graded: 0, ...extra }
+           submitted: 0, graded: 0, version: 0, ...extra }
 }
 
 export function assessments(list: AssessmentSummary[]): SectionAssessments {
@@ -28,7 +28,7 @@ export function assessments(list: AssessmentSummary[]): SectionAssessments {
 export function row(studentId: number, name: string, extra: Partial<SubmissionRow> = {}): SubmissionRow {
   return { studentId, studentName: name, universityNumber: `2026-000${studentId}`, enrollmentStatus: 'ACTIVE',
            submissionId: null, status: null, submittedAt: null, late: false, textAnswer: null, fileUrl: null,
-           score: null, feedback: null, ...extra }
+           score: null, feedback: null, version: null, ...extra }
 }
 
 export function meeting(date: string, marks: Record<number, string | null> = {}): ClassMeeting {

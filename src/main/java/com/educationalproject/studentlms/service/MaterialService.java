@@ -81,6 +81,7 @@ public class MaterialService {
         response.setFileUrl(material.getFileUrl());
         response.setMaterialType(material.getMaterialType());
         response.setCourseSectionCode(courseSection.getSectionCode());
+        response.setVersion(material.getVersion());
         return response;
     }
 
@@ -88,6 +89,7 @@ public class MaterialService {
     @Transactional
     public MaterialResponse updateMaterial(String teacherEmail, Integer materialId, UpdateMaterialRequest request) {
         Material material = findOwn(teacherEmail, materialId);
+        com.educationalproject.studentlms.util.Versions.check(material.getVersion(), request.getVersion());
         material.setTitle(InputValidation.requireText(request.getTitle(), "title", 200));
         material.setDescription(request.getDescription());
         material.setFileUrl(InputValidation.optionalText(request.getFileUrl(), "fileUrl", 500));
@@ -126,6 +128,7 @@ public class MaterialService {
         response.setFileUrl(material.getFileUrl());
         response.setMaterialType(material.getMaterialType());
         response.setCourseSectionCode(material.getCourseSection().getSectionCode());
+        response.setVersion(material.getVersion());
         return response;
     }
 }

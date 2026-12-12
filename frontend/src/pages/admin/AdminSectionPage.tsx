@@ -23,9 +23,10 @@ export function AdminSectionPage() {
 
 function SectionDetail({ s }: { s: Section }) {
   const navigate = useNavigate()
-  const [editing, setEditing] = useState(false)
+  // The version the edit started from: fixed when the form opens (the page itself refreshes), changed only by Reload.
+  const [editing, setEditing] = useState<number | null>(null)
   const save = useWrite((v: Record<string, string>) => ({ method: 'PUT', path: admin(`/course-sections/${s.id}`), body: {
-    sectionCode: v.sectionCode.trim(), capacity: optNum(v.capacity), status: v.status,
+    sectionCode: v.sectionCode.trim(), capacity: optNum(v.capacity), status: v.status, version: editing,
   } }))
   const remove = useWrite(() => ({ method: 'DELETE', path: admin(`/course-sections/${s.id}`) }))
 
@@ -35,7 +36,7 @@ function SectionDetail({ s }: { s: Section }) {
         <h1>{s.courseCode} section {s.sectionCode}</h1>
         <div className="row">
           <Link to={`/admin/audit?sectionId=${s.id}`}>History</Link>
-          {!editing && <button type="button" className="link" onClick={() => { save.reset(); setEditing(true) }}>Edit</button>}
+          {editing === null && <button type="button" className="link" onClick={() => { save.reset(); setEditing(s.version) }}>Edit</button>}
           <ConfirmButton label="Delete section" danger question="Delete this section?" confirmLabel="Delete" busy={remove.isPending}
                          onConfirm={() => remove.mutate(undefined, { onSuccess: () => navigate('/admin/sections') })} />
         </div>
@@ -45,9 +46,9 @@ function SectionDetail({ s }: { s: Section }) {
       </p>
       {remove.isError && <p className="error" role="alert">{remove.error.message}</p>}
       <FinalGrades s={s} />
-      {editing && (
+      {editing !== null && (
         <SimpleForm title="Edit section" submitLabel="Save changes" busy={save.isPending}
-                    error={save.isError ? save.error.message : null}
+                    error={save.error} onReload={() => setEditing(s.version)}
                     initial={{ sectionCode: s.sectionCode, capacity: s.capacity == null ? '' : String(s.capacity), status: s.status ?? 'ACTIVE' }}
                     fields={[
                       { name: 'sectionCode', label: 'Section code', required: true, maxLength: 10 },
@@ -59,8 +60,8 @@ function SectionDetail({ s }: { s: Section }) {
                       ] },
                     ]}
                     check={(v) => v.capacity !== '' && Number(v.capacity) < s.enrolled ? `Capacity cannot go below the ${s.enrolled} enrolled.` : null}
-                    onSubmit={(v) => save.mutate(v, { onSuccess: () => setEditing(false) })}
-                    onCancel={() => setEditing(false)} />
+                    onSubmit={(v) => save.mutate(v, { onSuccess: () => setEditing(null) })}
+                    onCancel={() => setEditing(null)} />
       )}
       <div className="grid-2">
         <Teachers s={s} />

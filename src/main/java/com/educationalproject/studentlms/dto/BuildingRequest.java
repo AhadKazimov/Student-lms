@@ -8,4 +8,7 @@ import lombok.Setter;
 public class BuildingRequest {
     private String name;
     private String address;
+
+    /** For edits: the version of the record this change starts from (from when it was read). */
+    private Integer version;
 }

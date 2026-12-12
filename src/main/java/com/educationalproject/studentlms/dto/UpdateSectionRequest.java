@@ -10,4 +10,7 @@ public class UpdateSectionRequest {
     private String sectionCode;
     private Integer capacity;
     private String status;
+
+    /** For edits: the version of the record this change starts from (from when it was read). */
+    private Integer version;
 }

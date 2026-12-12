@@ -30,7 +30,7 @@ public final class TeacherViews {
 
     public record AssessmentSummary(Integer assessmentId, String title, String description, String type,
                                     BigDecimal maxPoints, BigDecimal weight, LocalDateTime dueDate,
-                                    long submitted, long graded) {
+                                    long submitted, long graded, Integer version) {
     }
 
     /** weightLeft = 100 - totalWeight; activeStudents is how many could submit. */
@@ -41,7 +41,8 @@ public final class TeacherViews {
     /** A student's row for one assessment; the submission fields are null when nothing was submitted. */
     public record SubmissionRow(Integer studentId, String studentName, String universityNumber, String enrollmentStatus,
                                 Integer submissionId, String status, LocalDateTime submittedAt, boolean late,
-                                String textAnswer, String fileUrl, BigDecimal score, String feedback) {
+                                String textAnswer, String fileUrl, BigDecimal score, String feedback,
+                                Integer version) {
     }
 
     public record AssessmentSubmissions(Integer courseSectionId, String courseCode, String sectionCode,

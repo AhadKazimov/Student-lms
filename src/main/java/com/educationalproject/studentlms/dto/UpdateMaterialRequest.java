@@ -11,4 +11,7 @@ public class UpdateMaterialRequest {
     private String description;
     private String fileUrl;
     private String materialType;
+
+    /** For edits: the version of the record this change starts from (from when it was read). */
+    private Integer version;
 }

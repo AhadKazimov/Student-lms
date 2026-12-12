@@ -12,4 +12,6 @@ public class MaterialResponse {
     private String fileUrl;
     private String materialType;
     private String courseSectionCode;
+    /** Send it back when editing (see Versions). */
+    private Integer version;
 }

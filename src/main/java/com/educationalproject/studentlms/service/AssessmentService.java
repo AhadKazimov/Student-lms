@@ -98,6 +98,7 @@ public class AssessmentService {
     @Transactional
     public AssessmentResponse updateAssessment(String teacherEmail, Integer assessmentId, UpdateAssessmentRequest request) {
         Assessment assessment = findOwn(teacherEmail, assessmentId);
+        com.educationalproject.studentlms.util.Versions.check(assessment.getVersion(), request.getVersion());
         String title = InputValidation.requireText(request.getTitle(), "title", 150);
         Assessment.AssessmentType type = RequestParsing.parseEnum(Assessment.AssessmentType.class, request.getType(), "type");
         checkPointsAndWeight(request.getMaxPoints(), request.getWeight());

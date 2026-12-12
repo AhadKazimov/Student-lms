@@ -22,11 +22,11 @@ export function SemestersPage() {
     const dates = { startDate: v.startDate, endDate: v.endDate }
     if (editing?.kind === 'year') {
       const body = { name: v.name.trim(), ...dates }
-      return editing.y ? { method: 'PUT', path: admin(`/academic-years/${editing.y.id}`), body } : { method: 'POST', path: admin('/academic-years'), body }
+      return editing.y ? { method: 'PUT', path: admin(`/academic-years/${editing.y.id}`), body: { ...body, version: editing.y.version } } : { method: 'POST', path: admin('/academic-years'), body }
     }
     const e = editing as Extract<Editing, { kind: 'semester' }>
     const body = { academicYearId: e.yearId, name: v.name.trim(), ...dates }
-    return e.s ? { method: 'PUT', path: admin(`/semesters/${e.s.id}`), body } : { method: 'POST', path: admin('/semesters'), body }
+    return e.s ? { method: 'PUT', path: admin(`/semesters/${e.s.id}`), body: { ...body, version: e.s.version } } : { method: 'POST', path: admin('/semesters'), body }
   })
   const remove = useWrite((id: number) => ({ method: 'DELETE', path: admin(`/semesters/${id}`) }))
   const start = (e: Editing) => { save.reset(); setEditing(e) }
@@ -35,7 +35,10 @@ export function SemestersPage() {
     <SimpleForm key={editing.kind === 'year' ? `y${editing.y?.id ?? 'new'}` : `s${editing.s?.id ?? 'new'}`}
                 title={editing.kind === 'year' ? (editing.y ? `Edit ${editing.y.name}` : 'New academic year')
                   : (editing.s ? `Edit ${editing.s.name}` : 'New semester')}
-                submitLabel="Save" busy={save.isPending} error={save.isError ? save.error.message : null}
+                submitLabel="Save" busy={save.isPending} error={save.error}
+                onReload={editing.kind === 'year'
+                  ? editing.y && (() => setEditing({ kind: 'year', y: years.data?.find((x) => x.id === editing.y?.id) ?? editing.y }))
+                  : editing.s && (() => setEditing({ ...editing, s: semesters.data?.find((x) => x.id === editing.s?.id) ?? editing.s }))}
                 initial={editing.kind === 'year'
                   ? { name: editing.y?.name ?? '', startDate: editing.y?.startDate ?? '', endDate: editing.y?.endDate ?? '' }
                   : { name: editing.s?.name ?? '', startDate: editing.s?.startDate ?? '', endDate: editing.s?.endDate ?? '' }}
