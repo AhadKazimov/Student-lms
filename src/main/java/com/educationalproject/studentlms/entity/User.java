@@ -23,6 +23,10 @@ public class User {
     @jakarta.persistence.Version
     private Integer version;
 
+    /** Microsoft's permanent id for this person (the "oid" claim), once they have signed in with Microsoft. */
+    @Column(name = "external_id", length = 100, unique = true)
+    private String externalId;
+
     @Column(name = "first_name", nullable = false, length = 50)
     private String firstName;
 

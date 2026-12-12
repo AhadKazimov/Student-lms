@@ -14,3 +14,11 @@ app.admin.password=
 #spring.mail.properties.mail.smtp.starttls.enable=true
 #app.mail.from=Student LMS <lms@your-university.edu>
 #app.mail.base-url=https://lms.your-university.edu
+
+# Sign in with Microsoft (optional; off by default). Values from the university's Entra ID app registration:
+#app.sso.enabled=true
+#app.sso.tenant-id=
+#app.sso.client-id=
+#app.sso.client-secret=
+# Once it works, password login can be kept for admins only:
+#app.sso.password-login=admins

@@ -9,6 +9,13 @@ export const login = (email: string, password: string) =>
 
 export const fetchMe = () => api<Me>('/api/account/me')
 
+/** Whether "Sign in with Microsoft" is offered, and whether passwords are for admins only. */
+export const fetchSsoInfo = () => api<{ enabled: boolean; passwordsForAdminsOnly: boolean }>('/api/auth/sso')
+
+/** Trades the single-use code from a Microsoft sign-in for a login token. */
+export const exchangeSsoCode = (code: string) =>
+  api<LoginResponse>('/api/auth/sso/exchange', { method: 'POST', body: { code } })
+
 /** Other sessions end; the returned token replaces this one. currentPassword is not needed after a one-time code. */
 export const changePassword = (currentPassword: string | null, newPassword: string) =>
   api<{ message: string; token: string }>('/api/account/password', { method: 'POST', body: { currentPassword, newPassword } })

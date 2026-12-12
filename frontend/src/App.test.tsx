@@ -12,8 +12,9 @@ const ali: Me = {
 }
 const nigar: Me = { ...ali, id: 2, firstName: 'Nigar', lastName: 'Huseynova', role: 'TEACHER', studentId: null, teacherId: 1 }
 
-function backend(user: Me = ali) {
+function backend(user: Me = ali, extra: Parameters<typeof fakeServer>[0] = {}) {
   return fakeServer({
+    ...extra,
     'POST /api/auth/login': (body) => {
       const { email, password } = body as { email: string; password: string }
       return email === user.email && password === 'secret123'
@@ -50,7 +51,7 @@ describe('login and access', () => {
     expect(await screen.findByRole('heading', { name: 'Timetable' })).toBeInTheDocument()
     expect(screen.getByText('Ali Valiyev')).toBeInTheDocument()
     expect(tokenStore.get()).toBe('tok-1')
-    expect(server.calls[0].body).toEqual({ email: 'ali@uni.edu', password: 'secret123' })
+    expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ email: 'ali@uni.edu', password: 'secret123' })
   })
 
   it("shows the backend's message for a wrong password", async () => {
@@ -142,5 +143,53 @@ describe('login and access', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach the server')
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
     expect(tokenStore.get()).toBe('tok-1')
+  })
+})
+
+describe('sign in with Microsoft', () => {
+  const ssoOn = (passwordsForAdminsOnly = false) => ({
+    'GET /api/auth/sso': () => ({ status: 200, body: { enabled: true, passwordsForAdminsOnly } }),
+  })
+
+  it('offers the button only when it is set up', async () => {
+    backend()
+    const { unmount } = renderApp('/login')
+    expect(await screen.findByLabelText('Email')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Sign in with Microsoft' })).not.toBeInTheDocument()
+    unmount()
+
+    backend(ali, ssoOn(true))
+    renderApp('/login')
+    expect(await screen.findByRole('link', { name: 'Sign in with Microsoft' })).toHaveAttribute('href', '/oauth2/authorization/microsoft')
+    expect(screen.getByText('Administrators can also log in with a password:')).toBeInTheDocument()
+  })
+
+  it('explains why Microsoft sign-in did not get in', async () => {
+    backend(ali, ssoOn())
+    renderApp('/login?sso=no_account')
+    expect(await screen.findByRole('alert')).toHaveTextContent('No LMS account matches your Microsoft account.')
+  })
+
+  it('trades the code for a session once and opens the app', async () => {
+    const server = backend(ali, {
+      'POST /api/auth/sso/exchange': (body) => (body as { code: string }).code === 'one-time-xyz'
+        ? { status: 200, body: { token: 'tok-1', email: ali.email, role: 'STUDENT', mustChangePassword: false } }
+        : { status: 400, body: { error: 'This sign-in link has expired or was already used. Sign in again.' } },
+    })
+    renderApp('/login/sso?code=one-time-xyz')
+
+    expect(await screen.findByText('Ali Valiyev')).toBeInTheDocument()
+    expect(tokenStore.get()).toBe('tok-1')
+    expect(server.calls.filter((c) => c.path === '/api/auth/sso/exchange')).toHaveLength(1)
+  })
+
+  it('says when the code no longer works', async () => {
+    backend(ali, {
+      'POST /api/auth/sso/exchange': () => ({ status: 400, body: { error: 'This sign-in link has expired or was already used. Sign in again.' } }),
+    })
+    renderApp('/login/sso?code=old')
+    expect(await screen.findByRole('alert')).toHaveTextContent('expired or was already used')
+    expect(screen.getByRole('link', { name: 'Back to the login page' })).toBeInTheDocument()
+    expect(tokenStore.get()).toBeNull()
   })
 })

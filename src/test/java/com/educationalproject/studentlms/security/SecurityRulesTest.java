@@ -47,7 +47,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         })
 @Import({SecurityConfig.class, JwtService.class, CustomUserDetailsService.class, SecurityRulesTest.ProbeController.class,
         GlobalExceptionHandler.class, AuthService.class, LoginAttemptLimiter.class, OneTimeCodes.class,
-        com.educationalproject.studentlms.config.ClockConfig.class})
+        com.educationalproject.studentlms.config.ClockConfig.class,
+        com.educationalproject.studentlms.security.sso.SsoSettings.class, com.educationalproject.studentlms.security.sso.SsoService.class,
+        com.educationalproject.studentlms.security.sso.ExchangeCodes.class})
 class SecurityRulesTest {
 
     static final String SECRET = "test-secret-key-that-is-long-enough-for-hs256-signing";

@@ -15,6 +15,8 @@ export interface AuthState {
   logout: () => void
   /** After a password change: keep this session going with the new token (the old one no longer works). */
   passwordChanged: (token: string) => Promise<void>
+  /** After signing in with Microsoft: start a session with the token the exchange code was traded for. */
+  signedIn: (token: string) => Promise<Me>
 }
 
 export const AuthContext = createContext<AuthState | null>(null)

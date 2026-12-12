@@ -51,6 +51,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   )
 
+  const signedIn = useCallback(
+    async (newToken: string) => {
+      tokenStore.set(newToken)
+      const user = await fetchMe()
+      queryClient.setQueryData(['me', newToken], user)
+      setExpired(false)
+      setToken(newToken)
+      return user
+    },
+    [queryClient],
+  )
+
   const logout = useCallback(() => {
     tokenStore.clear()
     setToken(null)
@@ -68,8 +80,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       logout,
       passwordChanged,
+      signedIn,
     }),
-    [token, me, expired, login, logout, passwordChanged],
+    [token, me, expired, login, logout, passwordChanged, signedIn],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

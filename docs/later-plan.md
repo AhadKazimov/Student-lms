@@ -180,7 +180,16 @@ What was built differs from the plan below in a few places:
   - opting out;
   - the content, using a fake mail sender, so tests never need a mail server.
 
-## Phase L5: single sign-on with Microsoft (Entra ID)
+## Phase L5: single sign-on with Microsoft (Entra ID) ✅ done
+What was built differs from the plan below in a few places:
+- The Microsoft addresses are written out from the tenant id instead of discovered, so the app starts
+  without reaching Microsoft.
+- A student or teacher who still had to choose a password (after a one-time code) no longer has to once
+  they sign in with Microsoft. Admins keep the forced change, which may guard a default password.
+- With password login for admins only, a student's or teacher's one-time code is refused without being used up.
+- The tests simulate Microsoft at the point after Spring Security has checked the token (the claims), plus
+  the start of the sign-in and a forged return over HTTP. A real sign-in still needs IT's app registration.
+
 - **What the IT department has to provide:** an app registration in the university's Entra ID with the
   LMS's return address, which gives three values: the tenant id, a client id and a client secret.
   - The secret stays out of git.

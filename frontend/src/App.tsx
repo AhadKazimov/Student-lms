@@ -10,6 +10,7 @@ import { CoursesPage } from './pages/CoursesPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { EnrollPage } from './pages/EnrollPage'
 import { LoginPage } from './pages/LoginPage'
+import { SsoReturnPage } from './pages/SsoReturnPage'
 import { MessagesPage } from './pages/MessagesPage'
 import { TimetablePage } from './pages/TimetablePage'
 import { TranscriptPage } from './pages/TranscriptPage'
@@ -48,6 +49,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/login/sso" element={<SsoReturnPage />} />
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
         <Route index element={<Home />} />
         {/* student */}

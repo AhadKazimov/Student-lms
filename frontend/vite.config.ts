@@ -12,6 +12,9 @@ export default defineConfig({
       '/api': 'http://localhost:8080',
       '/swagger-ui': 'http://localhost:8080',
       '/v3/api-docs': 'http://localhost:8080',
+      // Sign in with Microsoft: the start, and Microsoft's return to the backend
+      '/oauth2': 'http://localhost:8080',
+      '/login/oauth2': 'http://localhost:8080',
     },
   },
   test: {

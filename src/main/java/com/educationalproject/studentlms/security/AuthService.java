@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.security;
 
+import com.educationalproject.studentlms.security.sso.SsoSettings;
 import com.educationalproject.studentlms.dto.LoginResponse;
 import com.educationalproject.studentlms.entity.User;
 import com.educationalproject.studentlms.repository.UserRepository;
@@ -33,10 +34,13 @@ public class AuthService {
     private final OneTimeCodes codes;
     private final AuditService audit;
     private final Clock clock;
+    private final SsoSettings sso;
     private final String dummyHash;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
-                       LoginAttemptLimiter limiter, OneTimeCodes codes, AuditService audit, Clock clock) {
+                       LoginAttemptLimiter limiter, OneTimeCodes codes, AuditService audit, Clock clock,
+                       SsoSettings sso) {
+        this.sso = sso;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
@@ -63,11 +67,18 @@ public class AuthService {
         }
         User user = found.get();
 
-        if (!passwordEncoder.matches(password, user.getPasswordHash())) {
-            if (!useCode(user, password)) {
-                limiter.recordFailure(email, ip);
-                throw new IllegalArgumentException(INVALID);
-            }
+        boolean byPassword = passwordEncoder.matches(password, user.getPasswordHash());
+        boolean byCode = !byPassword && codeMatches(user, password);
+        if (!byPassword && !byCode) {
+            limiter.recordFailure(email, ip);
+            throw new IllegalArgumentException(INVALID);
+        }
+        // Checked after the password too. A one-time code is not used up by a refused login.
+        if (sso.passwordsForAdminsOnly() && user.getRole() != User.Role.ADMIN) {
+            throw new SecurityException("Password login is turned off for your account: use Sign in with Microsoft");
+        }
+        if (byCode) {
+            useCode(user);
         }
         // Checked after the password, so this does not reveal which emails exist
         if (!Boolean.TRUE.equals(user.getIsActive())) {
@@ -79,18 +90,19 @@ public class AuthService {
         return new LoginResponse(token, user.getEmail(), user.getRole().name(), user.isMustChangePassword());
     }
 
-    /** True if the typed text is the user's unexpired one-time code; the code is then used up. */
-    private boolean useCode(User user, String typed) {
-        if (user.getResetCodeHash() == null || user.getResetCodeExpiresAt() == null
-                || !LocalDateTime.now(clock).isBefore(user.getResetCodeExpiresAt())
-                || !codes.matches(typed, user.getResetCodeHash())) {
-            return false;
-        }
+    /** True if the typed text is the user's unexpired one-time code. */
+    private boolean codeMatches(User user, String typed) {
+        return user.getResetCodeHash() != null && user.getResetCodeExpiresAt() != null
+                && LocalDateTime.now(clock).isBefore(user.getResetCodeExpiresAt())
+                && codes.matches(typed, user.getResetCodeHash());
+    }
+
+    /** Uses the code up: it works once, and the user must then choose a password. */
+    private void useCode(User user) {
         user.setResetCodeHash(null);
         user.setResetCodeExpiresAt(null);
         user.setMustChangePassword(true);
         userRepository.save(user);
         audit.record(event("RESET_CODE_USED", "user", user.getId()).subject(user));
-        return true;
     }
 }

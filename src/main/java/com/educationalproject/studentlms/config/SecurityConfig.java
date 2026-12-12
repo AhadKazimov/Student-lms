@@ -1,5 +1,11 @@
 package com.educationalproject.studentlms.config;
 
+import com.educationalproject.studentlms.security.sso.SsoService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import java.io.IOException;
 import org.springframework.http.MediaType;
 import jakarta.servlet.http.HttpServletResponse;
@@ -19,6 +25,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @Configuration
 public class SecurityConfig {
 
+    private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
+
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
@@ -35,7 +43,31 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   ObjectProvider<ClientRegistrationRepository> microsoft,
+                                                   SsoService sso) throws Exception {
+        ClientRegistrationRepository registrations = microsoft.getIfAvailable();
+        if (registrations != null) {
+            // Sign in with Microsoft: /oauth2/authorization/microsoft starts it, Microsoft returns to
+            // /login/oauth2/code/microsoft. The web app then gets a single-use code, never the token itself.
+            http.oauth2Login(o -> o
+                    .loginPage("/login") // the web app's page; no generated Spring login page
+                    .clientRegistrationRepository(registrations)
+                    .successHandler((request, response, authentication) -> {
+                        OidcUser person = (OidcUser) authentication.getPrincipal();
+                        SsoService.Outcome outcome = sso.signIn(person.getClaims());
+                        endSession(request);
+                        response.sendRedirect(outcome.userId() != null
+                                ? "/login/sso?code=" + sso.exchangeCodeFor(outcome.userId())
+                                : "/login?sso=" + outcome.refusal().name().toLowerCase(java.util.Locale.ROOT));
+                    })
+                    .failureHandler((request, response, e) -> {
+                        // Includes a token from another tenant, which fails the issuer check.
+                        log.warn("Microsoft sign-in failed: {}", e.getMessage());
+                        endSession(request);
+                        response.sendRedirect("/login?sso=failed");
+                    }));
+        }
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -63,6 +95,14 @@ public class SecurityConfig {
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
+    }
+
+    /** The session only held the sign-in's state (state and nonce); the app itself stays stateless. */
+    private static void endSession(jakarta.servlet.http.HttpServletRequest request) {
+        jakarta.servlet.http.HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
     }
 
     private static void writeJsonError(HttpServletResponse response, int status, String message) throws IOException {

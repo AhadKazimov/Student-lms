@@ -205,6 +205,8 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 | Method | Path | Body |
 |---|---|---|
 | POST | `/api/auth/login` | `email`, `password` (or a one-time code) |
+| GET | `/api/auth/sso` | | `enabled`: whether **Sign in with Microsoft** is offered; `passwordsForAdminsOnly` |
+| POST | `/api/auth/sso/exchange` | `code` | Trades the single-use code from a Microsoft sign-in (valid for a minute) for a login token, like `/api/auth/login` returns |
 
 ### Any logged-in user
 
@@ -383,6 +385,21 @@ How it works:
 - **Privacy:** emails say *that* something happened and link to it; they never contain a grade, a message's text or an admin's comment. Login-code emails lose their text once sent or given up, so the code is not kept readable.
 - **Opting out:** on the Account page, everyone can turn off each kind except login codes. Deactivated accounts get no email.
 
+### Sign in with Microsoft
+Off until the university's IT department has registered the LMS in Microsoft Entra ID. They need the return address `<the web app's address>/login/oauth2/code/microsoft` (while developing: `http://localhost:5173/login/oauth2/code/microsoft`), and they give you three values for `application-local.properties`:
+```properties
+app.sso.enabled=true
+app.sso.tenant-id=...
+app.sso.client-id=...
+app.sso.client-secret=...
+```
+The login page then shows **Sign in with Microsoft**. How it works:
+- **Only existing, active accounts get in.** Signing in with Microsoft never creates an account: the admin (or an import) still decides who is a student or teacher. The first time, the account is matched by email; Microsoft's permanent id for the person is then saved (`users.external_id`) and used from then on, even if the email changes. That first match is logged as `SSO_LOGIN_LINKED`.
+- **Only the university's own tenant.** Spring Security checks the token's signature, issuer (the university's tenant), audience and nonce; anyone from another tenant is refused.
+- **The token never appears in an address.** After Microsoft, the browser is sent to `/login/sso` with a single-use code that works for one minute, and the web app trades it for the usual login token with one request.
+- **Passwords:** once Microsoft sign-in works, `app.sso.password-login=admins` turns off password login for students and teachers (they are told to use Microsoft). Admins always keep their password as a way in if Microsoft is unavailable. A student or teacher who was waiting to choose a password after a one-time code no longer has to once they sign in with Microsoft.
+- If something is wrong, the login page says why: no matching account, deactivated, another university, or already linked to a different Microsoft account.
+
 ### Logins and passwords
 - **Guessing is limited.** After 5 failed logins for one email within 15 minutes, that email is blocked for 15 minutes (429), even with the right password. One IP address gets 50 failures in 15 minutes. An unknown email is as slow as a wrong password and gets the same message, so replies do not reveal which emails exist. Settings: `app.login.max-failures-per-email`, `app.login.max-failures-per-ip`, `app.login.window-minutes`.
 - The counters are kept in the server's memory and reset when it restarts. That is fine for one server; with several, move them to a shared store (the database or Redis). Behind a proxy, make the app see the client's address (forwarded headers), or every login counts as one address.
@@ -407,10 +424,10 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 539 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty test classes need MySQL running with the settings above:
+Backend: 550 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-one test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
-- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `ImportDbTest` and `EmailDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import and email checks for real (`EmailDbTest` turns email on and uses a fake mail server, so no mail server is needed). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.
+- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.
 - `HardeningFlowTest` runs the login and grade rules end to end over HTTP, through the real security filters: a new account's one-time code, the forced password change, old sessions ending, the login limit, and submitting, locking and reopening grades with the audit log. It also runs in a rolled-back transaction.
 
 Frontend (in `frontend/`): `npm test` runs the tests (a fake backend, no server needed), `npm run typecheck` and `npm run lint` check the code. GitHub runs these and a production build too, and also packages the jar and checks it has the web app and no secrets file.

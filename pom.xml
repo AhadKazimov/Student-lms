@@ -64,6 +64,11 @@
         </dependency>
 
         <!-- Schema changes: numbered SQL files in src/main/resources/db/migration, applied on startup -->
+        <!-- Sign in with Microsoft: OpenID Connect (later phase L5) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-client</artifactId>
+        </dependency>
         <!-- Email notifications over SMTP (later phase L4) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
