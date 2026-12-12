@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
 import type {
-  AcademicYear, AdminUser, Building, Classroom, Course, Department, Enrollment, Schedule, Section, Semester,
+  AcademicYear, AdminUser, AuditFilter, AuditPage, Building, Classroom, Course, Department, Enrollment, Schedule, Section, Semester,
   Specialization, StudentDetail, TeacherInfo, TeacherRating,
 } from './adminTypes'
 import type { ExamPaper } from './teacherTypes'
@@ -42,6 +42,9 @@ export const useStudent = (id: number) => useRead<StudentDetail>(['student', id]
 export const useStudentTranscript = (id: number) => useRead<Transcript>(['transcript', id], `${A}/students/${id}/transcript`)
 export const useTeacherRatings = (id: number) => useRead<TeacherRating[]>(['ratings', id], `${A}/teachers/${id}/feedback`)
 export const useAdminExams = () => useRead<ExamPaper[]>(['exams'], `${A}/exams`)
+export const AUDIT_PAGE_SIZE = 50
+export const useAudit = (f: AuditFilter) =>
+  useRead<AuditPage>(['audit', f], `${A}/audit${query({ ...f, size: AUDIT_PAGE_SIZE })}`)
 
 // ---------- writes ----------
 

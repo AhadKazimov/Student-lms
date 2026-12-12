@@ -36,6 +36,7 @@ function SectionDetail({ s }: { s: Section }) {
       <div className="row-between">
         <h1>{s.courseCode} section {s.sectionCode}</h1>
         <div className="row">
+          <Link to={`/admin/audit?sectionId=${s.id}`}>History</Link>
           {!editing && <button type="button" className="link" onClick={() => { save.reset(); setEditing(true) }}>Edit</button>}
           <ConfirmButton label="Delete section" danger question="Delete this section?" confirmLabel="Delete" busy={remove.isPending}
                          onConfirm={() => remove.mutate(undefined, { onSuccess: () => navigate('/admin/sections') })} />

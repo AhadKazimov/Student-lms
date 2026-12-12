@@ -13,6 +13,9 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import org.springframework.transaction.annotation.Transactional;
 
+import static com.educationalproject.studentlms.service.AuditService.event;
+import static com.educationalproject.studentlms.service.AuditService.values;
+
 @Service
 public class SubmissionService {
 
@@ -25,6 +28,8 @@ public class SubmissionService {
     private final TeacherCourseSectionRepository teacherCourseSectionRepository;
     private final Clock clock;
 
+    private final AuditService audit;
+
     public SubmissionService(UserRepository userRepository,
                              StudentRepository studentRepository,
                              TeacherRepository teacherRepository,
@@ -32,7 +37,9 @@ public class SubmissionService {
                              SubmissionRepository submissionRepository,
                              EnrollmentRepository enrollmentRepository,
                              TeacherCourseSectionRepository teacherCourseSectionRepository,
-                             Clock clock) {
+                             Clock clock,
+                             AuditService audit) {
+        this.audit = audit;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.teacherRepository = teacherRepository;
@@ -112,10 +119,24 @@ public class SubmissionService {
             throw new IllegalArgumentException("score cannot exceed the assessment's max points (" + maxPoints + ")");
         }
 
+        var before = values("score", submission.getScore(), "feedback", submission.getFeedback(),
+                "status", submission.getStatus());
+        boolean wasGraded = "GRADED".equals(submission.getStatus());
         submission.setScore(score);
         submission.setFeedback(request.getFeedback());
         submission.setStatus("GRADED");
         submission = submissionRepository.save(submission);
+
+        var after = values("score", submission.getScore(), "feedback", submission.getFeedback(),
+                "status", submission.getStatus());
+        if (AuditService.differs(before, after)) {
+            audit.record(event(wasGraded ? "GRADE_CHANGED" : "GRADE_GIVEN", "submission", submission.getId())
+                    .section(sectionId)
+                    .student(submission.getStudent())
+                    .with("assessmentId", submission.getAssessment().getId())
+                    .with("assessment", submission.getAssessment().getTitle())
+                    .before(before).after(after));
+        }
 
         return toResponse(submission);
     }

@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+import static com.educationalproject.studentlms.service.AuditService.event;
+
 @Service
 public class ExamSubmissionService {
 
@@ -22,11 +24,15 @@ public class ExamSubmissionService {
     private final TeacherCourseSectionRepository teacherCourseSectionRepository;
     private final ExamSubmissionRepository examRepository;
 
+    private final AuditService audit;
+
     public ExamSubmissionService(UserRepository userRepository,
                                  TeacherRepository teacherRepository,
                                  CourseSectionRepository courseSectionRepository,
                                  TeacherCourseSectionRepository teacherCourseSectionRepository,
-                                 ExamSubmissionRepository examRepository) {
+                                 ExamSubmissionRepository examRepository,
+                                 AuditService audit) {
+        this.audit = audit;
         this.userRepository = userRepository;
         this.teacherRepository = teacherRepository;
         this.courseSectionRepository = courseSectionRepository;
@@ -112,7 +118,15 @@ public class ExamSubmissionService {
 
         exam.setStatus(decision);
         exam.setAdminComment(request.getComment());
-        return toResponse(examRepository.save(exam));
+        exam = examRepository.save(exam);
+        audit.record(event(decision == ExamSubmission.ExamStatus.APPROVED ? "EXAM_APPROVED" : "EXAM_REJECTED",
+                "exam_submission", exam.getId())
+                .section(exam.getCourseSection().getId())
+                .teacher(exam.getTeacher())
+                .reason(request.getComment() == null || request.getComment().isBlank() ? null
+                        : request.getComment().length() > 500 ? request.getComment().substring(0, 500) : request.getComment())
+                .with("examType", exam.getExamType()));
+        return toResponse(exam);
     }
 
     private ExamResponse toResponse(ExamSubmission e) {

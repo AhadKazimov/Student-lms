@@ -45,6 +45,7 @@ class AssessmentServiceTest {
     @Mock TeacherCourseSectionRepository teacherCourseSectionRepository;
     @Mock AssessmentRepository assessmentRepository;
 
+    @Mock AuditService audit;
     @InjectMocks AssessmentService service;
 
     @BeforeEach

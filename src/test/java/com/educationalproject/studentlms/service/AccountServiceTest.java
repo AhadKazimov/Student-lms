@@ -26,6 +26,8 @@ import static org.mockito.Mockito.verify;
 @ExtendWith(MockitoExtension.class)
 class AccountServiceTest {
 
+    final AuditService audit = org.mockito.Mockito.mock(AuditService.class);
+
     static final String ADMIN_EMAIL = "admin@university.edu";
     static final String OLD = "old-password-1";
 
@@ -36,7 +38,7 @@ class AccountServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AccountService(userRepository, encoder);
+        service = new AccountService(userRepository, encoder, audit);
         user = new User();
         user.setId(3);
         user.setFirstName("Ali");

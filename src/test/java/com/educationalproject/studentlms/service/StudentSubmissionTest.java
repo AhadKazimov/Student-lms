@@ -40,6 +40,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class StudentSubmissionTest {
 
+    final AuditService audit = org.mockito.Mockito.mock(AuditService.class);
+
     private static final String EMAIL = "student@uni.edu";
 
     @Mock UserRepository userRepository;
@@ -72,7 +74,7 @@ class StudentSubmissionTest {
 
         Clock fixed = Clock.fixed(NOW.atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
         service = new SubmissionService(userRepository, studentRepository, teacherRepository, assessmentRepository,
-                submissionRepository, enrollmentRepository, teacherCourseSectionRepository, fixed);
+                submissionRepository, enrollmentRepository, teacherCourseSectionRepository, fixed, audit);
 
         lenient().when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         lenient().when(studentRepository.findByUserId(1)).thenReturn(Optional.of(student));

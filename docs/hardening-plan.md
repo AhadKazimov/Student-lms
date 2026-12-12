@@ -23,7 +23,7 @@ Every later phase changes tables, so this comes first.
 - `scripts/restore-check.ps1` loads the newest backup into a scratch database (`lms_restore_check`), compares row counts with the live database, and then drops the scratch database. A backup that has never been restored is not a backup.
 - The README explains how to schedule the backup (Windows Task Scheduler) and why a copy should also be kept off this machine. You set up the schedule and the off-machine copy; neither is done for you.
 
-## Phase H1: audit log
+## Phase H1: audit log ✅ done
 A new `audit_log` table, written in the same transaction as the change it records: either both are saved or neither is. Each row holds:
 - when, who (user id and role)
 - the action, the record changed, and the section it belongs to

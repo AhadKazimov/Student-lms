@@ -13,6 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 
+import static com.educationalproject.studentlms.service.AuditService.event;
+import static com.educationalproject.studentlms.service.AuditService.values;
+
 @Service
 public class AssessmentService {
 
@@ -26,13 +29,17 @@ public class AssessmentService {
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
+    private final AuditService audit;
+
     public AssessmentService(UserRepository userRepository,
                              TeacherRepository teacherRepository,
                              CourseSectionRepository courseSectionRepository,
                              TeacherCourseSectionRepository teacherCourseSectionRepository,
                              AssessmentRepository assessmentRepository,
                              SubmissionRepository submissionRepository,
-                             TeacherAccess teacherAccess) {
+                             TeacherAccess teacherAccess,
+                             AuditService audit) {
+        this.audit = audit;
         this.userRepository = userRepository;
         this.teacherRepository = teacherRepository;
         this.courseSectionRepository = courseSectionRepository;
@@ -73,6 +80,8 @@ public class AssessmentService {
             assessment.setDueDate(RequestParsing.parseDateTime(request.getDueDate(), "dueDate"));
         }
         assessment = assessmentRepository.save(assessment);
+        audit.record(event("ASSESSMENT_CREATED", "assessment", assessment.getId())
+                .section(courseSection.getId()).after(snapshot(assessment)));
 
         AssessmentResponse response = new AssessmentResponse();
         response.setAssessmentId(assessment.getId());
@@ -98,6 +107,7 @@ public class AssessmentService {
                     + highest.stripTrailingZeros().toPlainString() + ")");
         }
 
+        var before = snapshot(assessment);
         assessment.setTitle(title);
         assessment.setDescription(request.getDescription());
         assessment.setType(type);
@@ -106,6 +116,11 @@ public class AssessmentService {
         assessment.setDueDate(request.getDueDate() == null || request.getDueDate().isBlank()
                 ? null : RequestParsing.parseDateTime(request.getDueDate(), "dueDate"));
         assessmentRepository.save(assessment);
+        var after = snapshot(assessment);
+        if (AuditService.differs(before, after)) {
+            audit.record(event("ASSESSMENT_CHANGED", "assessment", assessment.getId())
+                    .section(assessment.getCourseSection().getId()).before(before).after(after));
+        }
 
         AssessmentResponse response = new AssessmentResponse();
         response.setAssessmentId(assessment.getId());
@@ -124,7 +139,16 @@ public class AssessmentService {
         if (submissionRepository.existsByAssessmentId(assessment.getId())) {
             throw new IllegalStateException("Students have already submitted work for this assessment; it cannot be deleted");
         }
+        audit.record(event("ASSESSMENT_DELETED", "assessment", assessment.getId())
+                .section(assessment.getCourseSection().getId()).before(snapshot(assessment)));
         assessmentRepository.delete(assessment);
+    }
+
+    /** What the audit log keeps of an assessment (the description is left out: long and rarely disputed). */
+    private static java.util.Map<String, Object> snapshot(Assessment a) {
+        return values("title", a.getTitle(), "type", a.getType() == null ? null : a.getType().name(),
+                "maxPoints", a.getMaxPoints(), "weight", a.getWeight(),
+                "dueDate", a.getDueDate() == null ? null : a.getDueDate().toString());
     }
 
     private Assessment findOwn(String teacherEmail, Integer assessmentId) {

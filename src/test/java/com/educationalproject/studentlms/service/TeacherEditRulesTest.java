@@ -39,6 +39,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class TeacherEditRulesTest {
 
+    final AuditService audit = org.mockito.Mockito.mock(AuditService.class);
+
     private static final String EMAIL = "nigar@uni.edu";
 
     @Mock UserRepository userRepository;
@@ -58,7 +60,7 @@ class TeacherEditRulesTest {
     @BeforeEach
     void setUp() {
         assessments = new AssessmentService(userRepository, teacherRepository, courseSectionRepository,
-                teacherCourseSectionRepository, assessmentRepository, submissionRepository, teacherAccess);
+                teacherCourseSectionRepository, assessmentRepository, submissionRepository, teacherAccess, audit);
         materials = new MaterialService(materialRepository, userRepository, teacherRepository, courseSectionRepository,
                 teacherCourseSectionRepository, teacherAccess);
 

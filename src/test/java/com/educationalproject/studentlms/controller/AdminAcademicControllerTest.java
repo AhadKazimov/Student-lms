@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.controller;
 
+import com.educationalproject.studentlms.service.AuditService;
 import com.educationalproject.studentlms.service.AdminAcademicService;
 import com.educationalproject.studentlms.repository.TeacherScheduleConflict;
 import com.educationalproject.studentlms.repository.ScheduleClash;
@@ -65,6 +66,7 @@ class AdminAcademicControllerTest {
     @Mock ClassroomRepository classroomRepository;
     @Mock ClassScheduleRepository classScheduleRepository;
 
+    @Mock AuditService audit;
     @InjectMocks AdminAcademicService service;
     AdminAcademicController controller;
 

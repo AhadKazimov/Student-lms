@@ -45,6 +45,7 @@ class AttendanceServiceTest {
     @Mock AttendanceRepository attendanceRepository;
     @Mock TeacherCourseSectionRepository teacherCourseSectionRepository;
 
+    @Mock AuditService audit;
     @InjectMocks AttendanceService service;
 
     private ClassSchedule schedule;

@@ -11,6 +11,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
+import static com.educationalproject.studentlms.service.AuditService.event;
+import static com.educationalproject.studentlms.service.AuditService.values;
+
 @Service
 public class AttendanceService {
 
@@ -21,12 +24,16 @@ public class AttendanceService {
     private final AttendanceRepository attendanceRepository;
     private final TeacherCourseSectionRepository teacherCourseSectionRepository;
 
+    private final AuditService audit;
+
     public AttendanceService(UserRepository userRepository,
                              TeacherRepository teacherRepository,
                              ClassScheduleRepository classScheduleRepository,
                              EnrollmentRepository enrollmentRepository,
                              AttendanceRepository attendanceRepository,
-                             TeacherCourseSectionRepository teacherCourseSectionRepository) {
+                             TeacherCourseSectionRepository teacherCourseSectionRepository,
+                             AuditService audit) {
+        this.audit = audit;
         this.userRepository = userRepository;
         this.teacherRepository = teacherRepository;
         this.classScheduleRepository = classScheduleRepository;
@@ -72,6 +79,8 @@ public class AttendanceService {
         Attendance existing = attendanceRepository
                 .findByEnrollmentIdAndScheduleIdAndDate(enrollment.getId(), schedule.getId(), date)
                 .orElse(null);
+        var before = existing == null ? null
+                : values("status", existing.getStatus() == null ? null : existing.getStatus().name(), "note", existing.getNote());
         Attendance attendance = existing != null ? existing : new Attendance();
         attendance.setEnrollment(enrollment);
         attendance.setSchedule(schedule);
@@ -79,6 +88,17 @@ public class AttendanceService {
         attendance.setStatus(status);
         attendance.setNote(note);
         attendanceRepository.save(attendance);
+
+        var after = values("status", status.name(), "note", note);
+        if (before == null || AuditService.differs(before, after)) {
+            var e = event(existing == null ? "ATTENDANCE_MARKED" : "ATTENDANCE_CHANGED", "attendance", attendance.getId())
+                    .section(sectionId)
+                    .student(enrollment.getStudent())
+                    .with("date", date.toString())
+                    .with("scheduleId", schedule.getId());
+            if (before != null) e.before(before);
+            audit.record(e.after(after));
+        }
 
         return (existing != null ? "Attendance changed: " : "Attendance marked: ")
                 + status + " for student " + request.getStudentId();

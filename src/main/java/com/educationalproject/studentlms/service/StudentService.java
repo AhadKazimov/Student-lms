@@ -14,6 +14,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import static com.educationalproject.studentlms.service.AuditService.event;
+import static com.educationalproject.studentlms.service.AuditService.values;
+
 @Service
 public class StudentService {
 
@@ -22,10 +25,14 @@ public class StudentService {
     private final SpecializationRepository specializationRepository;
     private final PasswordEncoder passwordEncoder;
 
+    private final AuditService audit;
+
     public StudentService(UserRepository userRepository,
                           StudentRepository studentRepository,
                           SpecializationRepository specializationRepository,
-                          PasswordEncoder passwordEncoder) {
+                          PasswordEncoder passwordEncoder,
+                          AuditService audit) {
+        this.audit = audit;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.specializationRepository = specializationRepository;
@@ -72,6 +79,9 @@ public class StudentService {
         student.setYearLevel(1);
         student.setStatus("ACTIVE");
         student = studentRepository.save(student);
+        audit.record(event("ACCOUNT_CREATED", "user", user.getId()).subject(user)
+                .after(values("role", "STUDENT", "email", user.getEmail(), "universityNumber", universityNumber,
+                        "studentId", student.getId())));
 
         StudentResponse response = new StudentResponse();
         response.setStudentId(student.getId());

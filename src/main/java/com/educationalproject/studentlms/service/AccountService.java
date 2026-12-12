@@ -10,6 +10,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import static com.educationalproject.studentlms.service.AuditService.event;
+
 /** Passwords and account activation. */
 @Service
 public class AccountService {
@@ -17,7 +19,11 @@ public class AccountService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public AccountService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    private final AuditService audit;
+
+    public AccountService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                          AuditService audit) {
+        this.audit = audit;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
     }
@@ -37,6 +43,7 @@ public class AccountService {
         }
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.save(user);
+        audit.record(event("PASSWORD_CHANGED", "user", user.getId()).subject(user));
     }
 
     /** The admin sets a new password for someone who forgot theirs. */
@@ -45,7 +52,10 @@ public class AccountService {
         User user = userById(userId);
         String newPassword = InputValidation.requirePassword(request.getNewPassword(), "newPassword");
         user.setPasswordHash(passwordEncoder.encode(newPassword));
-        return toResponse(userRepository.save(user));
+        user = userRepository.save(user);
+        // The password itself is never logged.
+        audit.record(event("PASSWORD_RESET", "user", user.getId()).subject(user));
+        return toResponse(user);
     }
 
     /**
@@ -58,8 +68,13 @@ public class AccountService {
         if (!active && user.getEmail().equalsIgnoreCase(adminEmail)) {
             throw new IllegalStateException("You cannot deactivate your own account");
         }
+        boolean was = Boolean.TRUE.equals(user.getIsActive());
         user.setIsActive(active);
-        return toResponse(userRepository.save(user));
+        user = userRepository.save(user);
+        if (was != active) {
+            audit.record(event(active ? "ACCOUNT_ACTIVATED" : "ACCOUNT_DEACTIVATED", "user", user.getId()).subject(user));
+        }
+        return toResponse(user);
     }
 
     @Transactional(readOnly = true)

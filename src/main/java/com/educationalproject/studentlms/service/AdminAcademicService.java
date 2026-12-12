@@ -18,6 +18,9 @@ import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.List;
 
+import static com.educationalproject.studentlms.service.AuditService.event;
+import static com.educationalproject.studentlms.service.AuditService.values;
+
 /** Courses, sections, teacher assignments, buildings, rooms and the timetable (admin only). */
 @Service
 public class AdminAcademicService {
@@ -38,6 +41,8 @@ public class AdminAcademicService {
     private final TeacherFeedbackRepository teacherFeedbackRepository;
     private final AttendanceRepository attendanceRepository;
 
+    private final AuditService audit;
+
     public AdminAcademicService(CourseRepository courseRepository,
                                 DepartmentRepository departmentRepository,
                                 CourseSectionRepository courseSectionRepository,
@@ -52,7 +57,9 @@ public class AdminAcademicService {
                                 MaterialRepository materialRepository,
                                 ExamSubmissionRepository examSubmissionRepository,
                                 TeacherFeedbackRepository teacherFeedbackRepository,
-                                AttendanceRepository attendanceRepository) {
+                                AttendanceRepository attendanceRepository,
+                                AuditService audit) {
+        this.audit = audit;
         this.courseRepository = courseRepository;
         this.departmentRepository = departmentRepository;
         this.courseSectionRepository = courseSectionRepository;
@@ -144,6 +151,8 @@ public class AdminAcademicService {
         assignment.setCourseSection(section);
         assignment.setRole("PRIMARY");
         teacherCourseSectionRepository.save(assignment);
+        audit.record(event("TEACHER_ASSIGNED", "section", section.getId()).section(section.getId())
+                .teacher(teacher).with("teacherId", teacher.getId()));
 
         return teacher.getId();
     }
@@ -242,6 +251,9 @@ public class AdminAcademicService {
         if (courseSectionRepository.existsByCourseId(id)) {
             throw new IllegalStateException("Course " + course.getCourseCode() + " has sections; delete them first");
         }
+        audit.record(event("COURSE_DELETED", "course", course.getId())
+                .before(values("courseCode", course.getCourseCode(), "courseName", course.getCourseName(),
+                        "credits", course.getCredits())));
         courseRepository.delete(course);
     }
 
@@ -266,10 +278,16 @@ public class AdminAcademicService {
                         + enrolled + " students already enrolled");
             }
         }
+        var before = values("sectionCode", section.getSectionCode(), "capacity", section.getCapacity(),
+                "status", section.getStatus());
         section.setSectionCode(sectionCode);
         section.setCapacity(request.getCapacity());
         section.setStatus(status);
         courseSectionRepository.save(section);
+        var after = values("sectionCode", sectionCode, "capacity", request.getCapacity(), "status", status);
+        if (AuditService.differs(before, after)) {
+            audit.record(event("SECTION_CHANGED", "section", id).section(id).before(before).after(after));
+        }
     }
 
     /**
@@ -293,6 +311,10 @@ public class AdminAcademicService {
                     + String.join(", ", blockers) + "; it cannot be deleted. Set its status to CANCELLED instead");
         }
         teacherCourseSectionRepository.deleteAll(teacherCourseSectionRepository.findByCourseSectionId(id));
+        audit.record(event("SECTION_DELETED", "section", id).section(id)
+                .before(values("sectionCode", section.getSectionCode(),
+                        "course", section.getCourse() == null ? null : section.getCourse().getCourseCode(),
+                        "semester", section.getSemester() == null ? null : section.getSemester().getName())));
         courseSectionRepository.delete(section);
     }
 
@@ -303,6 +325,8 @@ public class AdminAcademicService {
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Teacher " + teacherId + " is not assigned to section " + sectionId));
         teacherCourseSectionRepository.delete(assignment);
+        audit.record(event("TEACHER_UNASSIGNED", "section", sectionId).section(sectionId)
+                .teacher(assignment.getTeacher()).with("teacherId", teacherId));
     }
 
     @Transactional
@@ -321,6 +345,7 @@ public class AdminAcademicService {
         if (classroomRepository.existsByBuildingId(id)) {
             throw new IllegalStateException("Building " + building.getName() + " has classrooms; delete them first");
         }
+        audit.record(event("BUILDING_DELETED", "building", building.getId()).before(values("name", building.getName())));
         buildingRepository.delete(building);
     }
 
@@ -347,6 +372,9 @@ public class AdminAcademicService {
             throw new IllegalStateException("Room " + classroom.getRoomNumber() + " is used in the timetable; "
                     + "move or delete those classes first");
         }
+        audit.record(event("ROOM_DELETED", "classroom", classroom.getId())
+                .before(values("building", classroom.getBuilding().getName(), "roomNumber", classroom.getRoomNumber(),
+                        "capacity", classroom.getCapacity())));
         classroomRepository.delete(classroom);
     }
 
@@ -396,6 +424,11 @@ public class AdminAcademicService {
         if (attendanceRepository.existsByScheduleId(id)) {
             throw new IllegalStateException("This class has attendance records; it cannot be deleted");
         }
+        audit.record(event("CLASS_TIME_DELETED", "class_schedule", schedule.getId())
+                .section(schedule.getCourseSection().getId())
+                .before(values("dayOfWeek", schedule.getDayOfWeek(), "startTime", String.valueOf(schedule.getStartTime()),
+                        "endTime", String.valueOf(schedule.getEndTime()),
+                        "classroomId", schedule.getClassroom() == null ? null : schedule.getClassroom().getId())));
         classScheduleRepository.delete(schedule);
     }
 
@@ -426,6 +459,9 @@ public class AdminAcademicService {
         }
         e.setStatus("DROPPED");
         enrollmentRepository.save(e);
+        audit.record(event("ENROLLMENT_DROPPED", "enrollment", e.getId()).section(e.getCourseSection().getId())
+                .student(e.getStudent())
+                .before(values("status", "ACTIVE")).after(values("status", "DROPPED")));
     }
 
     /** Puts a dropped student back, if the section still has room. */
@@ -444,6 +480,9 @@ public class AdminAcademicService {
         }
         e.setStatus("ACTIVE");
         enrollmentRepository.save(e);
+        audit.record(event("ENROLLMENT_REINSTATED", "enrollment", e.getId()).section(section.getId())
+                .student(e.getStudent())
+                .before(values("status", "DROPPED")).after(values("status", "ACTIVE")));
     }
 
     // ===================== shared =====================

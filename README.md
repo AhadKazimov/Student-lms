@@ -210,6 +210,7 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 | DELETE | `/api/admin/class-schedules/{id}` | | Only a class with no attendance records |
 | GET | `/api/admin/exams?status=` | optional `status`: `PENDING`, `APPROVED`, `REJECTED` | Exam papers sent by teachers |
 | POST | `/api/admin/exams/{id}/review` | `decision` (`APPROVED` or `REJECTED`), `comment` | A comment is required to reject |
+| GET | `/api/admin/audit?sectionId=&userId=&action=&from=&to=&page=&size=` | all optional; `from`/`to` are dates (both included), `page` from 0, `size` 1–200 (default 50) | The audit log, newest first. `userId` matches who made the change or whom it was about. Read only |
 | GET | `/api/admin/users/{id}` | | Login account: name, email, role, active |
 | POST | `/api/admin/users/{id}/deactivate` | | Blocks login; the user's tokens stop working at once. You cannot deactivate yourself |
 | POST | `/api/admin/users/{id}/activate` | | |
@@ -285,6 +286,9 @@ Submissions after the due date are accepted. The response shows `submittedAt`, `
 ### Attendance rate
 (present + late) ÷ all marked classes, as a percentage with one decimal. Excused counts as not attended. A section with nothing marked yet has no rate (`null`).
 
+### Audit log
+Every change to grades (scores, feedback, final grades), attendance marks, assessments, enrollments (dropped, reinstated), accounts (created, activated, deactivated, password changed or reset) and admin records (section changes, teacher assignments, deletes, exam paper reviews) is recorded: when, who, what, the section, the student or teacher it was about, and the values before and after. Passwords are never recorded. An entry is saved in the same transaction as its change, so there is never one without the other, and saving the same values again records nothing. No endpoint edits or deletes entries. Admins read it on the **Audit log** screen, or from a section's **History** link.
+
 ### Deleting
 Deleting is refused (409) whenever something real depends on the record, and the message says what. This matters because the database deletes a section's enrollments, assessments, materials and exam papers along with the section (`ON DELETE CASCADE`). A section can only be deleted when it has no enrollments, assessments, materials, exam papers, feedback or class schedules. To stop a section that already has students, set its status to `CANCELLED`: it disappears from students' timetables, and its records are kept.
 
@@ -304,10 +308,10 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 445 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Ten test classes need MySQL running with the settings above:
+Backend: 455 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twelve test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
-- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest` and `AdminTermDbTest` run the timetable, clash, attendance, admin, term, student and teacher queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind.
+- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest` and `AuditDbTest` run the timetable, clash, attendance, admin, term, student, teacher and audit log queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change.
 
 Frontend (in `frontend/`): `npm test` runs the tests (a fake backend, no server needed), `npm run typecheck` and `npm run lint` check the code. GitHub runs these and a production build too, and also packages the jar and checks it has the web app and no secrets file.
 

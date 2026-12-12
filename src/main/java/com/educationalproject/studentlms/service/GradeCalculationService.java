@@ -14,6 +14,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import static com.educationalproject.studentlms.service.AuditService.event;
+import static com.educationalproject.studentlms.service.AuditService.values;
+
 @Service
 public class GradeCalculationService {
 
@@ -25,13 +28,17 @@ public class GradeCalculationService {
     private final UserRepository userRepository;
     private final TeacherCourseSectionRepository teacherCourseSectionRepository;
 
+    private final AuditService audit;
+
     public GradeCalculationService(AssessmentRepository assessmentRepository,
                                    SubmissionRepository submissionRepository,
                                    EnrollmentRepository enrollmentRepository,
                                    StudentRepository studentRepository,
                                    TeacherRepository teacherRepository,
                                    UserRepository userRepository,
-                                   TeacherCourseSectionRepository teacherCourseSectionRepository) {
+                                   TeacherCourseSectionRepository teacherCourseSectionRepository,
+                                   AuditService audit) {
+        this.audit = audit;
         this.assessmentRepository = assessmentRepository;
         this.submissionRepository = submissionRepository;
         this.enrollmentRepository = enrollmentRepository;
@@ -58,9 +65,7 @@ public class GradeCalculationService {
 
         Enrollment enrollment = enrollmentRepository.findByStudentIdAndCourseSectionId(studentId, courseSectionId)
                 .orElseThrow(() -> new IllegalArgumentException("Enrollment not found for this student/section"));
-        enrollment.setFinalGrade(response.getFinalGrade());
-        enrollment.setLetterGrade(response.getLetterGrade());
-        enrollmentRepository.save(enrollment);
+        saveFinalGrade(enrollment, response, courseSectionId);
 
         return response;
     }
@@ -85,15 +90,28 @@ public class GradeCalculationService {
                 continue;
             }
             FinalGradeResponse response = calculate(courseSectionId, enrollment.getStudent().getId());
-            enrollment.setFinalGrade(response.getFinalGrade());
-            enrollment.setLetterGrade(response.getLetterGrade());
-            enrollmentRepository.save(enrollment);
+            saveFinalGrade(enrollment, response, courseSectionId);
             User u = enrollment.getStudent().getUser();
             grades.add(new TeacherViews.ClassGrade(enrollment.getStudent().getId(),
                     u.getFirstName() + " " + u.getLastName(), response.getFinalGrade(), response.getLetterGrade()));
         }
         grades.sort(java.util.Comparator.comparing(TeacherViews.ClassGrade::studentName, String.CASE_INSENSITIVE_ORDER));
         return grades;
+    }
+
+    /** Saves the final grade, and records it in the audit log when it changed. */
+    private void saveFinalGrade(Enrollment enrollment, FinalGradeResponse response, Integer courseSectionId) {
+        var before = values("finalGrade", enrollment.getFinalGrade(), "letterGrade", enrollment.getLetterGrade());
+        enrollment.setFinalGrade(response.getFinalGrade());
+        enrollment.setLetterGrade(response.getLetterGrade());
+        enrollmentRepository.save(enrollment);
+        var after = values("finalGrade", enrollment.getFinalGrade(), "letterGrade", enrollment.getLetterGrade());
+        if (AuditService.differs(before, after)) {
+            audit.record(event("FINAL_GRADE_SET", "enrollment", enrollment.getId())
+                    .section(courseSectionId)
+                    .student(enrollment.getStudent())
+                    .before(before).after(after));
+        }
     }
 
     public FinalGradeResponse studentViewGrade(String studentEmail, Integer courseSectionId) {

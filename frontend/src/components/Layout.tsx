@@ -28,6 +28,7 @@ const ADMIN_MENU = [
   { to: '/admin/rooms', label: 'Rooms' },
   { to: '/admin/semesters', label: 'Semesters' },
   { to: '/admin/exams', label: 'Exam papers' },
+  { to: '/admin/audit', label: 'Audit log' },
   { to: '/messages', label: 'Messages' },
 ]
 

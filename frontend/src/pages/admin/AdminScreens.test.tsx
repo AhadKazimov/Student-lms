@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AdminUser, Enrollment, Schedule, Section, Semester } from '../../api/adminTypes'
+import type { AdminUser, AuditEntry, Enrollment, Schedule, Section, Semester } from '../../api/adminTypes'
 import type { ExamPaper } from '../../api/teacherTypes'
 import { currentSemester } from '../../lib/semesters'
 import { adminBackend, fall, section, slot, spring, users, year } from '../../test/admin'
@@ -229,6 +229,7 @@ describe('sections', () => {
     const user = userEvent.setup()
 
     expect(await screen.findByText('No teacher yet.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'History' })).toHaveAttribute('href', '/admin/audit?sectionId=1')
     expect(await screen.findByText('Monday 09:00–10:30, Main 101')).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('Teacher to assign'), '2')
     await user.click(screen.getByRole('button', { name: 'Assign' }))
@@ -374,5 +375,66 @@ describe('exam papers', () => {
     ])
     await user.click(screen.getByLabelText(/Show reviewed papers too/))
     expect(screen.getByText('Comment: Fix Q3')).toBeInTheDocument()
+  })
+})
+
+const entry = (id: number, extra: Partial<AuditEntry>): AuditEntry => ({
+  id, at: '2026-09-15T10:30:00', actorUserId: 2, actorEmail: 'nigar@uni.edu', actorRole: 'TEACHER',
+  action: 'GRADE_CHANGED', entityType: 'submission', entityId: 7, sectionId: 1, section: 'CS101-A (Fall 2026)',
+  subjectUserId: 3, subjectName: 'Ali Valiyev', details: null, reason: null, ...extra,
+})
+
+describe('audit log', () => {
+  it('shows who changed what, filtered by the section in the address', async () => {
+    const server = adminBackend({
+      'GET /api/admin/audit?sectionId=1&page=0&size=50': () => ok({ page: 0, size: 50, total: 2, items: [
+        entry(2, { details: { before: { score: 8, feedback: 'ok', status: 'GRADED' },
+                              after: { score: 9, feedback: 'ok', status: 'GRADED' }, assessment: 'HW1' } }),
+        entry(1, { action: 'EXAM_REJECTED', actorEmail: 'admin@uni.edu', actorRole: 'ADMIN', subjectName: 'Nigar Huseynova',
+                   details: { examType: 'MIDTERM' }, reason: 'Fix Q3' }),
+      ] }),
+      'GET /api/admin/course-sections': () => ok([section(1)]),
+      'GET /api/admin/users': () => ok(users),
+    })
+    renderApp('/admin/audit?sectionId=1')
+
+    const rows = await screen.findAllByRole('row')
+    expect(rows).toHaveLength(3)
+    const changed = within(rows[1])
+    expect(changed.getByText('Grade changed')).toBeInTheDocument()
+    expect(changed.getByText('Ali Valiyev')).toBeInTheDocument()
+    expect(changed.getByText('CS101-A (Fall 2026)')).toBeInTheDocument()
+    expect(changed.getByText('Score: 8 → 9')).toBeInTheDocument()
+    expect(changed.queryByText(/Feedback/)).not.toBeInTheDocument()
+    expect(changed.getByText('Assessment: HW1')).toBeInTheDocument()
+    const rejected = within(rows[2])
+    expect(rejected.getByText('Exam rejected')).toBeInTheDocument()
+    expect(rejected.getByText('Reason: Fix Q3')).toBeInTheDocument()
+    expect(screen.getByText('1–2 of 2')).toBeInTheDocument()
+    expect(server.calls.map((c) => c.path)).toContain('/api/admin/audit?sectionId=1&page=0&size=50')
+  })
+
+  it('filters by action and pages through older entries', async () => {
+    const many = Array.from({ length: 50 }, (_, i) => entry(100 - i, {}))
+    const server = adminBackend({
+      'GET /api/admin/audit?page=0&size=50': () => ok({ page: 0, size: 50, total: 51, items: many }),
+      'GET /api/admin/audit?page=1&size=50': () => ok({ page: 1, size: 50, total: 51, items: [entry(1, { action: 'ACCOUNT_CREATED' })] }),
+      'GET /api/admin/audit?action=PASSWORD_RESET&page=0&size=50': () => ok({ page: 0, size: 50, total: 0, items: [] }),
+      'GET /api/admin/course-sections': () => ok([section(1)]),
+      'GET /api/admin/users': () => ok(users),
+    })
+    renderApp('/admin/audit')
+    const user = userEvent.setup()
+
+    expect(await screen.findByText('1–50 of 51')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '← Newer' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Older →' }))
+    expect(await within(screen.getByRole('table')).findByText('Account created')).toBeInTheDocument()
+    expect(screen.getByText('51–51 of 51')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Older →' })).toBeDisabled()
+
+    await user.selectOptions(screen.getByLabelText('Action'), 'PASSWORD_RESET')
+    expect(await screen.findByText('No changes recorded.')).toBeInTheDocument()
+    await vi.waitFor(() => expect(server.calls.some((c) => c.path === '/api/admin/audit?action=PASSWORD_RESET&page=0&size=50')).toBe(true))
   })
 })

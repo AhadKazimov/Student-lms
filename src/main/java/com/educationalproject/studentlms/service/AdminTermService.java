@@ -15,6 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.Objects;
 
+import static com.educationalproject.studentlms.service.AuditService.event;
+import static com.educationalproject.studentlms.service.AuditService.values;
+
 /**
  * Academic years and their semesters. Rules:
  * <ul>
@@ -34,9 +37,13 @@ public class AdminTermService {
     private final SemesterRepository semesterRepository;
     private final CourseSectionRepository courseSectionRepository;
 
+    private final AuditService audit;
+
     public AdminTermService(AcademicYearRepository academicYearRepository,
                             SemesterRepository semesterRepository,
-                            CourseSectionRepository courseSectionRepository) {
+                            CourseSectionRepository courseSectionRepository,
+                            AuditService audit) {
+        this.audit = audit;
         this.academicYearRepository = academicYearRepository;
         this.semesterRepository = semesterRepository;
         this.courseSectionRepository = courseSectionRepository;
@@ -105,6 +112,9 @@ public class AdminTermService {
         if (semesterRepository.countTranscriptRows(id) > 0) {
             throw new IllegalStateException("Semester " + semester.getName() + " appears on student transcripts");
         }
+        audit.record(event("SEMESTER_DELETED", "semester", semester.getId())
+                .before(values("name", semester.getName(), "startDate", String.valueOf(semester.getStartDate()),
+                        "endDate", String.valueOf(semester.getEndDate()))));
         semesterRepository.delete(semester);
     }
 

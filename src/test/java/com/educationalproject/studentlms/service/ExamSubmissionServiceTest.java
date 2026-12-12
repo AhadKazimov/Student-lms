@@ -49,6 +49,7 @@ class ExamSubmissionServiceTest {
     @Mock TeacherCourseSectionRepository teacherCourseSectionRepository;
     @Mock ExamSubmissionRepository examRepository;
 
+    @Mock AuditService audit;
     @InjectMocks ExamSubmissionService service;
 
     private Teacher teacher;

@@ -104,3 +104,23 @@ export interface TeacherInfo {
   officeNumber: string | null
 }
 export interface TeacherRating { feedbackId: number; rating: number; comment: string | null; sectionCode: string | null }
+
+/** One audit log entry. details is usually { before: {...}, after: {...} } plus other facts. */
+export interface AuditEntry {
+  id: number
+  at: string
+  actorUserId: number | null
+  actorEmail: string | null
+  actorRole: string | null
+  action: string
+  entityType: string
+  entityId: number | null
+  sectionId: number | null
+  section: string | null
+  subjectUserId: number | null
+  subjectName: string | null
+  details: Record<string, unknown> | null
+  reason: string | null
+}
+export interface AuditPage { items: AuditEntry[]; page: number; size: number; total: number }
+export interface AuditFilter { sectionId: number | null; userId: number | null; action: string; from: string; to: string; page: number }

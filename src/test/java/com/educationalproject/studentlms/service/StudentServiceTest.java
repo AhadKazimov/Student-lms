@@ -35,6 +35,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class StudentServiceTest {
 
+    final AuditService audit = org.mockito.Mockito.mock(AuditService.class);
+
     @Mock UserRepository userRepository;
     @Mock StudentRepository studentRepository;
     @Mock SpecializationRepository specializationRepository;
@@ -46,7 +48,7 @@ class StudentServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new StudentService(userRepository, studentRepository, specializationRepository, passwordEncoder);
+        service = new StudentService(userRepository, studentRepository, specializationRepository, passwordEncoder, audit);
 
         Specialization se = new Specialization();
         se.setId(1);

@@ -55,6 +55,7 @@ class AdminEditDeleteTest {
     @Mock ExamSubmissionRepository examSubmissionRepository;
     @Mock TeacherFeedbackRepository teacherFeedbackRepository;
     @Mock AttendanceRepository attendanceRepository;
+    @Mock AuditService audit;
     @InjectMocks AdminAcademicService service;
 
     Course course;

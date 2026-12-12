@@ -49,6 +49,7 @@ class SubmissionGradingTest {
     @Mock EnrollmentRepository enrollmentRepository;
     @Mock TeacherCourseSectionRepository teacherCourseSectionRepository;
 
+    @Mock AuditService audit;
     @InjectMocks SubmissionService service;
 
     private Submission submission;
