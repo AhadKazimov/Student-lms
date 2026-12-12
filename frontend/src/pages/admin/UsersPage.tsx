@@ -2,6 +2,7 @@ import { useDeferredValue, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { admin, opt, optNum, useDepartments, useSpecializations, useUsers, useWrite } from '../../api/adminApi'
 import type { AdminUser } from '../../api/adminTypes'
+import { useEmailCounts } from '../../api/emailApi'
 import { useAuth } from '../../auth/useAuth'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { QueryState } from '../../components/QueryState'
@@ -14,7 +15,7 @@ import { usePage } from '../../lib/usePage'
 const LATEST_ADMISSION_YEAR = new Date().getFullYear() + 1
 
 /** The one-time login code in a reply: shown once, never stored in readable form. */
-interface WithCode { oneTimeCode?: string; code?: string; codeExpiresAt?: string; expiresAt?: string }
+interface WithCode { oneTimeCode?: string; code?: string; codeExpiresAt?: string; expiresAt?: string; emailed?: boolean; codeEmailed?: boolean }
 
 /** "Their one-time login code is ABCD-EFGH-JKMN …": the only time the code is shown. */
 function CodeNotice({ who, reply }: { who: string; reply: WithCode }) {
@@ -25,6 +26,7 @@ function CodeNotice({ who, reply }: { who: string; reply: WithCode }) {
       One-time login code for {who}: <strong className="code">{code}</strong>
       {until && <> (works once, until {dateTime(until)})</>}. Give it to them now: it is not shown again. They log in
       with it as their password and then choose their own.
+      {(reply.emailed || reply.codeEmailed) && <> It is also being emailed to them.</>}
     </span>
   )
 }
@@ -88,7 +90,8 @@ export function UsersPage() {
 function UserRow({ u }: { u: AdminUser }) {
   const { user: me } = useAuth()
   const toggle = useWrite(() => ({ method: 'POST', path: admin(`/users/${u.id}/${u.active ? 'deactivate' : 'activate'}`) }))
-  const issue = useWrite(() => ({ method: 'POST', path: admin(`/users/${u.id}/reset-code`) }))
+  const issue = useWrite((email: boolean) => ({ method: 'POST', path: admin(`/users/${u.id}/reset-code${email ? '?email=true' : ''}`) }))
+  const emailOn = useEmailCounts().data?.emailEnabled === true
   const name = `${u.firstName} ${u.lastName}`
   const link = u.studentId ? `/admin/students/${u.studentId}` : u.teacherId ? `/admin/teachers/${u.teacherId}` : null
 
@@ -109,7 +112,12 @@ function UserRow({ u }: { u: AdminUser }) {
           {u.id !== me?.id && (
             <ConfirmButton label="Issue login code" busy={issue.isPending} confirmLabel="Issue code"
                            question={`Give ${name} a one-time login code? Their current password stops working and they are logged out everywhere.`}
-                           onConfirm={() => issue.mutate(undefined)} />
+                           onConfirm={() => issue.mutate(false)} />
+          )}
+          {u.id !== me?.id && emailOn && (
+            <ConfirmButton label="Email login code" busy={issue.isPending} confirmLabel="Issue and email"
+                           question={`Email ${name} a one-time login code at ${u.email}? Their current password stops working and they are logged out everywhere.`}
+                           onConfirm={() => issue.mutate(true)} />
           )}
         </td>
       </tr>
@@ -127,13 +135,17 @@ function UserRow({ u }: { u: AdminUser }) {
 function CreateUser({ role, onDone, onCancel }: { role: 'STUDENT' | 'TEACHER'; onDone: (msg: ReactNode) => void; onCancel: () => void }) {
   const specs = useSpecializations()
   const depts = useDepartments()
+  const emailOn = useEmailCounts().data?.emailEnabled === true
   const create = useWrite((v: Values) => role === 'STUDENT'
     ? { method: 'POST', path: '/api/students/register', body: {
         ...person(v), universityNumber: v.universityNumber.trim(), specializationId: Number(v.specializationId),
-        admissionYear: Number(v.admissionYear) } }
+        admissionYear: Number(v.admissionYear), ...emailCode(v) } }
     : { method: 'POST', path: '/api/teachers/register', body: {
         ...person(v), departmentId: Number(v.departmentId), specializationId: optNum(v.specializationId),
-        academicTitle: opt(v.academicTitle), officeNumber: opt(v.officeNumber) } })
+        academicTitle: opt(v.academicTitle), officeNumber: opt(v.officeNumber), ...emailCode(v) } })
+  // Empty ("—") shows the code only; the code is always shown here once.
+  const emailField: Field[] = emailOn ? [{ name: 'emailCode', label: 'Also email the login code to them?', type: 'select',
+    options: [{ value: 'yes', label: 'Yes, email it' }] }] : []
 
   const base: Field[] = [
     { name: 'firstName', label: 'First name', required: true, maxLength: 50 },
@@ -152,6 +164,7 @@ function CreateUser({ role, onDone, onCancel }: { role: 'STUDENT' | 'TEACHER'; o
     { name: 'academicTitle', label: 'Academic title', maxLength: 100 },
     { name: 'officeNumber', label: 'Office', maxLength: 50 },
   ]
+  fields.push(...emailField)
 
   return (
     <>
@@ -168,3 +181,6 @@ function CreateUser({ role, onDone, onCancel }: { role: 'STUDENT' | 'TEACHER'; o
 const person = (v: Values) => ({
   firstName: v.firstName.trim(), lastName: v.lastName.trim(), email: v.email.trim(),
 })
+
+/** Sent only when the admin chose to email the code. */
+const emailCode = (v: Values) => (v.emailCode === 'yes' ? { emailCode: true } : {})

@@ -49,7 +49,7 @@ class StudentServiceTest {
     @BeforeEach
     void setUp() {
         service = new StudentService(userRepository, studentRepository, specializationRepository, accountService, audit);
-        org.mockito.Mockito.lenient().when(accountService.issueCode(any(User.class), org.mockito.ArgumentMatchers.isNull())).thenReturn(CODE);
+        org.mockito.Mockito.lenient().when(accountService.issueCode(any(User.class), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.anyBoolean())).thenReturn(CODE);
 
         Specialization se = new Specialization();
         se.setId(1);
@@ -91,7 +91,7 @@ class StudentServiceTest {
 
     @Test
     void theNewAccountGetsAOneTimeCodeInsteadOfAPassword() {
-        when(accountService.issueCode(any(User.class), org.mockito.ArgumentMatchers.isNull())).thenReturn(CODE);
+        when(accountService.issueCode(any(User.class), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.anyBoolean())).thenReturn(CODE);
 
         StudentResponse r = service.registerStudent(request());
 

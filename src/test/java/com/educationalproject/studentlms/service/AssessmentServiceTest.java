@@ -46,6 +46,7 @@ class AssessmentServiceTest {
     @Mock AssessmentRepository assessmentRepository;
 
     @Mock AuditService audit;
+    @Mock com.educationalproject.studentlms.mail.Notifications notifications;
     @InjectMocks AssessmentService service;
 
     @BeforeEach

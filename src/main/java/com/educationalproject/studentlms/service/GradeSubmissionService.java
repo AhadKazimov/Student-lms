@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.mail.EmailKind;
+import com.educationalproject.studentlms.mail.Notifications;
 import com.educationalproject.studentlms.dto.GradeSubmissionViews.GradesSubmitted;
 import com.educationalproject.studentlms.dto.TeacherViews.ClassGrade;
 import com.educationalproject.studentlms.entity.Assessment;
@@ -45,12 +47,14 @@ public class GradeSubmissionService {
     private final TranscriptService transcripts;
     private final AuditService audit;
     private final Clock clock;
+    private final Notifications notifications;
 
     public GradeSubmissionService(TeacherAccess teacherAccess, CourseSectionRepository courseSectionRepository,
                                   AssessmentRepository assessmentRepository, SubmissionRepository submissionRepository,
                                   EnrollmentRepository enrollmentRepository, UserRepository userRepository,
                                   GradeCalculationService grades, TranscriptService transcripts, AuditService audit,
-                                  Clock clock) {
+                                  Clock clock, Notifications notifications) {
+        this.notifications = notifications;
         this.teacherAccess = teacherAccess;
         this.courseSectionRepository = courseSectionRepository;
         this.assessmentRepository = assessmentRepository;
@@ -103,6 +107,12 @@ public class GradeSubmissionService {
 
         audit.record(event("GRADES_SUBMITTED", "section", courseSectionId).section(courseSectionId)
                 .with("students", classGrades.size()));
+        if (notifications.on()) {
+            String course = courseName(section);
+            notifications.sendToStudentsOf(courseSectionId, EmailKind.GRADES_AVAILABLE, "Final grades: " + course,
+                    "Your teacher has submitted the final grades for " + course + ". You can see yours in your transcript.",
+                    "/transcript");
+        }
         return new GradesSubmitted(courseSectionId, now, classGrades);
     }
 
@@ -124,6 +134,19 @@ public class GradeSubmissionService {
 
         audit.record(event("GRADES_REOPENED", "section", courseSectionId).section(courseSectionId)
                 .reason(why).before(before));
+        if (notifications.on()) {
+            String course = courseName(section);
+            notifications.sendToTeachersOf(courseSectionId, EmailKind.GRADES_REOPENED, "Grades reopened: " + course,
+                    "An administrator reopened the final grades of " + course + ", so you can change them. Reason given:\n\n    "
+                            + why + "\n\nWhen you are done, submit the final grades again.",
+                    "/sections/" + courseSectionId);
+        }
+    }
+
+    /** E.g. "CS101 Programming, section A". */
+    static String courseName(CourseSection section) {
+        return section.getCourse().getCourseCode() + " " + section.getCourse().getCourseName()
+                + ", section " + section.getSectionCode();
     }
 
     /** The section's grades now count (or no longer count): save the GPA of everyone enrolled in it. */

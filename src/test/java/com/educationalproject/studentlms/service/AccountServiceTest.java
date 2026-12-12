@@ -47,7 +47,8 @@ class AccountServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AccountService(userRepository, encoder, audit, new OneTimeCodes(encoder), jwtService, CLOCK);
+        service = new AccountService(userRepository, encoder, audit, new OneTimeCodes(encoder), jwtService, CLOCK,
+                org.mockito.Mockito.mock(com.educationalproject.studentlms.mail.Notifications.class));
         lenient().when(jwtService.generateToken(any(), any(), any())).thenReturn("new-token");
         user = new User();
         user.setId(3);

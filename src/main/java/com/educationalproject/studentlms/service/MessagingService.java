@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.mail.EmailKind;
+import com.educationalproject.studentlms.mail.Notifications;
 import com.educationalproject.studentlms.util.Paging;
 import com.educationalproject.studentlms.dto.PageView;
 import com.educationalproject.studentlms.dto.ConversationResponse;
@@ -21,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -32,12 +35,15 @@ public class MessagingService {
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
     private final EntityManager entityManager;
+    private final Notifications notifications;
 
     public MessagingService(ConversationRepository conversationRepository,
                             ConversationParticipantRepository participantRepository,
                             MessageRepository messageRepository,
                             UserRepository userRepository,
-                            EntityManager entityManager) {
+                            EntityManager entityManager,
+                            Notifications notifications) {
+        this.notifications = notifications;
         this.conversationRepository = conversationRepository;
         this.participantRepository = participantRepository;
         this.messageRepository = messageRepository;
@@ -134,6 +140,18 @@ public class MessagingService {
         message.setIsRead(false);
         message = messageRepository.saveAndFlush(message);
         entityManager.refresh(message); // load DB-generated sent_at
+
+        // At most one email per conversation per hour for each other participant; never the message itself.
+        if (notifications.on()) {
+            for (var p : participantRepository.findByConversationId(conversation.getId())) {
+                if (!p.getUser().getId().equals(me.getId())) {
+                    notifications.sendOncePer(p.getUser(), EmailKind.NEW_MESSAGE,
+                            "New message from " + me.getFirstName() + " " + me.getLastName(),
+                            me.getFirstName() + " " + me.getLastName() + " sent you a message in Student LMS.",
+                            "/messages/" + conversation.getId(), "conversation:" + conversation.getId(), Duration.ofHours(1));
+                }
+            }
+        }
 
         return toMessageResponse(message);
     }

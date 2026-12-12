@@ -49,6 +49,7 @@ class MessagingServiceTest {
     @Mock UserRepository userRepository;
     @Mock EntityManager entityManager;
 
+    @Mock com.educationalproject.studentlms.mail.Notifications notifications;
     @InjectMocks MessagingService service;
 
     private User alice;

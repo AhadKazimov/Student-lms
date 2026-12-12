@@ -138,7 +138,18 @@ What changed from the plan:
   - all-or-nothing, against MySQL;
   - the import screen.
 
-## Phase L4: email notifications
+## Phase L4: email notifications ✅ done
+What was built differs from the plan below in a few places:
+- Retries: after 1, 5 and 30 minutes, then every hour; given up a day after the email was queued.
+- Emails about an exam paper say approved or rejected but not the admin's comment (it is on the Exams page),
+  like grades and messages.
+- Login codes are emailed only when the admin chooses to, from the Users page (an extra **Email login code**
+  button, and a choice in the New student and New teacher forms) or the CSV import (a checkbox). These
+  choices appear only while email is on.
+- The admin's **Email** page lists the outbox (waiting, sent, failed and why) without the emails' text.
+- Deactivated accounts get no email. A student absent twice from the same class gets one email, not two.
+- Not tried against a real mail server or Mailpit here: the tests use a fake mail server.
+
 - **Sending:** standard SMTP (`spring-boot-starter-mail`). The server, port, user and sender address are
   settings, and the password stays out of git, like the database password.
   - With email turned off (the default until it's configured), nothing is sent and nothing breaks.

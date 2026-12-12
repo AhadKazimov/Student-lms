@@ -25,7 +25,8 @@ export interface ImportedAccount {
   expiresAt: string
 }
 
-export interface ImportResult { kind: ImportKind; fileName: string; imported: number; accounts: ImportedAccount[] }
+/** emailed: how many of the codes are also being emailed to their users. */
+export interface ImportResult { kind: ImportKind; fileName: string; imported: number; accounts: ImportedAccount[]; emailed: number }
 
 const I = '/api/admin/import'
 
@@ -37,4 +38,5 @@ function upload<T>(path: string, file: File) {
 
 export const fetchTemplate = (kind: ImportKind) => api<string>(`${I}/${kind}/template`)
 export const checkImport = (kind: ImportKind, file: File) => upload<ImportReport>(`${I}/${kind}/check`, file)
-export const runImport = (kind: ImportKind, file: File) => upload<ImportResult>(`${I}/${kind}`, file)
+export const runImport = (kind: ImportKind, file: File, emailCodes = false) =>
+  upload<ImportResult>(`${I}/${kind}${emailCodes ? '?emailCodes=true' : ''}`, file)

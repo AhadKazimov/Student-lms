@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MyAssessment, OpenSection } from '../api/types'
 import { fail, ok, paged } from '../test/fakeServer'
 import { renderApp } from '../test/renderApp'
-import { ali, assessment, cs101, nigar, section, studentBackend } from '../test/student'
+import { ali, assessment, cs101, emailOff, nigar, section, studentBackend } from '../test/student'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -285,6 +285,30 @@ describe('courses and dashboard', () => {
 })
 
 describe('account', () => {
+  it('turns emails off and on, except login codes', async () => {
+    let off: string[] = []
+    const server = studentBackend({
+      'PUT /api/account/email-settings': (body) => {
+        off = (body as { off: string[] }).off
+        return ok({ ...emailOff, kinds: emailOff.kinds.map((k) => ({ ...k, on: !off.includes(k.kind) })) })
+      },
+    })
+    renderApp('/account')
+    const user = userEvent.setup()
+
+    const card = await screen.findByRole('form', { name: 'Emails' })
+    expect(within(card).getByText('The LMS does not send email yet. Your choices apply once it does.')).toBeInTheDocument()
+    expect(within(card).getByRole('checkbox', { name: /Login codes/ })).toBeDisabled()
+    expect(within(card).getByRole('button', { name: 'Save email choices' })).toBeDisabled()
+
+    await user.click(within(card).getByRole('checkbox', { name: 'You were marked absent' }))
+    await user.click(within(card).getByRole('button', { name: 'Save email choices' }))
+
+    expect(await within(screen.getByRole('form', { name: 'Emails' })).findByRole('status')).toHaveTextContent('Saved.')
+    expect(server.calls.find((c) => c.method === 'PUT')?.body).toEqual({ off: ['ABSENT'] })
+    expect(screen.getByRole('checkbox', { name: 'You were marked absent' })).not.toBeChecked()
+  })
+
   it('checks the new password before sending it', async () => {
     const server = studentBackend({ 'POST /api/account/password': () => ok({ message: 'Password changed', token: 'tok-2' }) })
     renderApp('/account')

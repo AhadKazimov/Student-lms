@@ -1,5 +1,9 @@
 package com.educationalproject.studentlms.controller;
 
+import com.educationalproject.studentlms.mail.EmailSettingsService;
+import com.educationalproject.studentlms.mail.EmailSettingsService.EmailSettings;
+import com.educationalproject.studentlms.mail.EmailSettingsService.UpdateEmailSettings;
+import org.springframework.web.bind.annotation.PutMapping;
 import com.educationalproject.studentlms.dto.ChangePasswordRequest;
 import com.educationalproject.studentlms.dto.MeResponse;
 import com.educationalproject.studentlms.service.AccountService;
@@ -21,10 +25,25 @@ public class AccountController {
 
     private final AccountService accountService;
     private final CurrentUserService currentUserService;
+    private final EmailSettingsService emailSettings;
 
-    public AccountController(AccountService accountService, CurrentUserService currentUserService) {
+    public AccountController(AccountService accountService, CurrentUserService currentUserService,
+                             EmailSettingsService emailSettings) {
         this.accountService = accountService;
         this.currentUserService = currentUserService;
+        this.emailSettings = emailSettings;
+    }
+
+    /** Which emails this user gets; account emails cannot be turned off. */
+    @GetMapping("/email-settings")
+    public EmailSettings emailSettings(Authentication authentication) {
+        return emailSettings.get(authentication.getName());
+    }
+
+    /** Turns off the kinds listed in "off" and turns every other kind back on. */
+    @PutMapping("/email-settings")
+    public EmailSettings updateEmailSettings(@RequestBody UpdateEmailSettings request, Authentication authentication) {
+        return emailSettings.update(authentication.getName(), request);
     }
 
     /** The logged-in user: name, email, role, and their student or teacher id. */

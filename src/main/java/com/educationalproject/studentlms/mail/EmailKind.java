@@ -1,0 +1,38 @@
+package com.educationalproject.studentlms.mail;
+
+import com.educationalproject.studentlms.entity.User;
+
+/** The kinds of email the LMS sends, who gets them, and whether they can be turned off. */
+public enum EmailKind {
+    ACCOUNT_CODE(null, false, "Login codes for your account"),
+    GRADES_AVAILABLE(User.Role.STUDENT, true, "Final grades of a course are available"),
+    NEW_ASSESSMENT(User.Role.STUDENT, true, "A new assessment in one of your courses"),
+    DUE_SOON(User.Role.STUDENT, true, "An assessment is due within 24 hours and you have not handed it in"),
+    ABSENT(User.Role.STUDENT, true, "You were marked absent"),
+    GRADES_REOPENED(User.Role.TEACHER, true, "Final grades of your section were reopened"),
+    EXAM_REVIEWED(User.Role.TEACHER, true, "Your exam paper was approved or rejected"),
+    NEW_MESSAGE(null, true, "A new message (at most one email per conversation per hour)");
+
+    /** Who can get it; null for everyone. */
+    private final User.Role audience;
+    private final boolean optional;
+    private final String label;
+
+    EmailKind(User.Role audience, boolean optional, String label) {
+        this.audience = audience;
+        this.optional = optional;
+        this.label = label;
+    }
+
+    public boolean canTurnOff() {
+        return optional;
+    }
+
+    public String label() {
+        return label;
+    }
+
+    public boolean isFor(User.Role role) {
+        return audience == null || audience == role;
+    }
+}

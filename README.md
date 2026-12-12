@@ -212,6 +212,8 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 |---|---|---|---|
 | GET | `/api/account/me` | | Name, email, role, and the student or teacher id |
 | POST | `/api/account/password` | `currentPassword` (not needed after a one-time code), `newPassword` | See **Logins and passwords**. Ends every other session and returns a new `token` for this one |
+| GET | `/api/account/email-settings` | | `emailEnabled` (whether the LMS sends email at all) and the kinds of email this user can get, each with `on` and `canTurnOff` |
+| PUT | `/api/account/email-settings` | `off`: the kinds to turn off (may be empty) | Every kind not listed is turned back on. Login-code emails cannot be turned off |
 
 ### Admin (`ADMIN` role)
 
@@ -267,7 +269,9 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 | GET | `/api/admin/audit?sectionId=&userId=&action=&from=&to=&page=&size=` | all optional; `from`/`to` are dates (both included), `page` from 0, `size` 1–200 (default 50) | The audit log, newest first. `userId` matches who made the change or whom it was about. Read only |
 | GET | `/api/admin/import/{kind}/template` | `kind`: `students`, `teachers`, `courses` or `sections` | A CSV with the columns and one example row |
 | POST | `/api/admin/import/{kind}/check` | multipart `file` (CSV, up to 5 MB and 5,000 rows) | Checks the file and every row; **saves nothing**. Returns `rows`, `okRows`, `fileProblems`, `problems` (`row`, `message`) and `canImport` |
-| POST | `/api/admin/import/{kind}` | multipart `file` | Saves all rows in one transaction, or none (400 naming the first bad row). New students and teachers get one-time codes, returned once in `accounts` |
+| POST | `/api/admin/import/{kind}` | multipart `file`; `?emailCodes=true` | Saves all rows in one transaction, or none (400 naming the first bad row). New students and teachers get one-time codes, returned once in `accounts`; with `emailCodes`, also emailed (`emailed` says how many) |
+| GET | `/api/admin/email/outbox` | `?status=WAITING\|FAILED\|SENT`, `page`, `size` | The email outbox, newest first: recipient, kind, subject, status, tries and the last problem. Never an email's text |
+| GET | `/api/admin/email/counts` | | `emailEnabled`, and how many emails are waiting, have failed, or were sent in the last day |
 | GET | `/api/admin/users/{id}` | | Login account: name, email, role, active |
 | POST | `/api/admin/users/{id}/deactivate` | | Blocks login; the user's tokens stop working at once. You cannot deactivate yourself |
 | POST | `/api/admin/users/{id}/activate` | | |
@@ -352,6 +356,33 @@ Every change to grades (scores, feedback, final grades), attendance marks, asses
 ### Deleting
 Deleting is refused (409) whenever something real depends on the record, and the message says what. This matters because the database deletes a section's enrollments, assessments, materials and exam papers along with the section (`ON DELETE CASCADE`). A section can only be deleted when it has no enrollments, assessments, materials, exam papers, feedback or class schedules. To stop a section that already has students, set its status to `CANCELLED`: it disappears from students' timetables, and its records are kept.
 
+### Email notifications
+Off until a mail server is set up: then nothing is queued and nothing is sent. To turn it on, add to `application-local.properties`:
+```properties
+app.mail.enabled=true
+spring.mail.host=smtp.your-university.edu
+spring.mail.port=587
+spring.mail.username=...
+spring.mail.password=...
+spring.mail.properties.mail.smtp.auth=true
+spring.mail.properties.mail.smtp.starttls.enable=true
+app.mail.from=Student LMS <lms@your-university.edu>
+app.mail.base-url=https://lms.your-university.edu
+```
+`app.mail.base-url` is the web app's address, for the links in emails. Restart the app after changing these.
+
+**Trying it on this PC with Mailpit:** Mailpit is a free test inbox; everything sent to it shows on its own web page and nothing leaves the computer. Download it from https://mailpit.axllent.org, run `mailpit`, and set `app.mail.enabled=true`, `spring.mail.host=localhost` and `spring.mail.port=1025`. The emails then appear at http://localhost:8025.
+
+How it works:
+- **An outbox, so mail never holds up work.** An email is written to the `email_outbox` table in the same transaction as the change it is about, like the audit log: a refused change queues nothing. A background job sends waiting emails every minute. A failed send is tried again after 1, 5 and 30 minutes, then every hour, and given up a day after the email was queued. The admin's **Email** page shows what is waiting, sent and failed, and why.
+- **What is sent:**
+  - students: final grades available (when grades are submitted), a new assessment, an assessment due within 24 hours that they have not handed in (once per assessment), marked absent;
+  - teachers: final grades reopened (with the admin's reason), exam paper approved or rejected;
+  - everyone: a new message, at most one email per conversation per hour;
+  - login codes, only when the admin chooses to email them (Users page, new accounts, CSV import). The code is still shown on screen too.
+- **Privacy:** emails say *that* something happened and link to it; they never contain a grade, a message's text or an admin's comment. Login-code emails lose their text once sent or given up, so the code is not kept readable.
+- **Opting out:** on the Account page, everyone can turn off each kind except login codes. Deactivated accounts get no email.
+
 ### Logins and passwords
 - **Guessing is limited.** After 5 failed logins for one email within 15 minutes, that email is blocked for 15 minutes (429), even with the right password. One IP address gets 50 failures in 15 minutes. An unknown email is as slow as a wrong password and gets the same message, so replies do not reveal which emails exist. Settings: `app.login.max-failures-per-email`, `app.login.max-failures-per-ip`, `app.login.window-minutes`.
 - The counters are kept in the server's memory and reset when it restarts. That is fine for one server; with several, move them to a shared store (the database or Redis). Behind a proxy, make the app see the client's address (forwarded headers), or every login counts as one address.
@@ -376,10 +407,10 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 525 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Eighteen test classes need MySQL running with the settings above:
+Backend: 539 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
-- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest` and `ImportDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version and import checks for real. Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry.
+- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `ImportDbTest` and `EmailDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import and email checks for real (`EmailDbTest` turns email on and uses a fake mail server, so no mail server is needed). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.
 - `HardeningFlowTest` runs the login and grade rules end to end over HTTP, through the real security filters: a new account's one-time code, the forced password change, old sessions ending, the login limit, and submitting, locking and reopening grades with the audit log. It also runs in a rolled-back transaction.
 
 Frontend (in `frontend/`): `npm test` runs the tests (a fake backend, no server needed), `npm run typecheck` and `npm run lint` check the code. GitHub runs these and a production build too, and also packages the jar and checks it has the web app and no secrets file.

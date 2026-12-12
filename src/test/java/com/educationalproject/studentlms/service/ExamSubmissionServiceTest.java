@@ -50,6 +50,7 @@ class ExamSubmissionServiceTest {
     @Mock ExamSubmissionRepository examRepository;
 
     @Mock AuditService audit;
+    @Mock com.educationalproject.studentlms.mail.Notifications notifications;
     @InjectMocks ExamSubmissionService service;
 
     private Teacher teacher;

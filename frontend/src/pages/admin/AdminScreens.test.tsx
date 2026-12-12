@@ -125,6 +125,51 @@ describe('users', () => {
     await user.click(within(row('Nigar Huseynova')).getByRole('button', { name: 'Issue code' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('One-time login code for Nigar Huseynova: PQRS-TUVW-XYZ2')
+    expect(screen.queryByRole('button', { name: 'Email login code' })).not.toBeInTheDocument()
+  })
+
+  it('emails a login code when email is on', async () => {
+    const server = adminBackend({
+      'GET /api/admin/users': () => paged(users),
+      'GET /api/admin/email/counts': () => ok({ emailEnabled: true, waiting: 0, failed: 0, sentLastDay: 0 }),
+      'POST /api/admin/users/2/reset-code?email=true': () =>
+        ok({ userId: 2, email: 'nigar@uni.edu', code: 'PQRS-TUVW-XYZ2', expiresAt: '2026-09-17T12:00:00', emailed: true }),
+    })
+    renderApp('/admin/users')
+    const user = userEvent.setup()
+
+    const row = (await screen.findByRole('link', { name: 'Nigar Huseynova' })).closest('tr')!
+    await user.click(await within(row).findByRole('button', { name: 'Email login code' }))
+    await user.click(within(row).getByRole('button', { name: 'Issue and email' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('It is also being emailed to them.')
+    expect(server.calls.filter((c) => c.method === 'POST').map((c) => c.path)).toEqual(['/api/admin/users/2/reset-code?email=true'])
+  })
+})
+
+describe('email', () => {
+  const row = (id: number, status: string, extra: object = {}) => ({
+    id, createdAt: '2026-12-12T10:00:00', toAddress: `u${id}@uni.edu`, kind: 'GRADES_AVAILABLE', subject: `Final grades ${id}`,
+    status, attempts: 0, lastError: null, sendAfter: '2026-12-12T10:00:00', sentAt: null, failedAt: null, ...extra,
+  })
+
+  it('says when email is off and lists the outbox by status', async () => {
+    const server = adminBackend({
+      'GET /api/admin/email/outbox?page=0': () => paged([row(1, 'SENT', { sentAt: '2026-12-12T10:01:00' }), row(2, 'WAITING')]),
+      'GET /api/admin/email/outbox?page=0&status=FAILED': () =>
+        paged([row(3, 'FAILED', { attempts: 6, lastError: 'Connection refused', failedAt: '2026-12-13T10:00:00' })]),
+    })
+    renderApp('/admin/email')
+    const user = userEvent.setup()
+
+    expect(await screen.findByText('Email is off.')).toBeInTheDocument()
+    expect(await screen.findByRole('cell', { name: 'Final grades 1' })).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: 'Waiting' })).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'FAILED')
+    expect(await screen.findByRole('cell', { name: 'Connection refused' })).toBeInTheDocument()
+    expect(screen.queryByRole('cell', { name: 'Final grades 1' })).not.toBeInTheDocument()
+    expect(server.calls.some((c) => c.path === '/api/admin/email/outbox?page=0&status=FAILED')).toBe(true)
   })
 })
 

@@ -30,6 +30,7 @@ const ADMIN_MENU = [
   { to: '/admin/exams', label: 'Exam papers' },
   { to: '/admin/import', label: 'Import' },
   { to: '/admin/audit', label: 'Audit log' },
+  { to: '/admin/email', label: 'Email' },
   { to: '/messages', label: 'Messages' },
 ]
 

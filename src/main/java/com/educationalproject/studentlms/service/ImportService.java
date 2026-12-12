@@ -131,6 +131,12 @@ public class ImportService {
     /** Step 2: saves every row, or (on any problem) nothing. New accounts get one-time codes, returned once. */
     @Transactional
     public ImportResult importAll(Kind kind, String fileName, byte[] bytes) {
+        return importAll(kind, fileName, bytes, false);
+    }
+
+    /** As importAll; with emailCodes, each new account's code is also queued as an email to its user. */
+    @Transactional
+    public ImportResult importAll(Kind kind, String fileName, byte[] bytes, boolean emailCodes) {
         CsvTable table = readTable(kind, bytes);
         if (table.rows().isEmpty()) {
             throw new IllegalArgumentException("The file has no rows to import.");
@@ -152,7 +158,7 @@ public class ImportService {
             }
         }
         List<ImportedAccount> issued = new ArrayList<>();
-        var codes = accounts.issueCodes(users);
+        var codes = accounts.issueCodes(users, emailCodes);
         for (int i = 0; i < users.size(); i++) {
             User u = users.get(i);
             issued.add(new ImportedAccount(u.getFirstName(), u.getLastName(), u.getEmail(), u.getUniversityNumber(),
@@ -160,7 +166,8 @@ public class ImportService {
         }
         audit.record(event("IMPORT", "import", null)
                 .with("kind", kind.label()).with("fileName", fileName).with("rows", table.rows().size()));
-        return new ImportResult(kind.label(), fileName, table.rows().size(), issued);
+        int emailed = (int) codes.stream().filter(c -> c.emailed()).count();
+        return new ImportResult(kind.label(), fileName, table.rows().size(), issued, emailed);
     }
 
     private static IllegalArgumentException refused(long row, String message) {

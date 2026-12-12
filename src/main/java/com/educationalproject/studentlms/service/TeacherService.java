@@ -56,9 +56,10 @@ public class TeacherService {
         response.setAcademicTitle(teacher.getAcademicTitle());
         response.setOfficeNumber(teacher.getOfficeNumber());
         // The account starts with a one-time code instead of a password: shown once, here.
-        var code = accountService.issueCode(user, null);
+        var code = accountService.issueCode(user, null, Boolean.TRUE.equals(request.getEmailCode()));
         response.setOneTimeCode(code.code());
         response.setCodeExpiresAt(code.expiresAt());
+        response.setCodeEmailed(code.emailed());
         return response;
     }
 

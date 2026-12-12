@@ -49,8 +49,9 @@ public class AdminImportController {
     }
 
     @PostMapping(value = "/{kind}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ImportResult importAll(@PathVariable String kind, @RequestParam("file") MultipartFile file) throws IOException {
-        return imports.importAll(kind(kind), name(file), file.getBytes());
+    public ImportResult importAll(@PathVariable String kind, @RequestParam("file") MultipartFile file,
+                                  @RequestParam(defaultValue = "false") boolean emailCodes) throws IOException {
+        return imports.importAll(kind(kind), name(file), file.getBytes(), emailCodes);
     }
 
     private static Kind kind(String kind) {

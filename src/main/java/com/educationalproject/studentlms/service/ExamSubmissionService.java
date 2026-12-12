@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.mail.EmailKind;
+import com.educationalproject.studentlms.mail.Notifications;
 import com.educationalproject.studentlms.dto.ExamResponse;
 import com.educationalproject.studentlms.dto.ReviewExamRequest;
 import com.educationalproject.studentlms.dto.SubmitExamRequest;
@@ -25,13 +27,16 @@ public class ExamSubmissionService {
     private final ExamSubmissionRepository examRepository;
 
     private final AuditService audit;
+    private final Notifications notifications;
 
     public ExamSubmissionService(UserRepository userRepository,
                                  TeacherRepository teacherRepository,
                                  CourseSectionRepository courseSectionRepository,
                                  TeacherCourseSectionRepository teacherCourseSectionRepository,
                                  ExamSubmissionRepository examRepository,
-                                 AuditService audit) {
+                                 AuditService audit,
+                                 Notifications notifications) {
+        this.notifications = notifications;
         this.audit = audit;
         this.userRepository = userRepository;
         this.teacherRepository = teacherRepository;
@@ -126,6 +131,14 @@ public class ExamSubmissionService {
                 .reason(request.getComment() == null || request.getComment().isBlank() ? null
                         : request.getComment().length() > 500 ? request.getComment().substring(0, 500) : request.getComment())
                 .with("examType", exam.getExamType()));
+        if (notifications.on()) {
+            boolean approved = decision == ExamSubmission.ExamStatus.APPROVED;
+            String what = "Your " + exam.getExamType() + " exam paper for " + GradeSubmissionService.courseName(exam.getCourseSection());
+            notifications.send(exam.getTeacher().getUser(), EmailKind.EXAM_REVIEWED,
+                    "Exam paper " + (approved ? "approved" : "rejected") + ": " + exam.getCourseSection().getCourse().getCourseCode(),
+                    what + (approved ? " was approved." : " was rejected. The administrator's comment is on the Exams page."),
+                    "/exams");
+        }
         return toResponse(exam);
     }
 

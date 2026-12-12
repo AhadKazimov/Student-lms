@@ -8,6 +8,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -43,7 +44,8 @@ public class AdminUserController {
      * working and their sessions end; after logging in with the code they must choose a new password.
      */
     @PostMapping("/{id}/reset-code")
-    public ResponseEntity<OneTimeCodeResponse> resetCode(@PathVariable Integer id) {
-        return ResponseEntity.ok(accountService.issueCode(id));
+    public ResponseEntity<OneTimeCodeResponse> resetCode(@PathVariable Integer id,
+                                                         @RequestParam(defaultValue = "false") boolean email) {
+        return ResponseEntity.ok(accountService.issueCode(id, email));
     }
 }

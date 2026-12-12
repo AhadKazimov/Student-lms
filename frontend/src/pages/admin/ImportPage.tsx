@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useEmailCounts } from '../../api/emailApi'
 import { checkImport, fetchTemplate, runImport, type ImportKind, type ImportResult } from '../../api/importApi'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { csvLine, downloadText } from '../../lib/download'
@@ -34,9 +35,12 @@ export function ImportPage() {
   const [kind, setKind] = useState<ImportKind>('students')
   const [file, setFile] = useState<File | null>(null)
   const [inputKey, setInputKey] = useState(0)
+  const [emailCodes, setEmailCodes] = useState(false)
+  const emailOn = useEmailCounts().data?.emailEnabled === true
+  const accountsKind = kind === 'students' || kind === 'teachers'
   const check = useMutation({ mutationFn: (f: File) => checkImport(kind, f) })
   const run = useMutation({
-    mutationFn: (f: File) => runImport(kind, f),
+    mutationFn: (f: File) => runImport(kind, f, emailOn && accountsKind && emailCodes),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['a'] }),
   })
   const template = useMutation({
@@ -132,6 +136,12 @@ export function ImportPage() {
               <p className="muted">Fix the rows in the file and choose it again. Nothing has been saved.</p>
             </>
           )}
+          {report.canImport && file && emailOn && accountsKind && (
+            <label className="inline">
+              <input type="checkbox" checked={emailCodes} onChange={(e) => setEmailCodes(e.target.checked)} />
+              Also email each new account its login code
+            </label>
+          )}
           {report.canImport && file && (
             <div className="row">
               <ConfirmButton label={`Import ${plural(report.rows)}`} busy={run.isPending}
@@ -168,6 +178,9 @@ function Imported({ result, what, onAnother }: { result: ImportResult; what: str
             <strong>Download the login codes now: they are shown only this once.</strong> Each new account logs in
             with its one-time code (valid for 24 hours) and then chooses a password.
           </p>
+          {result.emailed > 0 && (
+            <p>{result.emailed.toLocaleString()} of them are also being emailed to their users.</p>
+          )}
           <p>The file contains login codes: hand them out, then delete it.</p>
           <div className="row">
             <button type="button" onClick={saveCodes}>Download {accounts.length.toLocaleString()} login codes</button>

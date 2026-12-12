@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { useEmailSettings, useSaveEmailSettings, type EmailSettings } from '../api/emailApi'
 import { changePassword } from '../api/endpoints'
 import { useAuth } from '../auth/useAuth'
 import { label } from '../lib/format'
@@ -55,6 +56,48 @@ export function AccountPage() {
           {mutation.isPending ? 'Saving…' : 'Change password'}
         </button>
       </form>
+      <EmailChoices />
     </section>
+  )
+}
+
+/** Which emails this user gets. Account emails (login codes) cannot be turned off. */
+function EmailChoices() {
+  const settings = useEmailSettings()
+  const save = useSaveEmailSettings()
+  if (settings.isPending) return <div className="card narrow"><h2>Emails</h2><p className="muted">Loading…</p></div>
+  if (settings.isError) return <div className="card narrow"><h2>Emails</h2><p className="error" role="alert">{settings.error.message}</p></div>
+  // Keyed by the saved choices, so the form starts over from them after each save.
+  return <EmailForm key={off(settings.data).join()} settings={settings.data} save={save} />
+}
+
+const off = (s: EmailSettings) => s.kinds.filter((k) => !k.on).map((k) => k.kind)
+
+function EmailForm({ settings, save }: { settings: EmailSettings; save: ReturnType<typeof useSaveEmailSettings> }) {
+  const [turnedOff, setTurnedOff] = useState<string[]>(() => off(settings))
+  const changed = turnedOff.slice().sort().join() !== off(settings).sort().join()
+  const toggle = (kind: string, on: boolean) => {
+    save.reset()
+    setTurnedOff((now) => (on ? now.filter((k) => k !== kind) : [...now, kind]))
+  }
+
+  return (
+    <form className="card narrow" aria-label="Emails" onSubmit={(e) => { e.preventDefault(); save.mutate(turnedOff) }}>
+      <h2>Emails</h2>
+      {!settings.emailEnabled && (
+        <p className="muted">The LMS does not send email yet. Your choices apply once it does.</p>
+      )}
+      <p className="muted small">Emails say that something happened and link here; they never contain grades or message text.</p>
+      {settings.kinds.map((k) => (
+        <label key={k.kind} className="inline">
+          <input type="checkbox" checked={!turnedOff.includes(k.kind)} disabled={!k.canTurnOff}
+                 onChange={(e) => toggle(k.kind, e.target.checked)} />
+          {k.label}{!k.canTurnOff && <span className="muted small"> (always sent)</span>}
+        </label>
+      ))}
+      {save.isError && <p className="error" role="alert">{save.error.message}</p>}
+      {save.isSuccess && !changed && <p className="ok-text" role="status">Saved.</p>}
+      <button type="submit" disabled={!changed || save.isPending}>{save.isPending ? 'Saving…' : 'Save email choices'}</button>
+    </form>
   )
 }

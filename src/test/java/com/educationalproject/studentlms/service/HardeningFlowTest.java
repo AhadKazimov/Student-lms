@@ -259,6 +259,31 @@ class HardeningFlowTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void emailSettingsAreYourOwnAndTheOutboxIsForAdminsOnly() throws Exception {
+        String adminToken = loginOk(admin.getEmail(), ADMIN_PASSWORD, false);
+        String teacher = loginOk(nigar.getUser().getEmail(), TEACHER_PASSWORD, false);
+
+        call(get("/api/account/email-settings"), teacher)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.emailEnabled").value(false))
+                .andExpect(jsonPath("$.kinds[?(@.kind == 'EXAM_REVIEWED')].on").value(true))
+                .andExpect(jsonPath("$.kinds[?(@.kind == 'GRADES_AVAILABLE')]").isEmpty());
+        mvc.perform(withAuth(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/account/email-settings"),
+                teacher).contentType(MediaType.APPLICATION_JSON).content("{\"off\":[\"EXAM_REVIEWED\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.kinds[?(@.kind == 'EXAM_REVIEWED')].on").value(false));
+        mvc.perform(withAuth(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/account/email-settings"),
+                teacher).contentType(MediaType.APPLICATION_JSON).content("{\"off\":[\"ACCOUNT_CODE\"]}"))
+                .andExpect(status().isBadRequest());
+
+        call(get("/api/admin/email/outbox?status=FAILED"), adminToken).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isArray());
+        call(get("/api/admin/email/counts"), adminToken).andExpect(status().isOk())
+                .andExpect(jsonPath("$.emailEnabled").value(false));
+        call(get("/api/admin/email/outbox"), teacher).andExpect(status().isForbidden());
+    }
+
     private ResultActions upload(String path, org.springframework.mock.web.MockMultipartFile file, String token) throws Exception {
         return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(path).file(file)
                 .header("Authorization", "Bearer " + token));

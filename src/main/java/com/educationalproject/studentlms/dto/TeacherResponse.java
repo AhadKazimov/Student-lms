@@ -17,4 +17,6 @@ public class TeacherResponse {
     /** The new account's one-time login code, shown only in this reply. */
     private String oneTimeCode;
     private java.time.LocalDateTime codeExpiresAt;
+    /** The code was also queued as an email to the user. */
+    private boolean codeEmailed;
 }

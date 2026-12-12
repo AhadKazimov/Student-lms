@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.mail.EmailKind;
+import com.educationalproject.studentlms.mail.Notifications;
 import com.educationalproject.studentlms.util.InputValidation;
 import com.educationalproject.studentlms.entity.Semester;
 import com.educationalproject.studentlms.util.RequestParsing;
@@ -25,6 +27,7 @@ public class AttendanceService {
     private final TeacherCourseSectionRepository teacherCourseSectionRepository;
 
     private final AuditService audit;
+    private final Notifications notifications;
 
     public AttendanceService(UserRepository userRepository,
                              TeacherRepository teacherRepository,
@@ -32,7 +35,9 @@ public class AttendanceService {
                              EnrollmentRepository enrollmentRepository,
                              AttendanceRepository attendanceRepository,
                              TeacherCourseSectionRepository teacherCourseSectionRepository,
-                             AuditService audit) {
+                             AuditService audit,
+                             Notifications notifications) {
+        this.notifications = notifications;
         this.audit = audit;
         this.userRepository = userRepository;
         this.teacherRepository = teacherRepository;
@@ -89,6 +94,15 @@ public class AttendanceService {
         attendance.setStatus(status);
         attendance.setNote(note);
         attendanceRepository.save(attendance);
+        boolean wasAbsent = before != null && "ABSENT".equals(before.get("status"));
+        if (status == Attendance.AttendanceStatus.ABSENT && !wasAbsent && notifications.on()) {
+            var section = schedule.getCourseSection();
+            notifications.send(enrollment.getStudent().getUser(), EmailKind.ABSENT,
+                    "Marked absent: " + section.getCourse().getCourseCode() + " on " + date,
+                    "You were marked absent from " + GradeSubmissionService.courseName(section) + " on " + date + "."
+                            + " If this is a mistake, please talk to your teacher.",
+                    "/attendance");
+        }
 
         var after = values("status", status.name(), "note", note);
         if (before == null || AuditService.differs(before, after)) {

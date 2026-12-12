@@ -35,6 +35,16 @@ export function section(id: number, code: string, extra: Partial<OpenSection> = 
   }
 }
 
+/** A student's email choices while the LMS sends no email yet. */
+export const emailOff = {
+  emailEnabled: false,
+  kinds: [
+    { kind: 'ACCOUNT_CODE', label: 'Login codes for your account', on: true, canTurnOff: false },
+    { kind: 'NEW_ASSESSMENT', label: 'A new assessment in one of your courses', on: true, canTurnOff: true },
+    { kind: 'ABSENT', label: 'You were marked absent', on: true, canTurnOff: true },
+  ],
+}
+
 /** A logged-in student plus the given routes. */
 export function studentBackend(routes: Record<string, (body: unknown) => Reply>) {
   tokenStore.set('tok-1')
@@ -42,6 +52,7 @@ export function studentBackend(routes: Record<string, (body: unknown) => Reply>)
     'GET /api/account/me': () => ok(ali),
     'GET /api/student/enrollments': () => ok([cs101]),
     'GET /api/student/schedule': () => ok([monday9]),
+    'GET /api/account/email-settings': () => ok(emailOff),
     ...routes,
   })
 }

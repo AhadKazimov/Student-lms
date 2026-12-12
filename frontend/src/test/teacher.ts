@@ -48,6 +48,7 @@ export function teacherBackend(routes: Record<string, (body: unknown) => Reply>)
   return fakeServer({
     'GET /api/account/me': () => ok(nigarMe),
     'GET /api/teacher/sections': () => ok([cs101Section]),
+    'GET /api/account/email-settings': () => ok({ emailEnabled: false, kinds: [] }),
     ...routes,
   })
 }

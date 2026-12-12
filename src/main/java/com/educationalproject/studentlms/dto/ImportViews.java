@@ -26,6 +26,6 @@ public final class ImportViews {
                                   String code, LocalDateTime expiresAt) {
     }
 
-    public record ImportResult(String kind, String fileName, int imported, List<ImportedAccount> accounts) {
+    public record ImportResult(String kind, String fileName, int imported, List<ImportedAccount> accounts, int emailed) {
     }
 }

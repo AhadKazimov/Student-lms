@@ -34,6 +34,8 @@ export function adminBackend(routes: Record<string, (body: unknown) => Reply>) {
   return fakeServer({
     'GET /api/account/me': () => ok(adminMe),
     'GET /api/admin/semesters': () => ok([spring, fall]),
+    'GET /api/admin/email/counts': () => ok({ emailEnabled: false, waiting: 0, failed: 0, sentLastDay: 0 }),
+    'GET /api/account/email-settings': () => ok({ emailEnabled: false, kinds: [] }),
     ...routes,
   })
 }

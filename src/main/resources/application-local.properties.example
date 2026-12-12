@@ -2,3 +2,15 @@
 spring.datasource.password=
 app.jwt.secret=
 app.admin.password=
+
+# Email (optional; off by default). For Mailpit on this PC:
+#app.mail.enabled=true
+#spring.mail.host=localhost
+#spring.mail.port=1025
+# For a real mail server, also:
+#spring.mail.username=
+#spring.mail.password=
+#spring.mail.properties.mail.smtp.auth=true
+#spring.mail.properties.mail.smtp.starttls.enable=true
+#app.mail.from=Student LMS <lms@your-university.edu>
+#app.mail.base-url=https://lms.your-university.edu

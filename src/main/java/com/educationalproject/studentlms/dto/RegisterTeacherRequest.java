@@ -13,4 +13,6 @@ public class RegisterTeacherRequest {
     private Integer specializationId;
     private String academicTitle;
     private String officeNumber;
+    /** Also send the login code to the new user by email (when email is set up). Ignored by the CSV import. */
+    private Boolean emailCode;
 }

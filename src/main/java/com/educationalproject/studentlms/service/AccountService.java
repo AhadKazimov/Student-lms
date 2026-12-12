@@ -9,6 +9,7 @@ import com.educationalproject.studentlms.security.JwtService;
 import com.educationalproject.studentlms.security.OneTimeCodes;
 import com.educationalproject.studentlms.util.InputValidation;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import com.educationalproject.studentlms.mail.Notifications;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,9 +32,11 @@ public class AccountService {
     private final OneTimeCodes codes;
     private final JwtService jwtService;
     private final Clock clock;
+    private final Notifications notifications;
 
     public AccountService(UserRepository userRepository, PasswordEncoder passwordEncoder, AuditService audit,
-                          OneTimeCodes codes, JwtService jwtService, Clock clock) {
+                          OneTimeCodes codes, JwtService jwtService, Clock clock, Notifications notifications) {
+        this.notifications = notifications;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.audit = audit;
@@ -74,7 +77,13 @@ public class AccountService {
      */
     @Transactional
     public OneTimeCodeResponse issueCode(Integer userId) {
-        return issueCode(userById(userId), "RESET_CODE_ISSUED");
+        return issueCode(userId, false);
+    }
+
+    /** As issueCode(userId); with email, the code is also sent to the user (when email is set up). */
+    @Transactional
+    public OneTimeCodeResponse issueCode(Integer userId, boolean email) {
+        return issueCode(userById(userId), "RESET_CODE_ISSUED", email);
     }
 
     /**
@@ -90,6 +99,12 @@ public class AccountService {
     /** Gives the user a fresh one-time code; also used when an account is created (auditAction null: not logged). */
     @Transactional
     public OneTimeCodeResponse issueCode(User user, String auditAction) {
+        return issueCode(user, auditAction, false);
+    }
+
+    /** As issueCode(user, auditAction); with email, the code is also queued as an email to the user. */
+    @Transactional
+    public OneTimeCodeResponse issueCode(User user, String auditAction, boolean email) {
         String code = codes.generate();
         apply(user, codes.hash(code), codes.unusablePasswordHash());
         // The code itself is never logged.
@@ -97,7 +112,8 @@ public class AccountService {
             audit.record(event(auditAction, "user", user.getId()).subject(user)
                     .with("expiresAt", user.getResetCodeExpiresAt().toString()));
         }
-        return new OneTimeCodeResponse(user.getId(), user.getEmail(), code, user.getResetCodeExpiresAt());
+        boolean emailed = email && notifications.sendCode(user, code, user.getResetCodeExpiresAt());
+        return new OneTimeCodeResponse(user.getId(), user.getEmail(), code, user.getResetCodeExpiresAt(), emailed);
     }
 
     /**
@@ -106,6 +122,12 @@ public class AccountService {
      */
     @Transactional
     public java.util.List<OneTimeCodeResponse> issueCodes(java.util.List<User> users) {
+        return issueCodes(users, false);
+    }
+
+    /** As issueCodes(users); with email, each code is also queued as an email to its user. */
+    @Transactional
+    public java.util.List<OneTimeCodeResponse> issueCodes(java.util.List<User> users, boolean email) {
         record Prepared(String code, String codeHash, String passwordHash) {
         }
         java.util.List<Prepared> prepared = users.parallelStream().map(u -> {
@@ -117,7 +139,8 @@ public class AccountService {
             User user = users.get(i);
             Prepared p = prepared.get(i);
             apply(user, p.codeHash(), p.passwordHash());
-            issued.add(new OneTimeCodeResponse(user.getId(), user.getEmail(), p.code(), user.getResetCodeExpiresAt()));
+            boolean emailed = email && notifications.sendCode(user, p.code(), user.getResetCodeExpiresAt());
+            issued.add(new OneTimeCodeResponse(user.getId(), user.getEmail(), p.code(), user.getResetCodeExpiresAt(), emailed));
         }
         return issued;
     }

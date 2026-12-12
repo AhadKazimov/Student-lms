@@ -47,7 +47,7 @@ class TeacherServiceTest {
     void setUp() {
         service = new TeacherService(userRepository, teacherRepository, departmentRepository,
                 specializationRepository, accountService, audit);
-        org.mockito.Mockito.lenient().when(accountService.issueCode(any(User.class), org.mockito.ArgumentMatchers.isNull())).thenReturn(CODE);
+        org.mockito.Mockito.lenient().when(accountService.issueCode(any(User.class), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.anyBoolean())).thenReturn(CODE);
 
         Department cs = new Department();
         cs.setId(1);
@@ -63,7 +63,7 @@ class TeacherServiceTest {
 
     @Test
     void registersTeacherWithAOneTimeCode() {
-        when(accountService.issueCode(any(User.class), org.mockito.ArgumentMatchers.isNull())).thenReturn(CODE);
+        when(accountService.issueCode(any(User.class), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.anyBoolean())).thenReturn(CODE);
         TeacherResponse r = service.registerTeacher(request());
 
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);

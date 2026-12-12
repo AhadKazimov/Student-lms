@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.mail.EmailKind;
+import com.educationalproject.studentlms.mail.Notifications;
 import com.educationalproject.studentlms.repository.SubmissionRepository;
 import com.educationalproject.studentlms.dto.UpdateAssessmentRequest;
 import com.educationalproject.studentlms.util.InputValidation;
@@ -30,6 +32,7 @@ public class AssessmentService {
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
     private final AuditService audit;
+    private final Notifications notifications;
 
     public AssessmentService(UserRepository userRepository,
                              TeacherRepository teacherRepository,
@@ -38,7 +41,9 @@ public class AssessmentService {
                              AssessmentRepository assessmentRepository,
                              SubmissionRepository submissionRepository,
                              TeacherAccess teacherAccess,
-                             AuditService audit) {
+                             AuditService audit,
+                             Notifications notifications) {
+        this.notifications = notifications;
         this.audit = audit;
         this.userRepository = userRepository;
         this.teacherRepository = teacherRepository;
@@ -83,6 +88,14 @@ public class AssessmentService {
         assessment = assessmentRepository.save(assessment);
         audit.record(event("ASSESSMENT_CREATED", "assessment", assessment.getId())
                 .section(courseSection.getId()).after(snapshot(assessment)));
+        if (notifications.on()) {
+            String course = GradeSubmissionService.courseName(courseSection);
+            notifications.sendToStudentsOf(courseSection.getId(), EmailKind.NEW_ASSESSMENT,
+                    "New assessment: " + title + " (" + courseSection.getCourse().getCourseCode() + ")",
+                    "Your teacher added " + title + " to " + course + "."
+                            + (assessment.getDueDate() == null ? "" : " It is due on " + Notifications.when(assessment.getDueDate()) + "."),
+                    "/courses/" + courseSection.getId());
+        }
 
         AssessmentResponse response = new AssessmentResponse();
         response.setAssessmentId(assessment.getId());
