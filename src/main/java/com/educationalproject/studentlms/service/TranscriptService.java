@@ -39,16 +39,19 @@ public class TranscriptService {
         return buildTranscript(student);
     }
 
-    @Transactional
+    /** Reading a transcript never writes anything; the GPA is saved when grades are submitted or reopened. */
+    @Transactional(readOnly = true)
     public TranscriptResponse getTranscriptById(Integer studentId) {
         Student student = studentRepository.findById(studentId)
                 .orElseThrow(() -> new IllegalArgumentException("Student not found: " + studentId));
-        TranscriptResponse response = buildTranscript(student);
+        return buildTranscript(student);
+    }
 
-        student.setCurrentGpa(response.getCumulativeGpa());
+    /** Works out the student's GPA from their submitted grades and saves it on the student. */
+    @Transactional
+    public void saveGpa(Student student) {
+        student.setCurrentGpa(buildTranscript(student).getCumulativeGpa());
         studentRepository.save(student);
-
-        return response;
     }
 
     private TranscriptResponse buildTranscript(Student student) {
@@ -59,7 +62,10 @@ public class TranscriptService {
         int totalCredits = 0;
 
         for (Enrollment enrollment : enrollments) {
-            if (enrollment.getFinalGrade() == null || enrollment.getLetterGrade() == null) {
+            // Only final grades the teacher has submitted count, and not for a course the student dropped.
+            if (enrollment.getFinalGrade() == null || enrollment.getLetterGrade() == null
+                    || !enrollment.getCourseSection().gradesLocked()
+                    || "DROPPED".equalsIgnoreCase(enrollment.getStatus())) {
                 continue;
             }
 

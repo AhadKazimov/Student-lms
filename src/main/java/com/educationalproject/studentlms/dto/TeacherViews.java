@@ -20,7 +20,7 @@ public final class TeacherViews {
     public record MySection(Integer courseSectionId, String courseCode, String courseName, Integer credits,
                             String sectionCode, Integer semesterId, String semester, LocalDate semesterStart,
                             LocalDate semesterEnd, String status, String myRole, Integer capacity,
-                            long activeStudents, List<ClassSlot> classes) {
+                            long activeStudents, List<ClassSlot> classes, LocalDateTime gradesSubmittedAt) {
     }
 
     /** A student in the section, with their enrollment status and saved final grade. */

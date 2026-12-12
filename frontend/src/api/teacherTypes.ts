@@ -24,6 +24,8 @@ export interface TeacherSection {
   capacity: number | null
   activeStudents: number
   classes: ClassSlot[]
+  /** Set once the final grades are submitted: the section is then locked until an admin reopens it. */
+  gradesSubmittedAt: string | null
 }
 
 export interface SectionStudent {

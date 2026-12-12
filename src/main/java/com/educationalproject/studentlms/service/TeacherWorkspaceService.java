@@ -110,7 +110,7 @@ public class TeacherWorkspaceService {
                             s.getCourse().getCredits(), s.getSectionCode(), s.getSemester().getId(),
                             s.getSemester().getName(), s.getSemester().getStartDate(), s.getSemester().getEndDate(),
                             s.getStatus(), a.getRole(), s.getCapacity(), active.getOrDefault(s.getId(), 0L),
-                            classes.getOrDefault(s.getId(), List.of()));
+                            classes.getOrDefault(s.getId(), List.of()), s.getGradesSubmittedAt());
                 })
                 .toList();
     }

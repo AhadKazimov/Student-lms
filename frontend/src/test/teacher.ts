@@ -12,6 +12,7 @@ export const cs101Section: TeacherSection = {
   semesterId: 1, semester: 'Fall 2026', semesterStart: '2026-09-01', semesterEnd: '2027-01-15', status: 'ACTIVE',
   myRole: 'PRIMARY', capacity: 30, activeStudents: 2,
   classes: [{ scheduleId: 1, dayOfWeek: 'MONDAY', startTime: '09:00:00', endTime: '10:30:00', building: 'Main', roomNumber: '101' }],
+  gradesSubmittedAt: null,
 }
 
 export function summary(id: number, title: string, extra: Partial<AssessmentSummary> = {}): AssessmentSummary {

@@ -58,6 +58,8 @@ export interface MyEnrollment {
   finalGrade: number | null
   letterGrade: string | null
   teachers: TeacherRef[]
+  /** The final grade is only filled in once the teacher has submitted it. */
+  gradesSubmitted: boolean
 }
 
 export interface ClassTime {

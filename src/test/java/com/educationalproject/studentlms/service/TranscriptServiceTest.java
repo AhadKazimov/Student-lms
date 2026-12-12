@@ -151,14 +151,39 @@ class TranscriptServiceTest {
     }
 
     @Test
-    void adminViewStoresGpaOnStudent() {
+    void adminViewSavesNothing() {
         givenEnrollments(enrollment("CS101", 3, "85", "B"));
 
         TranscriptResponse t = service.getTranscriptById(20);
 
-        assertThat(student.getCurrentGpa()).isEqualByComparingTo("3.00");
         assertThat(t.getCumulativeGpa()).isEqualByComparingTo("3.00");
+        assertThat(student.getCurrentGpa()).isNull();
+        verify(studentRepository, never()).save(any());
+    }
+
+    @Test
+    void saveGpaStoresTheGpaOnTheStudent() {
+        givenEnrollments(enrollment("CS101", 3, "85", "B"));
+
+        service.saveGpa(student);
+
+        assertThat(student.getCurrentGpa()).isEqualByComparingTo("3.00");
         verify(studentRepository).save(student);
+    }
+
+    @Test
+    void onlySubmittedGradesOfCoursesNotDroppedCount() {
+        Enrollment running = enrollment("CS101", 3, "26.10", "F");
+        running.getCourseSection().setGradesSubmittedAt(null);
+        Enrollment dropped = enrollment("MA101", 3, "40", "F");
+        dropped.setStatus("DROPPED");
+        givenEnrollments(running, dropped, enrollment("PH101", 4, "92", "A"));
+
+        TranscriptResponse t = service.getTranscriptById(20);
+
+        assertThat(t.getCourses()).extracting(CourseGradeDetail::getCourseCode).containsExactly("PH101");
+        assertThat(t.getCumulativeGpa()).isEqualByComparingTo("4.00");
+        assertThat(t.getTotalCreditsCompleted()).isEqualTo(4);
     }
 
     @Test
@@ -193,9 +218,11 @@ class TranscriptServiceTest {
         CourseSection section = new CourseSection();
         section.setCourse(course);
         section.setSectionCode(courseCode + "-A");
+        section.setGradesSubmittedAt(java.time.LocalDateTime.of(2027, 1, 20, 12, 0)); // submitted, so it counts
 
         Enrollment e = new Enrollment();
         e.setCourseSection(section);
+        e.setStatus("ACTIVE");
         e.setFinalGrade(finalGrade == null ? null : new BigDecimal(finalGrade));
         e.setLetterGrade(letter);
         return e;

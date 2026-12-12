@@ -1,15 +1,22 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { calculateGrades, tkeys, useSectionStudents } from '../../api/teacherApi'
+import { calculateGrades, submitGrades, tkeys, useSectionStudents } from '../../api/teacherApi'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { QueryState } from '../../components/QueryState'
 import { label, num, plural } from '../../lib/format'
 
-export function StudentsTab({ sectionId }: { sectionId: number }) {
+export function StudentsTab({ sectionId, locked }: { sectionId: number; locked: boolean }) {
   const queryClient = useQueryClient()
   const students = useSectionStudents(sectionId)
   const calc = useMutation({
     mutationFn: () => calculateGrades(sectionId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tkeys.students(sectionId) }),
+  })
+  const submit = useMutation({
+    mutationFn: () => submitGrades(sectionId),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: tkeys.students(sectionId) })
+      queryClient.invalidateQueries({ queryKey: tkeys.sections })
+    },
   })
 
   return (
@@ -18,11 +25,20 @@ export function StudentsTab({ sectionId }: { sectionId: number }) {
         <>
           <div className="row-between">
             <p className="muted small">{plural(list.filter((s) => s.status === 'ACTIVE').length, 'active student')}</p>
-            <ConfirmButton label="Calculate final grades" busy={calc.isPending}
-                           question="Work out and save the final grade of every active student now?"
-                           confirmLabel="Calculate" onConfirm={() => calc.mutate()} />
+            {!locked && (
+              <div className="row">
+                <ConfirmButton label="Calculate final grades" busy={calc.isPending}
+                               question="Work out and save the final grade of every active student now? Students do not see it until you submit."
+                               confirmLabel="Calculate" onConfirm={() => calc.mutate()} />
+                <ConfirmButton label="Submit final grades" busy={submit.isPending}
+                               question="Submit the final grades? They are calculated again, students see them on their transcripts, and the section is locked until an admin reopens it."
+                               confirmLabel="Submit" onConfirm={() => submit.mutate()} />
+              </div>
+            )}
           </div>
           {calc.isError && <p className="error" role="alert">{calc.error.message}</p>}
+          {submit.isError && <p className="error" role="alert">{submit.error.message}</p>}
+          {submit.isSuccess && <p className="ok-text" role="status">Final grades submitted for {plural(submit.data.grades.length, 'student')}.</p>}
           {calc.isSuccess && <p className="ok-text" role="status">Final grades saved for {plural(calc.data.length, 'student')}.</p>}
           <table>
             <thead><tr><th>Student</th><th>Number</th><th>Email</th><th>Status</th><th>Final grade</th></tr></thead>

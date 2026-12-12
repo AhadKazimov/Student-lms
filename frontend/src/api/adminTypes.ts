@@ -45,6 +45,7 @@ export interface Section {
   capacity: number | null
   enrolled: number
   teachers: TeacherRef[]
+  gradesSubmittedAt: string | null
 }
 export interface Building { id: number; name: string; address: string | null }
 export interface Classroom {

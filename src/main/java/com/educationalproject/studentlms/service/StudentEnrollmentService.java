@@ -52,6 +52,7 @@ public class StudentEnrollmentService {
         if (!SECTION_OPEN.equalsIgnoreCase(courseSection.getStatus())) {
             throw new IllegalStateException("This course section is not open for enrollment");
         }
+        courseSection.requireGradesOpen();
         if (enrollmentRepository.existsByStudentIdAndCourseSectionId(student.getId(), courseSection.getId())) {
             throw new IllegalStateException("Already enrolled in this course section");
         }

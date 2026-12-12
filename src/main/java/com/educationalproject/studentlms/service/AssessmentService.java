@@ -65,6 +65,7 @@ public class AssessmentService {
             throw new SecurityException("You do not teach this course section");
         }
 
+        courseSection.requireGradesOpen();
         String title = InputValidation.requireText(request.getTitle(), "title", 150);
         checkPointsAndWeight(request.getMaxPoints(), request.getWeight());
         checkWeightFits(courseSection.getId(), null, request.getWeight());
@@ -155,6 +156,7 @@ public class AssessmentService {
         Assessment assessment = assessmentRepository.findById(assessmentId)
                 .orElseThrow(() -> new IllegalArgumentException("Assessment not found: " + assessmentId));
         teacherAccess.requireTeaches(teacherEmail, assessment.getCourseSection().getId());
+        assessment.getCourseSection().requireGradesOpen();
         return assessment;
     }
 

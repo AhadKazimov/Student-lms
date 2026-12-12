@@ -107,8 +107,11 @@ class StudentCourseServiceDbTest {
     void myEnrollmentsIncludeDroppedWithGradesAndTeacherIds() {
         CourseSection a = section(cs, "A", 30, "ACTIVE");
         CourseSection b = section(ma, "B", 30, "ACTIVE");
+        b.setGradesSubmittedAt(java.time.LocalDateTime.of(2027, 1, 20, 12, 0));
         assign(nigar, a);
-        enroll(me, a, "ACTIVE");
+        Enrollment running = enroll(me, a, "ACTIVE");
+        running.setFinalGrade(new BigDecimal("26.10"));
+        running.setLetterGrade("F");
         Enrollment dropped = enroll(me, b, "DROPPED");
         dropped.setFinalGrade(new BigDecimal("72.50"));
         dropped.setLetterGrade("C");
@@ -122,6 +125,11 @@ class StudentCourseServiceDbTest {
         assertThat(mine.get(0).credits()).isEqualTo(4);
         assertThat(mine.get(0).teachers()).containsExactly(new TeacherRef(nigar.getId(), "Test Huseynova"));
         assertThat(mine.get(1).letterGrade()).isEqualTo("C");
+        assertThat(mine.get(1).gradesSubmitted()).isTrue();
+        // Not submitted yet: the saved grade is not shown.
+        assertThat(mine.get(0).gradesSubmitted()).isFalse();
+        assertThat(mine.get(0).letterGrade()).isNull();
+        assertThat(mine.get(0).finalGrade()).isNull();
     }
 
     // ---------- open sections ----------

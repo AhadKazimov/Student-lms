@@ -457,6 +457,7 @@ public class AdminAcademicService {
         if (!"ACTIVE".equals(e.getStatus())) {
             throw new IllegalStateException("Only an ACTIVE enrollment can be dropped; this one is " + e.getStatus());
         }
+        e.getCourseSection().requireGradesOpen();
         e.setStatus("DROPPED");
         enrollmentRepository.save(e);
         audit.record(event("ENROLLMENT_DROPPED", "enrollment", e.getId()).section(e.getCourseSection().getId())
@@ -474,6 +475,7 @@ public class AdminAcademicService {
         }
         CourseSection section = courseSectionRepository.findByIdForUpdate(e.getCourseSection().getId())
                 .orElseThrow(() -> new IllegalArgumentException("Course section not found"));
+        section.requireGradesOpen();
         if (section.getCapacity() != null
                 && enrollmentRepository.countByCourseSectionIdAndStatus(section.getId(), "ACTIVE") >= section.getCapacity()) {
             throw new IllegalStateException("Section " + section.getSectionCode() + " is full");

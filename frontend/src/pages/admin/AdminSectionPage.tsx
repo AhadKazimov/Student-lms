@@ -5,7 +5,7 @@ import type { Section } from '../../api/adminTypes'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { QueryState } from '../../components/QueryState'
 import { SimpleForm } from '../../components/SimpleForm'
-import { date, dayName, label, num, time } from '../../lib/format'
+import { date, dateTime, dayName, label, num, time } from '../../lib/format'
 
 export function AdminSectionPage() {
   const id = Number(useParams().sectionId)
@@ -46,6 +46,7 @@ function SectionDetail({ s }: { s: Section }) {
         {s.courseName} · {s.semester} · {s.enrolled}{s.capacity != null ? ` of ${s.capacity}` : ''} students · {label(s.status)}
       </p>
       {remove.isError && <p className="error" role="alert">{remove.error.message}</p>}
+      <FinalGrades s={s} />
       {editing && (
         <SimpleForm title="Edit section" submitLabel="Save changes" busy={save.isPending}
                     error={save.isError ? save.error.message : null}
@@ -69,6 +70,39 @@ function SectionDetail({ s }: { s: Section }) {
       </div>
       <Enrollments sectionId={s.id} />
     </>
+  )
+}
+
+/** Whether the final grades are submitted, and reopening them (with a reason, which goes into the audit log). */
+function FinalGrades({ s }: { s: Section }) {
+  const [reopening, setReopening] = useState(false)
+  const [reason, setReason] = useState('')
+  const reopen = useWrite((why: string) => ({ method: 'POST', path: admin(`/course-sections/${s.id}/reopen-grades`), body: { reason: why } }))
+
+  if (!s.gradesSubmittedAt) return <p className="small">Final grades: <strong>not submitted yet</strong>.</p>
+  return (
+    <div className="notice" role="note">
+      <div className="row-between">
+        <span>Final grades submitted on {dateTime(s.gradesSubmittedAt)}. The section is locked.</span>
+        {!reopening && <button type="button" className="link" onClick={() => setReopening(true)}>Reopen grades…</button>}
+      </div>
+      {reopening && (
+        <form className="stack" onSubmit={(e) => {
+          e.preventDefault()
+          reopen.mutate(reason.trim(), { onSuccess: () => { setReopening(false); setReason('') } })
+        }}>
+          <label>Why are the grades being reopened?
+            <textarea rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+          </label>
+          <p className="muted small">The teacher can then change grades and must submit them again. Students' GPAs stop counting this section until then.</p>
+          <div className="row">
+            <button type="submit" disabled={!reason.trim() || reopen.isPending}>Reopen</button>
+            <button type="button" className="link" onClick={() => setReopening(false)}>Cancel</button>
+          </div>
+          {reopen.isError && <p className="error" role="alert">{reopen.error.message}</p>}
+        </form>
+      )}
+    </div>
   )
 }
 

@@ -68,6 +68,7 @@ public class SubmissionService {
                 .orElseThrow(() -> new IllegalArgumentException("Assessment not found: " + request.getAssessmentId()));
 
         Integer sectionId = assessment.getCourseSection().getId();
+        assessment.getCourseSection().requireGradesOpen();
         boolean enrolled = enrollmentRepository.existsByStudentIdAndCourseSectionId(student.getId(), sectionId);
         if (!enrolled) {
             throw new SecurityException("You are not enrolled in this course section");
@@ -106,6 +107,8 @@ public class SubmissionService {
         if (!teachesThisSection) {
             throw new SecurityException("You do not teach this course section");
         }
+
+        submission.getAssessment().getCourseSection().requireGradesOpen();
 
         BigDecimal score = request.getScore();
         BigDecimal maxPoints = submission.getAssessment().getMaxPoints();

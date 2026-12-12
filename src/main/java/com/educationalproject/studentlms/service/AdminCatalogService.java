@@ -170,7 +170,8 @@ public class AdminCatalogService {
                 .map(s -> new SectionView(s.getId(), s.getCourse().getId(), s.getCourse().getCourseCode(),
                         s.getCourse().getCourseName(), s.getSemester().getId(), s.getSemester().getName(),
                         s.getSectionCode(), s.getStatus(), s.getCapacity(),
-                        enrolled.getOrDefault(s.getId(), 0L), teachers.getOrDefault(s.getId(), List.of())))
+                        enrolled.getOrDefault(s.getId(), 0L), teachers.getOrDefault(s.getId(), List.of()),
+                        s.getGradesSubmittedAt()))
                 .toList();
     }
 

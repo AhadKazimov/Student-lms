@@ -111,11 +111,15 @@ CREATE TABLE `course_sections` (
   `section_code` varchar(30) NOT NULL,
   `capacity` int DEFAULT NULL,
   `status` varchar(30) DEFAULT NULL,
+  `grades_submitted_at` datetime DEFAULT NULL,
+  `grades_submitted_by` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `course_id` (`course_id`),
   KEY `semester_id` (`semester_id`),
+  KEY `fk_course_sections_grades_submitted_by` (`grades_submitted_by`),
   CONSTRAINT `course_sections_ibfk_1` FOREIGN KEY (`course_id`) REFERENCES `courses` (`id`),
-  CONSTRAINT `course_sections_ibfk_2` FOREIGN KEY (`semester_id`) REFERENCES `semesters` (`id`)
+  CONSTRAINT `course_sections_ibfk_2` FOREIGN KEY (`semester_id`) REFERENCES `semesters` (`id`),
+  CONSTRAINT `fk_course_sections_grades_submitted_by` FOREIGN KEY (`grades_submitted_by`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 CREATE TABLE `courses` (
   `id` int NOT NULL AUTO_INCREMENT,

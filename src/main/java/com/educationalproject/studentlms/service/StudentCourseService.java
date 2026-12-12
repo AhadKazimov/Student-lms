@@ -88,7 +88,9 @@ public class StudentCourseService {
                     return new MyEnrollment(e.getId(), s.getId(), s.getCourse().getCourseCode(),
                             s.getCourse().getCourseName(), s.getCourse().getCredits(), s.getSectionCode(),
                             s.getSemester().getName(), s.getStatus(), e.getStatus(), e.getEnrollmentDate(),
-                            e.getFinalGrade(), e.getLetterGrade(), teachers.getOrDefault(s.getId(), List.of()));
+                            // A final grade is only shown once the teacher has submitted it.
+                            s.gradesLocked() ? e.getFinalGrade() : null, s.gradesLocked() ? e.getLetterGrade() : null,
+                            teachers.getOrDefault(s.getId(), List.of()), s.gradesLocked());
                 })
                 .toList();
     }

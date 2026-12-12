@@ -34,7 +34,8 @@ public final class AdminViews {
 
     public record SectionView(Integer id, Integer courseId, String courseCode, String courseName,
                               Integer semesterId, String semester, String sectionCode, String status,
-                              Integer capacity, long enrolled, List<TeacherRef> teachers) {
+                              Integer capacity, long enrolled, List<TeacherRef> teachers,
+                              java.time.LocalDateTime gradesSubmittedAt) {
     }
 
     public record BuildingView(Integer id, String name, String address) {

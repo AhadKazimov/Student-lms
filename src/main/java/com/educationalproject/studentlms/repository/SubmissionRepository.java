@@ -11,6 +11,20 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
 
 public interface SubmissionRepository extends JpaRepository<Submission, Integer> {
+
+    /** Work handed in by the section's ACTIVE students that has no grade yet, by assessment then student. */
+    @Query("""
+            select s from Submission s
+            join fetch s.assessment a
+            join fetch s.student st
+            join fetch st.user u
+            where a.courseSection.id = :sectionId
+              and (s.status is null or s.status <> 'GRADED')
+              and exists (select e.id from Enrollment e
+                          where e.student = st and e.courseSection.id = :sectionId and e.status = 'ACTIVE')
+            order by a.title, u.lastName, u.firstName
+            """)
+    List<Submission> findUngradedInSection(@Param("sectionId") Integer sectionId);
     boolean existsByAssessmentIdAndStudentId(Integer assessmentId, Integer studentId);
     Optional<Submission> findByAssessmentIdAndStudentId(Integer assessmentId, Integer studentId);
 

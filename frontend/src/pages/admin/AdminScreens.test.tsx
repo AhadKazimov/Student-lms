@@ -378,6 +378,30 @@ describe('exam papers', () => {
   })
 })
 
+describe('final grades on the section page', () => {
+  it('reopens submitted grades only with a reason', async () => {
+    let current: Section = section(1, { gradesSubmittedAt: '2027-01-20T12:00:00' })
+    const server = adminBackend({
+      'GET /api/admin/course-sections': () => ok([current]),
+      'GET /api/admin/teachers': () => ok([]),
+      'GET /api/admin/class-schedules?courseSectionId=1': () => ok([]),
+      'GET /api/admin/course-sections/1/enrollments': () => ok([]),
+      'POST /api/admin/course-sections/1/reopen-grades': () => { current = { ...current, gradesSubmittedAt: null }; return ok({ message: 'done' }) },
+    })
+    renderApp('/admin/sections/1')
+    const user = userEvent.setup()
+
+    expect(await screen.findByRole('note')).toHaveTextContent('Final grades submitted on')
+    await user.click(screen.getByRole('button', { name: 'Reopen grades…' }))
+    expect(screen.getByRole('button', { name: 'Reopen' })).toBeDisabled()
+    await user.type(screen.getByLabelText('Why are the grades being reopened?'), 'Wrong HW1 score')
+    await user.click(screen.getByRole('button', { name: 'Reopen' }))
+
+    expect(await screen.findByText('not submitted yet')).toBeInTheDocument()
+    expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ reason: 'Wrong HW1 score' })
+  })
+})
+
 const entry = (id: number, extra: Partial<AuditEntry>): AuditEntry => ({
   id, at: '2026-09-15T10:30:00', actorUserId: 2, actorEmail: 'nigar@uni.edu', actorRole: 'TEACHER',
   action: 'GRADE_CHANGED', entityType: 'submission', entityId: 7, sectionId: 1, section: 'CS101-A (Fall 2026)',

@@ -65,6 +65,7 @@ public class AttendanceService {
             throw new SecurityException("You do not teach this course section");
         }
 
+        schedule.getCourseSection().requireGradesOpen();
         checkClassDate(schedule, date);
 
         Enrollment enrollment = enrollmentRepository.findByStudentIdAndCourseSectionId(request.getStudentId(), sectionId)

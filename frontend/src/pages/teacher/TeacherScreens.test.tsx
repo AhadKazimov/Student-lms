@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AssessmentSummary, ExamPaper, SubmissionRow } from '../../api/teacherTypes'
 import { fail, ok } from '../../test/fakeServer'
 import { renderApp } from '../../test/renderApp'
-import { assessments, meeting, row, summary, teacherBackend } from '../../test/teacher'
+import { assessments, cs101Section, meeting, row, summary, teacherBackend } from '../../test/teacher'
 
 beforeEach(() => {
   // Only the date is faked (timers stay real): Wednesday 16 September 2026, noon.
@@ -92,6 +92,42 @@ describe('students tab', () => {
     await user.click(screen.getByRole('button', { name: 'Calculate' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('sum to 70%')
+  })
+
+  it('submits final grades after confirming, then shows the section as locked', async () => {
+    let submitted: string | null = null
+    teacherBackend({
+      'GET /api/teacher/sections': () => ok([{ ...cs101Section, gradesSubmittedAt: submitted }]),
+      'GET /api/teacher/sections/1/students': () => ok(students),
+      'POST /api/teacher/sections/1/submit-grades': () => {
+        submitted = '2027-01-20T12:00:00'
+        return ok({ courseSectionId: 1, submittedAt: submitted, grades: [{ studentId: 1, studentName: 'Ali Valiyev', finalGrade: 87, letterGrade: 'B+' }] })
+      },
+    })
+    renderApp('/sections/1')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Submit final grades' }))
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+
+    expect(await screen.findByRole('note')).toHaveTextContent('Final grades were submitted on')
+    expect(screen.queryByRole('button', { name: 'Submit final grades' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Calculate final grades' })).not.toBeInTheDocument()
+  })
+
+  it('lists the ungraded work when submitting is refused', async () => {
+    teacherBackend({
+      'GET /api/teacher/sections/1/students': () => ok(students),
+      'POST /api/teacher/sections/1/submit-grades': () => fail(409, '1 piece of handed-in work is not graded yet: HW1 (Ali Valiyev)'),
+    })
+    renderApp('/sections/1')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Submit final grades' }))
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('HW1 (Ali Valiyev)')
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
   })
 })
 

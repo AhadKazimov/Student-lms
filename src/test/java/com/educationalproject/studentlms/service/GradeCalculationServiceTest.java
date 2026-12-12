@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.entity.CourseSection;
 import com.educationalproject.studentlms.dto.AssessmentGradeDetail;
 import com.educationalproject.studentlms.dto.FinalGradeResponse;
 import com.educationalproject.studentlms.entity.Assessment;
@@ -252,6 +253,7 @@ class GradeCalculationServiceTest {
         givenAssessments(assessment(1, "Only", Assessment.AssessmentType.FINAL, "100", "100"));
         givenSubmission(1, "GRADED", "91.5");
         Enrollment enrollment = new Enrollment();
+        enrollment.setCourseSection(new CourseSection());
         when(enrollmentRepository.findByStudentIdAndCourseSectionId(STUDENT, SECTION)).thenReturn(Optional.of(enrollment));
 
         FinalGradeResponse r = service.teacherCalculate("teacher@uni.edu", SECTION, STUDENT);

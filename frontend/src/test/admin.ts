@@ -19,7 +19,7 @@ export const users: AdminUser[] = [
 
 export function section(id: number, extra: Partial<Section> = {}): Section {
   return { id, courseId: 1, courseCode: 'CS101', courseName: 'Intro to Programming', semesterId: 1, semester: 'Fall 2026',
-           sectionCode: 'A', status: 'ACTIVE', capacity: 30, enrolled: 1, teachers: [{ id: 1, name: 'Nigar Huseynova' }], ...extra }
+           sectionCode: 'A', status: 'ACTIVE', capacity: 30, enrolled: 1, teachers: [{ id: 1, name: 'Nigar Huseynova' }], gradesSubmittedAt: null, ...extra }
 }
 
 export function slot(id: number, extra: Partial<Schedule> = {}): Schedule {

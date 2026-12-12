@@ -44,7 +44,7 @@ A new `audit_log` table, written in the same transaction as the change it record
 - Each section page gets a **History** link.
 - No endpoint edits or deletes log rows.
 
-## Phase H2: submitting and locking grades
+## Phase H2: submitting and locking grades ✅ done
 New columns on `course_sections`: `grades_submitted_at` and `grades_submitted_by`.
 
 **Teacher: "Submit final grades"**

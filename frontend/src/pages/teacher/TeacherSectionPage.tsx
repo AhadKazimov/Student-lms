@@ -1,7 +1,7 @@
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useTeacherSections } from '../../api/teacherApi'
 import { QueryState } from '../../components/QueryState'
-import { label } from '../../lib/format'
+import { dateTime, label } from '../../lib/format'
 import { AssessmentsTab } from './AssessmentsTab'
 import { AttendanceTab } from './AttendanceTab'
 import { MaterialsTab } from './MaterialsTab'
@@ -34,6 +34,12 @@ export function TeacherSectionPage() {
                 Section {s.sectionCode} · {s.semester}
                 {s.status && s.status !== 'ACTIVE' && <> · <strong>{label(s.status)}</strong></>}
               </p>
+              {s.gradesSubmittedAt && (
+                <p className="notice" role="note">
+                  Final grades were submitted on {dateTime(s.gradesSubmittedAt)}. The section is locked: grades, attendance
+                  and assessments can no longer change. Ask an admin to reopen it if something needs correcting.
+                </p>
+              )}
               <div role="tablist" className="tabs">
                 {TABS.map((t) => (
                   <button key={t.id} type="button" role="tab" aria-selected={tab === t.id}
@@ -44,7 +50,7 @@ export function TeacherSectionPage() {
                 ))}
               </div>
               <div role="tabpanel">
-                {tab === 'students' && <StudentsTab sectionId={s.courseSectionId} />}
+                {tab === 'students' && <StudentsTab sectionId={s.courseSectionId} locked={s.gradesSubmittedAt != null} />}
                 {tab === 'assessments' && <AssessmentsTab sectionId={s.courseSectionId} />}
                 {tab === 'materials' && <MaterialsTab sectionId={s.courseSectionId} />}
                 {tab === 'attendance' && <AttendanceTab section={s} />}

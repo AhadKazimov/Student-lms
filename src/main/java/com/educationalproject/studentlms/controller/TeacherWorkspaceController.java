@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.controller;
 
+import com.educationalproject.studentlms.dto.GradeSubmissionViews.GradesSubmitted;
+import com.educationalproject.studentlms.service.GradeSubmissionService;
 import com.educationalproject.studentlms.dto.AssessmentResponse;
 import com.educationalproject.studentlms.dto.MaterialResponse;
 import com.educationalproject.studentlms.dto.TeacherViews.AssessmentSubmissions;
@@ -38,10 +40,13 @@ public class TeacherWorkspaceController {
     private final AssessmentService assessmentService;
     private final MaterialService materialService;
     private final GradeCalculationService gradeCalculationService;
+    private final GradeSubmissionService gradeSubmissionService;
 
     public TeacherWorkspaceController(TeacherWorkspaceService workspace, AssessmentService assessmentService,
-                                      MaterialService materialService, GradeCalculationService gradeCalculationService) {
+                                      MaterialService materialService, GradeCalculationService gradeCalculationService,
+                                      GradeSubmissionService gradeSubmissionService) {
         this.workspace = workspace;
+        this.gradeSubmissionService = gradeSubmissionService;
         this.assessmentService = assessmentService;
         this.materialService = materialService;
         this.gradeCalculationService = gradeCalculationService;
@@ -71,6 +76,12 @@ public class TeacherWorkspaceController {
     @PostMapping("/sections/{id}/calculate-grades")
     public List<ClassGrade> calculateGrades(@PathVariable Integer id, Authentication auth) {
         return gradeCalculationService.teacherCalculateAll(auth.getName(), id);
+    }
+
+    /** Calculates and submits the final grades, which locks the section until an admin reopens it. */
+    @PostMapping("/sections/{id}/submit-grades")
+    public GradesSubmitted submitGrades(@PathVariable Integer id, Authentication auth) {
+        return gradeSubmissionService.submit(auth.getName(), id);
     }
 
     @GetMapping("/assessments/{id}/submissions")

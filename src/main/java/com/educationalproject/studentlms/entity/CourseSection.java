@@ -33,4 +33,25 @@ public class CourseSection {
 
     @Column(length = 30)
     private String status;
+
+    /** When the teacher submitted the final grades; null while grades are open. Submitted grades are locked. */
+    @Column(name = "grades_submitted_at")
+    private java.time.LocalDateTime gradesSubmittedAt;
+
+    /** The user id of whoever submitted them. */
+    @Column(name = "grades_submitted_by")
+    private Integer gradesSubmittedBy;
+
+    /** True once final grades are submitted: grading, attendance, assessments and enrollments are locked. */
+    public boolean gradesLocked() {
+        return gradesSubmittedAt != null;
+    }
+
+    /** Refuses a change to a section whose grades are submitted (409). */
+    public void requireGradesOpen() {
+        if (gradesLocked()) {
+            throw new IllegalStateException("Final grades for this section were submitted on "
+                    + gradesSubmittedAt.toLocalDate() + "; it is locked until an admin reopens it");
+        }
+    }
 }

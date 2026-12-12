@@ -170,7 +170,7 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 | POST | `/api/teachers/register` | `firstName`, `lastName`, `email`, `password`, `departmentId`, optional `specializationId`, `academicTitle`, `officeNumber` | |
 | GET | `/api/admin/students` | | All students |
 | GET | `/api/admin/students/{id}` | | One student with details |
-| GET | `/api/admin/students/{id}/transcript` | | Also saves the GPA on the student |
+| GET | `/api/admin/students/{id}/transcript` | | Read only: counts submitted sections only |
 | GET | `/api/admin/teachers` | | All teachers |
 | GET | `/api/admin/teachers/{id}/feedback` | | Ratings and comments (student not shown) |
 | GET | `/api/admin/departments` | | Id, code, name |
@@ -202,6 +202,7 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 | GET | `/api/admin/course-sections/{id}/enrollments` | | Every enrollment, including dropped ones, with final grades |
 | POST | `/api/admin/enrollments/{id}/drop` | | Status becomes `DROPPED`; grades, submissions and attendance are kept |
 | POST | `/api/admin/enrollments/{id}/reinstate` | | Back to `ACTIVE`, if the section has room |
+| POST | `/api/admin/course-sections/{id}/reopen-grades` | `reason` (required, up to 500) | Unlocks a section whose final grades were submitted; the teacher must submit again. The reason goes into the audit log |
 | PUT | `/api/admin/buildings/{id}` | `name`, optional `address` | |
 | DELETE | `/api/admin/buildings/{id}` | | Only a building with no classrooms |
 | PUT | `/api/admin/classrooms/{id}` | `roomNumber`, optional `capacity`, `roomType` | The building cannot change |
@@ -230,7 +231,8 @@ Teachers can only act on sections they are assigned to.
 | DELETE | `/api/teacher/materials/{id}` | | |
 | POST | `/api/teacher/grade` | `submissionId`, `score`, `feedback` | Score from 0 to the assessment's max points |
 | POST | `/api/teacher/calculate-grade` | `courseSectionId`, `studentId` | Calculates and saves the final grade |
-| POST | `/api/teacher/sections/{id}/calculate-grades` | | Calculates and saves the final grade of every active student; nothing is saved unless the weights add up to exactly 100 |
+| POST | `/api/teacher/sections/{id}/calculate-grades` | | Calculates and saves the final grade of every active student; nothing is saved unless the weights add up to exactly 100. Students do not see it until it is submitted |
+| POST | `/api/teacher/sections/{id}/submit-grades` | | Calculates the final grades, locks the section and saves each student's GPA. 409 while handed-in work is ungraded (the first ten are listed) or the weights do not add up to 100 |
 | POST | `/api/teacher/attendance` | `scheduleId`, `studentId`, `date`, `status`, `note` | `status`: `PRESENT`, `ABSENT`, `LATE`, `EXCUSED`. The date must fall on the class's weekday and inside its semester. Marking the same student, class and date again **changes** the mark. Only active students can be marked |
 | POST | `/api/teacher/exams` | `courseSectionId`, `examType`, `fileUrl` | Sent to the admin for review |
 | GET | `/api/teacher/exams` | | Your exam papers and their review status |
@@ -279,6 +281,8 @@ Students can only act on sections they are enrolled in.
 - Each assessment counts `score / maxPoints × weight`. Work that is missing or not graded yet counts as 0.
 - Letter grades: **A** ≥ 90, **B** ≥ 80, **C** ≥ 70, **D** ≥ 60, otherwise **F**.
 - GPA is weighted by credits: A = 4, B = 3, C = 2, D = 1, F = 0. Courses without a final grade are left out.
+- **Submitting final grades.** A final grade counts, on the transcript, in the GPA and on the student's course list, only once the teacher has submitted the section's grades. Before that, students see their graded work so far on the course page. Dropped courses never count. The GPA saved on the student is updated when grades are submitted or reopened; reading a transcript never writes anything.
+- **A submitted section is locked** (409): teachers cannot grade, mark attendance, calculate grades or create, edit or delete assessments; students cannot hand in work or enroll; admins cannot drop or reinstate students. Everyone can still read it, and teachers can still post materials. An admin can **reopen** it with a reason.
 
 ### Late work
 Submissions after the due date are accepted. The response shows `submittedAt`, `dueDate` and `late: true`. Submitting exactly at the due date is on time; an assessment with no due date is never late.
@@ -308,10 +312,10 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 455 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twelve test classes need MySQL running with the settings above:
+Backend: 465 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Thirteen test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
-- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest` and `AuditDbTest` run the timetable, clash, attendance, admin, term, student, teacher and audit log queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change.
+- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `AuditDbTest` and `GradeSubmissionDbTest` run the timetable, clash, attendance, admin, term, student, teacher and audit log and grade-submission queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change.
 
 Frontend (in `frontend/`): `npm test` runs the tests (a fake backend, no server needed), `npm run typecheck` and `npm run lint` check the code. GitHub runs these and a production build too, and also packages the jar and checks it has the web app and no secrets file.
 

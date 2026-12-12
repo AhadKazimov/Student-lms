@@ -60,6 +60,10 @@ export const markAttendance = (scheduleId: number, studentId: number, date: stri
 export const calculateGrades = (sectionId: number) =>
   api<ClassGrade[]>(`${T}/sections/${sectionId}/calculate-grades`, { method: 'POST' })
 
+export const submitGrades = (sectionId: number) =>
+  api<{ courseSectionId: number; submittedAt: string; grades: ClassGrade[] }>(
+    `${T}/sections/${sectionId}/submit-grades`, { method: 'POST' })
+
 export const submitExam = (courseSectionId: number, examType: string, fileUrl: string) =>
   api<ExamPaper>(`${T}/exams`, { method: 'POST', body: { courseSectionId, examType, fileUrl: fileUrl.trim() } })
 

@@ -11,7 +11,7 @@ export const nigar = { id: 7, name: 'Nigar Huseynova' }
 export const cs101: MyEnrollment = {
   enrollmentId: 1, courseSectionId: 1, courseCode: 'CS101', courseName: 'Intro to Programming', credits: 3,
   sectionCode: 'A', semester: 'Fall 2026', sectionStatus: 'ACTIVE', status: 'ACTIVE', enrollmentDate: '2026-09-01',
-  finalGrade: null, letterGrade: null, teachers: [nigar],
+  finalGrade: null, letterGrade: null, teachers: [nigar], gradesSubmitted: false,
 }
 
 export const monday9: TimetableEntry = {

@@ -101,6 +101,7 @@ public class GradeCalculationService {
 
     /** Saves the final grade, and records it in the audit log when it changed. */
     private void saveFinalGrade(Enrollment enrollment, FinalGradeResponse response, Integer courseSectionId) {
+        enrollment.getCourseSection().requireGradesOpen();
         var before = values("finalGrade", enrollment.getFinalGrade(), "letterGrade", enrollment.getLetterGrade());
         enrollment.setFinalGrade(response.getFinalGrade());
         enrollment.setLetterGrade(response.getLetterGrade());

@@ -16,7 +16,7 @@ public final class StudentViews {
     public record MyEnrollment(Integer enrollmentId, Integer courseSectionId, String courseCode, String courseName,
                                Integer credits, String sectionCode, String semester, String sectionStatus,
                                String status, LocalDate enrollmentDate, BigDecimal finalGrade, String letterGrade,
-                               List<TeacherRef> teachers) {
+                               List<TeacherRef> teachers, boolean gradesSubmitted) {
     }
 
     public record ClassTime(String dayOfWeek, LocalTime startTime, LocalTime endTime, String building,
