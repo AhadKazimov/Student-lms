@@ -99,6 +99,7 @@ Found and fixed on the way: a token issued in the same second as a password chan
 - The README and this plan get updated.
 
 ## Later
+Planned in [later-plan.md](later-plan.md).
 - Sign-in through the university's own accounts (single sign-on).
 - Email notifications.
 - Bulk import of students and courses.
