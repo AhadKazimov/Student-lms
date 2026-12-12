@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.service;
 
+import org.springframework.transaction.annotation.Isolation;
 import com.educationalproject.studentlms.dto.AssignTeacherRequest;
 import com.educationalproject.studentlms.dto.BuildingRequest;
 import com.educationalproject.studentlms.dto.ClassScheduleRequest;
@@ -262,7 +263,8 @@ public class AdminAcademicService {
      * Section code, capacity and status. Status: ACTIVE (open for enrollment), CLOSED (no new enrollments)
      * or CANCELLED. Capacity cannot drop below the number of students actively enrolled.
      */
-    @Transactional
+    // READ COMMITTED: the enrolled count after the section lock must see enrollments committed meanwhile.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void updateSection(Integer id, UpdateSectionRequest request) {
         CourseSection section = courseSectionRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + id));
@@ -474,7 +476,8 @@ public class AdminAcademicService {
     }
 
     /** Puts a dropped student back, if the section still has room. */
-    @Transactional
+    // READ COMMITTED: the capacity check after the section lock must see enrollments committed meanwhile.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void reinstateEnrollment(Integer enrollmentId) {
         Enrollment e = enrollmentRepository.findById(enrollmentId)
                 .orElseThrow(() -> new IllegalArgumentException("Enrollment not found: " + enrollmentId));

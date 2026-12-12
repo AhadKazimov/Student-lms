@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.service;
 
+import org.springframework.transaction.annotation.Isolation;
 import com.educationalproject.studentlms.dto.EnrollRequest;
 import com.educationalproject.studentlms.dto.EnrollmentResponse;
 import com.educationalproject.studentlms.dto.MaterialResponse;
@@ -35,7 +36,8 @@ public class StudentEnrollmentService {
         this.materialRepository = materialRepository;
     }
 
-    @Transactional
+    // READ COMMITTED: once the section lock is granted, the count must see what others committed meanwhile.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public EnrollmentResponse enroll(String studentEmail, EnrollRequest request) {
         User user = userRepository.findByEmail(studentEmail)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + studentEmail));

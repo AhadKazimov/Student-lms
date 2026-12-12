@@ -219,7 +219,13 @@ What was built differs from the plan below in a few places:
 
   A real sign-in can only be tried once IT has made the app registration.
 
-## Phase L6: load test of enrollment at the start of a term
+## Phase L6: load test of enrollment at the start of a term ✅ done
+Results and the change they led to are in [load-test.md](load-test.md). In short:
+- The planned minute passed easily: the 95th percentile was 34 ms for enrollments and 117 ms for logins.
+- Squeezing everyone into 10 seconds put 4 sections over capacity, a snapshot-read race. Enrolling,
+  reinstating and capacity edits now run at READ COMMITTED, with a regression test.
+- Under that burst, logins are limited by password hashing and the 10-connection pool on one PC.
+
 - **Tool:** Gatling, run through Maven, so the test lives in the repository and needs nothing installed.
 - **Never against the real database:** the test builds a scratch database `lms_load` from the migrations,
   fills it with test data, runs the app against it, and drops it afterwards.

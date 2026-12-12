@@ -15,6 +15,12 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Integer>
     boolean existsByStudentIdAndCourseSectionId(Integer studentId, Integer courseSectionId);
     List<Enrollment> findByStudentId(Integer studentId);
     Optional<Enrollment> findByStudentIdAndCourseSectionId(Integer studentId, Integer courseSectionId);
+    /**
+     * For a capacity check after locking the section (findByIdForUpdate), call this in a READ COMMITTED
+     * transaction. Under MySQL's default REPEATABLE READ, the count would come from the snapshot taken at the
+     * transaction's first read, before the lock was granted, and miss enrollments that other requests committed
+     * while this one waited. The load test found sections over capacity that way.
+     */
     long countByCourseSectionIdAndStatus(Integer courseSectionId, String status);
 
     /** [courseSectionId, number of ACTIVE enrollments] for the given sections. */
