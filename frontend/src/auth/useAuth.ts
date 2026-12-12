@@ -13,6 +13,8 @@ export interface AuthState {
   retry: () => void
   login: (email: string, password: string) => Promise<Me>
   logout: () => void
+  /** After a password change: keep this session going with the new token (the old one no longer works). */
+  passwordChanged: (token: string) => Promise<void>
 }
 
 export const AuthContext = createContext<AuthState | null>(null)

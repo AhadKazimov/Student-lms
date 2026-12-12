@@ -44,6 +44,14 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
+    /** Too many failed logins: 429 with Retry-After in seconds. */
+    @ExceptionHandler(com.educationalproject.studentlms.security.TooManyAttemptsException.class)
+    public ResponseEntity<Map<String, String>> handleTooMany(com.educationalproject.studentlms.security.TooManyAttemptsException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", String.valueOf(e.retryAfterSeconds()))
+                .body(Map.of("error", e.getMessage()));
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, String>> handleDataIntegrity(DataIntegrityViolationException e) {
         return build(HttpStatus.CONFLICT, "A record with this unique value already exists, or a required reference is invalid.");

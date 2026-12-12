@@ -12,4 +12,7 @@ public class StudentResponse {
     private String email;
     private String specializationName;
     private Integer admissionYear;
+    /** The new account's one-time login code, shown only in this reply. */
+    private String oneTimeCode;
+    private java.time.LocalDateTime codeExpiresAt;
 }

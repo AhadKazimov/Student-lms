@@ -36,7 +36,8 @@ public class AccountController {
     @PostMapping("/password")
     public ResponseEntity<Map<String, String>> changePassword(@RequestBody ChangePasswordRequest request,
                                                               Authentication authentication) {
-        accountService.changeOwnPassword(authentication.getName(), request);
-        return ResponseEntity.ok(Map.of("message", "Password changed"));
+        // Other sessions end; the new token keeps this one going.
+        String token = accountService.changeOwnPassword(authentication.getName(), request);
+        return ResponseEntity.ok(Map.of("message", "Password changed", "token", token));
     }
 }

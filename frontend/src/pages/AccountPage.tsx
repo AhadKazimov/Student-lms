@@ -5,13 +5,14 @@ import { useAuth } from '../auth/useAuth'
 import { label } from '../lib/format'
 
 export function AccountPage() {
-  const { user } = useAuth()
+  const { user, passwordChanged } = useAuth()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [repeat, setRepeat] = useState('')
   const mutation = useMutation({
     mutationFn: () => changePassword(current, next),
-    onSuccess: () => { setCurrent(''); setNext(''); setRepeat('') },
+    // Other sessions end; this one goes on with the new token.
+    onSuccess: async (res) => { await passwordChanged(res.token); setCurrent(''); setNext(''); setRepeat('') },
   })
 
   const problem =
@@ -49,7 +50,7 @@ export function AccountPage() {
         </label>
         {problem && <p className="error">{problem}</p>}
         {mutation.isError && <p className="error" role="alert">{mutation.error.message}</p>}
-        {mutation.isSuccess && <p className="ok-text" role="status">Password changed.</p>}
+        {mutation.isSuccess && <p className="ok-text" role="status">Password changed. You are logged out everywhere else.</p>}
         <button type="submit" disabled={!current || !next || next !== repeat || problem !== null || mutation.isPending}>
           {mutation.isPending ? 'Saving…' : 'Change password'}
         </button>

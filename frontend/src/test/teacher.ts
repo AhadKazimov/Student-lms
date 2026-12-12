@@ -4,7 +4,7 @@ import type { Me } from '../api/types'
 import { fakeServer, ok, type Reply } from './fakeServer'
 
 export const nigarMe: Me = {
-  id: 2, firstName: 'Nigar', lastName: 'Huseynova', email: 'nigar@uni.edu', role: 'TEACHER', studentId: null, teacherId: 1,
+  id: 2, firstName: 'Nigar', lastName: 'Huseynova', email: 'nigar@uni.edu', role: 'TEACHER', studentId: null, teacherId: 1, mustChangePassword: false,
 }
 
 export const cs101Section: TeacherSection = {

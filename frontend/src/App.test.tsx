@@ -8,7 +8,7 @@ import { renderApp } from './test/renderApp'
 
 const ali: Me = {
   id: 3, firstName: 'Ali', lastName: 'Valiyev', email: 'ali@uni.edu',
-  role: 'STUDENT', studentId: 1, teacherId: null,
+  role: 'STUDENT', studentId: 1, teacherId: null, mustChangePassword: false,
 }
 const nigar: Me = { ...ali, id: 2, firstName: 'Nigar', lastName: 'Huseynova', role: 'TEACHER', studentId: null, teacherId: 1 }
 

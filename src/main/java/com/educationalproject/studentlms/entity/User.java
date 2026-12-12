@@ -44,6 +44,21 @@ public class User {
     @Column(name = "is_active")
     private Boolean isActive = true;
 
+    /** Set by a one-time code: until the user picks a new password, they can do nothing else. */
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword;
+
+    /** Login tokens issued before this moment are refused. */
+    @Column(name = "password_changed_at")
+    private LocalDateTime passwordChangedAt;
+
+    /** BCrypt hash of the current one-time login code, or null. The code itself is never stored. */
+    @Column(name = "reset_code_hash", length = 100)
+    private String resetCodeHash;
+
+    @Column(name = "reset_code_expires_at")
+    private LocalDateTime resetCodeExpiresAt;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MyAssessment, OpenSection } from '../api/types'
 import { fail, ok } from '../test/fakeServer'
 import { renderApp } from '../test/renderApp'
-import { assessment, cs101, nigar, section, studentBackend } from '../test/student'
+import { ali, assessment, cs101, nigar, section, studentBackend } from '../test/student'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -263,7 +263,7 @@ describe('courses and dashboard', () => {
 
 describe('account', () => {
   it('checks the new password before sending it', async () => {
-    const server = studentBackend({ 'POST /api/account/password': () => ok({ message: 'Password changed' }) })
+    const server = studentBackend({ 'POST /api/account/password': () => ok({ message: 'Password changed', token: 'tok-2' }) })
     renderApp('/account')
     const user = userEvent.setup()
 
@@ -280,8 +280,10 @@ describe('account', () => {
     await user.type(screen.getByLabelText('New password again'), 'new-secret-1')
     await user.click(screen.getByRole('button', { name: 'Change password' }))
 
-    expect(await screen.findByText('Password changed.')).toBeInTheDocument()
+    expect(await screen.findByText('Password changed. You are logged out everywhere else.')).toBeInTheDocument()
     expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ currentPassword: 'old-secret', newPassword: 'new-secret-1' })
+    // The old token stops working: this session goes on with the new one.
+    expect(server.calls.at(-1)?.headers.Authorization).toBe('Bearer tok-2')
     expect(screen.getByLabelText('Current password')).toHaveValue('')
   })
 
@@ -343,5 +345,27 @@ describe('messages', () => {
 
     expect(await screen.findByText('No messages yet. Say hello!')).toBeInTheDocument()
     expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ recipientId: 2 })
+  })
+})
+
+describe('choosing a new password after a one-time code', () => {
+  it('shows only the new-password screen until it is saved, then the app', async () => {
+    let mustChange = true
+    const server = studentBackend({
+      'GET /api/account/me': () => ok({ ...ali, mustChangePassword: mustChange }),
+      'POST /api/account/password': () => { mustChange = false; return ok({ message: 'Password changed', token: 'tok-2' }) },
+    })
+    renderApp('/')
+    const user = userEvent.setup()
+
+    expect(await screen.findByRole('heading', { name: 'Choose a new password' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('New password'), 'my-own-secret')
+    await user.type(screen.getByLabelText('New password again'), 'my-own-secret')
+    await user.click(screen.getByRole('button', { name: 'Save and continue' }))
+
+    expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Choose a new password' })).not.toBeInTheDocument()
+    expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ currentPassword: null, newPassword: 'my-own-secret' })
   })
 })

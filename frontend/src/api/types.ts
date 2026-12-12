@@ -6,6 +6,8 @@ export interface LoginResponse {
   token: string
   email: string
   role: Role
+  /** Logged in with a one-time code (or a starting password): a new password must be chosen first. */
+  mustChangePassword: boolean
 }
 
 /** GET /api/account/me */
@@ -17,6 +19,8 @@ export interface Me {
   role: Role
   studentId: number | null
   teacherId: number | null
+  /** Until a new password is chosen, nothing else can be used. */
+  mustChangePassword: boolean
 }
 
 // Times come as "09:00:00", dates as "2026-09-07", date-times as "2026-10-15T23:59:00" (server local time).

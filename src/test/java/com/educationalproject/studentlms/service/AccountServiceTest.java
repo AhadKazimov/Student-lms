@@ -1,7 +1,9 @@
 package com.educationalproject.studentlms.service;
 
 import com.educationalproject.studentlms.dto.ChangePasswordRequest;
-import com.educationalproject.studentlms.dto.ResetPasswordRequest;
+import com.educationalproject.studentlms.dto.OneTimeCodeResponse;
+import com.educationalproject.studentlms.security.JwtService;
+import com.educationalproject.studentlms.security.OneTimeCodes;
 import com.educationalproject.studentlms.dto.UserAccountResponse;
 import com.educationalproject.studentlms.entity.User;
 import com.educationalproject.studentlms.repository.UserRepository;
@@ -14,6 +16,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,14 +36,19 @@ class AccountServiceTest {
     static final String ADMIN_EMAIL = "admin@university.edu";
     static final String OLD = "old-password-1";
 
+    static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 12, 10, 0);
+    static final Clock CLOCK = Clock.fixed(NOW.atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
+
     @Mock UserRepository userRepository;
+    @Mock JwtService jwtService;
     final PasswordEncoder encoder = new BCryptPasswordEncoder(4); // low cost: fast tests, same behaviour
     AccountService service;
     User user;
 
     @BeforeEach
     void setUp() {
-        service = new AccountService(userRepository, encoder, audit);
+        service = new AccountService(userRepository, encoder, audit, new OneTimeCodes(encoder), jwtService, CLOCK);
+        lenient().when(jwtService.generateToken(any(), any())).thenReturn("new-token");
         user = new User();
         user.setId(3);
         user.setFirstName("Ali");
@@ -62,6 +72,26 @@ class AccountServiceTest {
             assertThat(user.getPasswordHash()).doesNotContain("brand-new-pass");
             assertThat(encoder.matches("brand-new-pass", user.getPasswordHash())).isTrue();
             assertThat(encoder.matches(OLD, user.getPasswordHash())).isFalse();
+        }
+
+        @Test
+        void endsOtherSessionsAndReturnsANewToken() {
+            user.setMustChangePassword(true);
+
+            String token = service.changeOwnPassword("ali@university.edu", change(null, "brand-new-pass"));
+
+            assertThat(token).isEqualTo("new-token");
+            assertThat(user.getPasswordChangedAt()).isEqualTo(NOW);
+            assertThat(user.isMustChangePassword()).isFalse();
+        }
+
+        @Test
+        void commonPasswordsAndTheEmailAreRefused() {
+            assertThatThrownBy(() -> service.changeOwnPassword("ali@university.edu", change(OLD, "Password123")))
+                    .hasMessage("newPassword is too common; choose one that is harder to guess");
+            assertThatThrownBy(() -> service.changeOwnPassword("ali@university.edu", change(OLD, "ALI@university.edu")))
+                    .hasMessage("newPassword must not be your email address");
+            verify(userRepository, never()).save(any());
         }
 
         @Test
@@ -123,21 +153,18 @@ class AccountServiceTest {
         }
 
         @Test
-        void resetSetsNewPasswordWithoutTheOldOne() {
-            ResetPasswordRequest r = new ResetPasswordRequest();
-            r.setNewPassword("temporary-pass");
+        void aOneTimeCodeReplacesThePasswordAndOnlyItsHashIsKept() {
+            OneTimeCodeResponse r = service.issueCode(3);
 
-            service.resetPassword(3, r);
-
-            assertThat(encoder.matches("temporary-pass", user.getPasswordHash())).isTrue();
-        }
-
-        @Test
-        void resetChecksLength() {
-            ResetPasswordRequest r = new ResetPasswordRequest();
-            r.setNewPassword("x".repeat(73));
-
-            assertThatThrownBy(() -> service.resetPassword(3, r)).hasMessage("newPassword must be at most 72 characters");
+            assertThat(r.code()).matches("[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}");
+            assertThat(r.expiresAt()).isEqualTo(NOW.plusHours(24));
+            assertThat(user.getResetCodeHash()).doesNotContain(r.code());
+            assertThat(encoder.matches(r.code().replace("-", ""), user.getResetCodeHash())).isTrue();
+            assertThat(encoder.matches(OLD, user.getPasswordHash())).isFalse();
+            assertThat(user.isMustChangePassword()).isTrue();
+            assertThat(user.getPasswordChangedAt()).isEqualTo(NOW);
+            verify(audit).record(org.mockito.ArgumentMatchers.argThat(e ->
+                    e.action().equals("RESET_CODE_ISSUED") && !e.details().toString().contains(r.code())));
         }
 
         @Test

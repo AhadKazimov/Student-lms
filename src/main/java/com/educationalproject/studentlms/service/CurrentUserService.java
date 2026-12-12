@@ -32,6 +32,6 @@ public class CurrentUserService {
         Integer teacherId = u.getRole() == User.Role.TEACHER
                 ? teacherRepository.findByUserId(u.getId()).map(t -> t.getId()).orElse(null) : null;
         return new MeResponse(u.getId(), u.getFirstName(), u.getLastName(), u.getEmail(),
-                u.getRole() == null ? null : u.getRole().name(), studentId, teacherId);
+                u.getRole() == null ? null : u.getRole().name(), studentId, teacherId, u.isMustChangePassword());
     }
 }

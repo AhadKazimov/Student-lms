@@ -26,6 +26,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -44,7 +46,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                 "app.jwt.expiration-ms=3600000"
         })
 @Import({SecurityConfig.class, JwtService.class, CustomUserDetailsService.class, SecurityRulesTest.ProbeController.class,
-        GlobalExceptionHandler.class})
+        GlobalExceptionHandler.class, AuthService.class, LoginAttemptLimiter.class, OneTimeCodes.class,
+        com.educationalproject.studentlms.config.ClockConfig.class})
 class SecurityRulesTest {
 
     static final String SECRET = "test-secret-key-that-is-long-enough-for-hs256-signing";
@@ -58,6 +61,7 @@ class SecurityRulesTest {
         @GetMapping("/api/student/probe-query") String studentQuery(@RequestParam Integer semesterId) { return "ok"; }
         @GetMapping("/api/messages/probe") String messages() { return "ok"; }
         @PostMapping("/api/account/password") String changePassword() { return "ok"; }
+        @GetMapping("/api/account/me") String me() { return "ok"; }
         @GetMapping("/api/students/probe") String studentsOther() { return "ok"; }
         @PostMapping("/api/students/register") String registerStudent() { return "ok"; }
         @PostMapping("/api/teachers/register") String registerTeacher() { return "ok"; }
@@ -68,6 +72,8 @@ class SecurityRulesTest {
     @Autowired PasswordEncoder passwordEncoder;
 
     @MockitoBean UserRepository userRepository;
+    @MockitoBean com.educationalproject.studentlms.service.AuditService audit;
+    @Autowired OneTimeCodes codes;
 
     @BeforeEach
     void users() {
@@ -247,6 +253,53 @@ class SecurityRulesTest {
                     .andExpect(jsonPath("$.error").value("This account is deactivated"));
         }
 
+        @Test
+        void afterFiveFailuresTheEmailIsBlockedEvenForTheRightPassword() throws Exception {
+            User u = givenUser("guesser@uni.edu", User.Role.STUDENT, true);
+            for (int i = 0; i < 5; i++) {
+                login("guesser@uni.edu", "wrong-" + i).andExpect(status().isBadRequest());
+            }
+
+            login("guesser@uni.edu", "Password-123")
+                    .andExpect(status().isTooManyRequests())
+                    .andExpect(header().exists("Retry-After"))
+                    .andExpect(jsonPath("$.error").value("Too many failed logins. Try again in 15 minutes."));
+            assertThat(u.getEmail()).isEqualTo("guesser@uni.edu");
+        }
+
+        @Test
+        void unknownEmailsCountTowardTheLimitToo() throws Exception {
+            when(userRepository.findByEmail("ghost@uni.edu")).thenReturn(Optional.empty());
+            for (int i = 0; i < 5; i++) {
+                login("ghost@uni.edu", "Password-123").andExpect(status().isBadRequest());
+            }
+            login("ghost@uni.edu", "Password-123").andExpect(status().isTooManyRequests());
+        }
+
+        @Test
+        void aOneTimeCodeLogsInOnceAndRequiresANewPassword() throws Exception {
+            User u = givenUser("coded@uni.edu", User.Role.STUDENT, true);
+            u.setResetCodeHash(codes.hash("ABCD-EFGH-JKMN"));
+            u.setResetCodeExpiresAt(java.time.LocalDateTime.now().plusHours(1));
+
+            login("coded@uni.edu", "abcd efgh jkmn")
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.mustChangePassword").value(true));
+            assertThat(u.isMustChangePassword()).isTrue();
+            assertThat(u.getResetCodeHash()).isNull();
+
+            login("coded@uni.edu", "ABCD-EFGH-JKMN").andExpect(status().isBadRequest());
+        }
+
+        @Test
+        void anExpiredCodeDoesNotWork() throws Exception {
+            User u = givenUser("late@uni.edu", User.Role.STUDENT, true);
+            u.setResetCodeHash(codes.hash("ABCD-EFGH-JKMN"));
+            u.setResetCodeExpiresAt(java.time.LocalDateTime.now().minusMinutes(1));
+
+            login("late@uni.edu", "ABCD-EFGH-JKMN").andExpect(status().isBadRequest());
+        }
+
         private org.springframework.test.web.servlet.ResultActions login(String email, String password) throws Exception {
             return mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"));
@@ -261,6 +314,40 @@ class SecurityRulesTest {
     @CsvSource({"ADMIN", "TEACHER", "STUDENT"})
     void everyRoleCanReachChangePassword(String role) throws Exception {
         mvc.perform(withToken(post("/api/account/password"), tokenFor(role))).andExpect(status().isOk());
+    }
+
+    // ---------- password changes end old sessions; a forced change comes first ----------
+
+    @Test
+    void aTokenIssuedBeforeThePasswordChangedIsRefused() throws Exception {
+        User u = givenUser("changed@uni.edu", User.Role.STUDENT, true);
+        String token = jwtService.generateToken("changed@uni.edu", "STUDENT");
+        u.setPasswordChangedAt(java.time.LocalDateTime.now().plusMinutes(1));
+
+        mvc.perform(withToken(get("/api/student/probe"), token)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aTokenIssuedAfterThePasswordChangedWorks() throws Exception {
+        User u = givenUser("changed@uni.edu", User.Role.STUDENT, true);
+        u.setPasswordChangedAt(java.time.LocalDateTime.now().minusMinutes(1).withNano(0));
+        String token = jwtService.generateToken("changed@uni.edu", "STUDENT");
+
+        mvc.perform(withToken(get("/api/student/probe"), token)).andExpect(status().isOk());
+    }
+
+    @Test
+    void untilThePasswordIsChangedOnlyMeAndChangingItWork() throws Exception {
+        User u = givenUser("forced@uni.edu", User.Role.ADMIN, true);
+        u.setMustChangePassword(true);
+        String token = jwtService.generateToken("forced@uni.edu", "ADMIN");
+
+        mvc.perform(withToken(get("/api/admin/probe"), token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("Change your password first"));
+        mvc.perform(withToken(get("/api/messages/probe"), token)).andExpect(status().isForbidden());
+        mvc.perform(withToken(get("/api/account/me"), token)).andExpect(status().isOk());
+        mvc.perform(withToken(post("/api/account/password"), token)).andExpect(status().isOk());
     }
 
     @Test
@@ -298,7 +385,7 @@ class SecurityRulesTest {
         return request.header("Authorization", "Bearer " + token);
     }
 
-    private void givenUser(String email, User.Role role, boolean active) {
+    private User givenUser(String email, User.Role role, boolean active) {
         User u = new User();
         u.setEmail(email);
         u.setRole(role);
@@ -307,5 +394,6 @@ class SecurityRulesTest {
         u.setLastName("User");
         u.setPasswordHash(passwordEncoder.encode("Password-123"));
         when(userRepository.findByEmail(email)).thenReturn(Optional.of(u));
+        return u;
     }
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import type { Role } from '../api/types'
+import { ChoosePasswordPage } from '../pages/ChoosePasswordPage'
 import { useAuth } from './useAuth'
 
 /** Shows its children only to a logged-in user with one of the given roles. */
@@ -21,6 +22,10 @@ export function RequireAuth({ roles, children }: { roles?: Role[]; children: Rea
   }
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  }
+  if (user.mustChangePassword) {
+    // Logged in with a one-time code (or a starting password): nothing else works until a new one is chosen.
+    return <ChoosePasswordPage />
   }
   if (roles && !roles.includes(user.role)) {
     // A page of another role: go to your own home page.

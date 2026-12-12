@@ -25,7 +25,15 @@ public class AdminSeeder implements CommandLineRunner {
     public void run(String... args) {
         String adminEmail = "admin@university.edu";
 
-        if (userRepository.findByEmail(adminEmail).isPresent()) {
+        var existing = userRepository.findByEmail(adminEmail);
+        if (existing.isPresent()) {
+            // Still on the starting password from the settings file: it must be changed at the next login.
+            User admin = existing.get();
+            if (!admin.isMustChangePassword() && passwordEncoder.matches(adminPassword, admin.getPasswordHash())) {
+                admin.setMustChangePassword(true);
+                userRepository.save(admin);
+                System.out.println("Admin account still has its starting password: it must be changed at the next login.");
+            }
             return;
         }
 
@@ -35,6 +43,7 @@ public class AdminSeeder implements CommandLineRunner {
         admin.setEmail(adminEmail);
         admin.setPasswordHash(passwordEncoder.encode(adminPassword));
         admin.setRole(User.Role.ADMIN);
+        admin.setMustChangePassword(true); // the starting password is in a settings file: change it at first login
         userRepository.save(admin);
 
         System.out.println("Admin account created: " + adminEmail);

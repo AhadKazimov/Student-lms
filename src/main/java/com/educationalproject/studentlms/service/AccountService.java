@@ -1,61 +1,99 @@
 package com.educationalproject.studentlms.service;
 
 import com.educationalproject.studentlms.dto.ChangePasswordRequest;
-import com.educationalproject.studentlms.dto.ResetPasswordRequest;
+import com.educationalproject.studentlms.dto.OneTimeCodeResponse;
 import com.educationalproject.studentlms.dto.UserAccountResponse;
 import com.educationalproject.studentlms.entity.User;
 import com.educationalproject.studentlms.repository.UserRepository;
+import com.educationalproject.studentlms.security.JwtService;
+import com.educationalproject.studentlms.security.OneTimeCodes;
 import com.educationalproject.studentlms.util.InputValidation;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.LocalDateTime;
+
 import static com.educationalproject.studentlms.service.AuditService.event;
 
-/** Passwords and account activation. */
+/** Passwords, one-time codes and account activation. */
 @Service
 public class AccountService {
 
+    /** How long a one-time code works. */
+    public static final Duration CODE_VALID_FOR = Duration.ofHours(24);
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-
     private final AuditService audit;
+    private final OneTimeCodes codes;
+    private final JwtService jwtService;
+    private final Clock clock;
 
-    public AccountService(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                          AuditService audit) {
-        this.audit = audit;
+    public AccountService(UserRepository userRepository, PasswordEncoder passwordEncoder, AuditService audit,
+                          OneTimeCodes codes, JwtService jwtService, Clock clock) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.audit = audit;
+        this.codes = codes;
+        this.jwtService = jwtService;
+        this.clock = clock;
     }
 
-    /** Any logged-in user changes their own password; the current one must be given. */
+    /**
+     * Any logged-in user changes their own password; the current one must be given (after logging in with a
+     * one-time code, that is not needed). Every other session ends; the returned token keeps this one going.
+     */
     @Transactional
-    public void changeOwnPassword(String email, ChangePasswordRequest request) {
+    public String changeOwnPassword(String email, ChangePasswordRequest request) {
         User user = userByEmail(email);
-        InputValidation.requireValue(request.getCurrentPassword(), "currentPassword");
-        String newPassword = InputValidation.requirePassword(request.getNewPassword(), "newPassword");
+        String newPassword = InputValidation.requireNewPassword(request.getNewPassword(), "newPassword", user.getEmail());
 
-        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
-            throw new IllegalArgumentException("Current password is incorrect");
+        if (!user.isMustChangePassword()) {
+            InputValidation.requireValue(request.getCurrentPassword(), "currentPassword");
+            if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+                throw new IllegalArgumentException("Current password is incorrect");
+            }
         }
         if (passwordEncoder.matches(newPassword, user.getPasswordHash())) {
             throw new IllegalArgumentException("newPassword must be different from the current password");
         }
         user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.setMustChangePassword(false);
+        user.setPasswordChangedAt(LocalDateTime.now(clock).withNano(0));
         userRepository.save(user);
         audit.record(event("PASSWORD_CHANGED", "user", user.getId()).subject(user));
+        return jwtService.generateToken(user.getEmail(), user.getRole().name());
     }
 
-    /** The admin sets a new password for someone who forgot theirs. */
+    /**
+     * The admin issues a one-time login code, for a new account or someone who forgot their password.
+     * The old password stops working and every session of that account ends. The code is returned once.
+     */
     @Transactional
-    public UserAccountResponse resetPassword(Integer userId, ResetPasswordRequest request) {
-        User user = userById(userId);
-        String newPassword = InputValidation.requirePassword(request.getNewPassword(), "newPassword");
-        user.setPasswordHash(passwordEncoder.encode(newPassword));
-        user = userRepository.save(user);
-        // The password itself is never logged.
-        audit.record(event("PASSWORD_RESET", "user", user.getId()).subject(user));
-        return toResponse(user);
+    public OneTimeCodeResponse issueCode(Integer userId) {
+        return issueCode(userById(userId), "RESET_CODE_ISSUED");
+    }
+
+    /** Gives the user a fresh one-time code; also used when an account is created (auditAction null: not logged). */
+    @Transactional
+    public OneTimeCodeResponse issueCode(User user, String auditAction) {
+        String code = codes.generate();
+        LocalDateTime now = LocalDateTime.now(clock).withNano(0);
+        user.setResetCodeHash(codes.hash(code));
+        user.setResetCodeExpiresAt(now.plus(CODE_VALID_FOR));
+        user.setPasswordHash(codes.unusablePasswordHash());
+        user.setMustChangePassword(true);
+        user.setPasswordChangedAt(now);
+        userRepository.save(user);
+        // The code itself is never logged.
+        if (auditAction != null) {
+            audit.record(event(auditAction, "user", user.getId()).subject(user)
+                    .with("expiresAt", user.getResetCodeExpiresAt().toString()));
+        }
+        return new OneTimeCodeResponse(user.getId(), user.getEmail(), code, user.getResetCodeExpiresAt());
     }
 
     /**
@@ -93,14 +131,14 @@ public class AccountService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + id));
     }
 
-    static UserAccountResponse toResponse(User u) {
+    static UserAccountResponse toResponse(User user) {
         UserAccountResponse r = new UserAccountResponse();
-        r.setId(u.getId());
-        r.setFirstName(u.getFirstName());
-        r.setLastName(u.getLastName());
-        r.setEmail(u.getEmail());
-        r.setRole(u.getRole() == null ? null : u.getRole().name());
-        r.setActive(Boolean.TRUE.equals(u.getIsActive()));
+        r.setId(user.getId());
+        r.setFirstName(user.getFirstName());
+        r.setLastName(user.getLastName());
+        r.setEmail(user.getEmail());
+        r.setRole(user.getRole() == null ? null : user.getRole().name());
+        r.setActive(Boolean.TRUE.equals(user.getIsActive()));
         return r;
     }
 }

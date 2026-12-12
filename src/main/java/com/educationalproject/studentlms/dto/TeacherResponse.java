@@ -14,4 +14,7 @@ public class TeacherResponse {
     private String specializationName;
     private String academicTitle;
     private String officeNumber;
+    /** The new account's one-time login code, shown only in this reply. */
+    private String oneTimeCode;
+    private java.time.LocalDateTime codeExpiresAt;
 }

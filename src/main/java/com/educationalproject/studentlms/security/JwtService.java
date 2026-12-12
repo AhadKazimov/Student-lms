@@ -40,6 +40,12 @@ public class JwtService {
         return extractClaim(token, Claims::getSubject);
     }
 
+    /** When the token was issued (whole seconds). */
+    public java.time.Instant extractIssuedAt(String token) {
+        Date issued = extractClaim(token, Claims::getIssuedAt);
+        return issued == null ? null : issued.toInstant();
+    }
+
     public String extractRole(String token) {
         return extractClaim(token, claims -> claims.get("role", String.class));
     }

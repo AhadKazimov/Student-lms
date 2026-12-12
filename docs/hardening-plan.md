@@ -65,7 +65,7 @@ New columns on `course_sections`: `grades_submitted_at` and `grades_submitted_by
 - The course page still shows "graded work so far" while a course runs.
 - `GET /api/admin/students/{id}/transcript` stops saving the GPA, so reading it never writes anything. The GPA is saved when grades are submitted or a section is reopened.
 
-## Phase H3: login and passwords
+## Phase H3: login and passwords ✅ done
 **Limit guessing**
 - After 5 failed logins for one email within 15 minutes, that email is blocked for 15 minutes. The reply is 429 with a Retry-After header.
 - There is also a looser limit per IP address.

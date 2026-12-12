@@ -10,7 +10,6 @@ import com.educationalproject.studentlms.entity.User;
 import com.educationalproject.studentlms.repository.SpecializationRepository;
 import com.educationalproject.studentlms.repository.StudentRepository;
 import com.educationalproject.studentlms.repository.UserRepository;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,20 +22,20 @@ public class StudentService {
     private final UserRepository userRepository;
     private final StudentRepository studentRepository;
     private final SpecializationRepository specializationRepository;
-    private final PasswordEncoder passwordEncoder;
+    private final AccountService accountService;
 
     private final AuditService audit;
 
     public StudentService(UserRepository userRepository,
                           StudentRepository studentRepository,
                           SpecializationRepository specializationRepository,
-                          PasswordEncoder passwordEncoder,
+                          AccountService accountService,
                           AuditService audit) {
         this.audit = audit;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.specializationRepository = specializationRepository;
-        this.passwordEncoder = passwordEncoder;
+        this.accountService = accountService;
     }
 
     @Transactional
@@ -44,7 +43,6 @@ public class StudentService {
         String firstName = InputValidation.requireText(request.getFirstName(), "firstName", 50);
         String lastName = InputValidation.requireText(request.getLastName(), "lastName", 50);
         String email = InputValidation.requireEmail(request.getEmail());
-        String password = InputValidation.requirePassword(request.getPassword());
         String universityNumber = InputValidation.requireText(request.getUniversityNumber(), "universityNumber", 50);
         InputValidation.requireValue(request.getSpecializationId(), "specializationId");
         Integer admissionYear = InputValidation.requireValue(request.getAdmissionYear(), "admissionYear");
@@ -67,7 +65,7 @@ public class StudentService {
         user.setFirstName(firstName);
         user.setLastName(lastName);
         user.setEmail(email);
-        user.setPasswordHash(passwordEncoder.encode(password));
+        user.setPasswordHash("!"); // replaced by issueCode below: the account starts with a one-time code
         user.setRole(User.Role.STUDENT);
         user.setUniversityNumber(universityNumber);
         user = userRepository.save(user);
@@ -90,6 +88,10 @@ public class StudentService {
         response.setEmail(user.getEmail());
         response.setSpecializationName(specialization.getName());
         response.setAdmissionYear(student.getAdmissionYear());
+        // The account starts with a one-time code instead of a password: shown once, here.
+        var code = accountService.issueCode(user, null);
+        response.setOneTimeCode(code.code());
+        response.setCodeExpiresAt(code.expiresAt());
         return response;
     }
 }

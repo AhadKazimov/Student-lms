@@ -3,7 +3,7 @@ import type { Me, MyAssessment, MyEnrollment, OpenSection, TimetableEntry } from
 import { fakeServer, ok, type Reply } from './fakeServer'
 
 export const ali: Me = {
-  id: 3, firstName: 'Ali', lastName: 'Valiyev', email: 'ali@uni.edu', role: 'STUDENT', studentId: 1, teacherId: null,
+  id: 3, firstName: 'Ali', lastName: 'Valiyev', email: 'ali@uni.edu', role: 'STUDENT', studentId: 1, teacherId: null, mustChangePassword: false,
 }
 
 export const nigar = { id: 7, name: 'Nigar Huseynova' }

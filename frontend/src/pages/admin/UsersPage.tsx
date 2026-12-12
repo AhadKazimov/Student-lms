@@ -1,4 +1,4 @@
-import { useDeferredValue, useState } from 'react'
+import { useDeferredValue, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { admin, opt, optNum, useDepartments, useSpecializations, useUsers, useWrite } from '../../api/adminApi'
 import type { AdminUser } from '../../api/adminTypes'
@@ -6,9 +6,23 @@ import { useAuth } from '../../auth/useAuth'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { QueryState } from '../../components/QueryState'
 import { SimpleForm, type Field, type Values } from '../../components/SimpleForm'
-import { label } from '../../lib/format'
+import { dateTime, label } from '../../lib/format'
 
-const PASSWORD_RULE = (p: string) => p !== '' && (p.length < 8 || p.length > 72) ? 'The password must be 8 to 72 characters.' : null
+/** The one-time login code in a reply: shown once, never stored in readable form. */
+interface WithCode { oneTimeCode?: string; code?: string; codeExpiresAt?: string; expiresAt?: string }
+
+/** "Their one-time login code is ABCD-EFGH-JKMN …": the only time the code is shown. */
+function CodeNotice({ who, reply }: { who: string; reply: WithCode }) {
+  const code = reply.oneTimeCode ?? reply.code
+  const until = reply.codeExpiresAt ?? reply.expiresAt
+  return (
+    <span>
+      One-time login code for {who}: <strong className="code">{code}</strong>
+      {until && <> (works once, until {dateTime(until)})</>}. Give it to them now: it is not shown again. They log in
+      with it as their password and then choose their own.
+    </span>
+  )
+}
 
 export function UsersPage() {
   const [params] = useSearchParams()
@@ -17,7 +31,7 @@ export function UsersPage() {
   const q = useDeferredValue(search.trim())
   const users = useUsers(role, q)
   const [creating, setCreating] = useState<'STUDENT' | 'TEACHER' | null>(null)
-  const [done, setDone] = useState<string | null>(null)
+  const [done, setDone] = useState<ReactNode | null>(null)
 
   return (
     <section>
@@ -63,9 +77,8 @@ export function UsersPage() {
 
 function UserRow({ u }: { u: AdminUser }) {
   const { user: me } = useAuth()
-  const [resetting, setResetting] = useState(false)
   const toggle = useWrite(() => ({ method: 'POST', path: admin(`/users/${u.id}/${u.active ? 'deactivate' : 'activate'}`) }))
-  const reset = useWrite((p: string) => ({ method: 'POST', path: admin(`/users/${u.id}/reset-password`), body: { newPassword: p } }))
+  const issue = useWrite(() => ({ method: 'POST', path: admin(`/users/${u.id}/reset-code`) }))
   const name = `${u.firstName} ${u.lastName}`
   const link = u.studentId ? `/admin/students/${u.studentId}` : u.teacherId ? `/admin/teachers/${u.teacherId}` : null
 
@@ -83,28 +96,25 @@ function UserRow({ u }: { u: AdminUser }) {
                            question={u.active ? `Deactivate ${name}? They can no longer log in.` : `Let ${name} log in again?`}
                            confirmLabel={u.active ? 'Deactivate' : 'Activate'} onConfirm={() => toggle.mutate(undefined)} />
           )}
-          <button type="button" className="link" onClick={() => { reset.reset(); setResetting(!resetting) }}>Reset password</button>
+          {u.id !== me?.id && (
+            <ConfirmButton label="Issue login code" busy={issue.isPending} confirmLabel="Issue code"
+                           question={`Give ${name} a one-time login code? Their current password stops working and they are logged out everywhere.`}
+                           onConfirm={() => issue.mutate(undefined)} />
+          )}
         </td>
       </tr>
-      {(toggle.isError || resetting || reset.isSuccess) && (
+      {(toggle.isError || issue.isError || issue.isSuccess) && (
         <tr><td colSpan={6}>
           {toggle.isError && <p className="error" role="alert">{toggle.error.message}</p>}
-          {reset.isSuccess && !resetting && <p className="ok-text" role="status">New password set for {name}. Give it to them; it is not shown again.</p>}
-          {resetting && (
-            <SimpleForm title={`New password for ${name}`} submitLabel="Set password" busy={reset.isPending}
-                        error={reset.isError ? reset.error.message : null}
-                        fields={[{ name: 'p', label: 'New password', type: 'password', required: true, maxLength: 72 }]}
-                        check={(v) => PASSWORD_RULE(v.p)}
-                        onSubmit={(v) => reset.mutate(v.p, { onSuccess: () => setResetting(false) })}
-                        onCancel={() => setResetting(false)} />
-          )}
+          {issue.isError && <p className="error" role="alert">{issue.error.message}</p>}
+          {issue.isSuccess && <p className="ok-text" role="status"><CodeNotice who={name} reply={issue.data as WithCode} /></p>}
         </td></tr>
       )}
     </>
   )
 }
 
-function CreateUser({ role, onDone, onCancel }: { role: 'STUDENT' | 'TEACHER'; onDone: (msg: string) => void; onCancel: () => void }) {
+function CreateUser({ role, onDone, onCancel }: { role: 'STUDENT' | 'TEACHER'; onDone: (msg: ReactNode) => void; onCancel: () => void }) {
   const specs = useSpecializations()
   const depts = useDepartments()
   const create = useWrite((v: Values) => role === 'STUDENT'
@@ -119,7 +129,6 @@ function CreateUser({ role, onDone, onCancel }: { role: 'STUDENT' | 'TEACHER'; o
     { name: 'firstName', label: 'First name', required: true, maxLength: 50 },
     { name: 'lastName', label: 'Last name', required: true, maxLength: 50 },
     { name: 'email', label: 'Email', type: 'email', required: true, maxLength: 150 },
-    { name: 'password', label: 'Starting password', type: 'password', required: true, maxLength: 72 },
   ]
   const specOptions = (specs.data ?? []).map((s) => ({ value: String(s.id), label: `${s.name} (${s.departmentCode})` }))
   const fields: Field[] = role === 'STUDENT' ? [...base,
@@ -138,9 +147,8 @@ function CreateUser({ role, onDone, onCancel }: { role: 'STUDENT' | 'TEACHER'; o
     <>
       <SimpleForm title={role === 'STUDENT' ? 'New student' : 'New teacher'} fields={fields} submitLabel="Create account"
                   busy={create.isPending} error={create.isError ? create.error.message : null}
-                  check={(v) => PASSWORD_RULE(v.password)}
                   onSubmit={(v) => create.mutate(v, {
-                    onSuccess: () => onDone(`Account created for ${v.firstName.trim()} ${v.lastName.trim()}. Give them the starting password; they can change it under Account.`),
+                    onSuccess: (reply) => onDone(<>Account created. <CodeNotice who={`${v.firstName.trim()} ${v.lastName.trim()}`} reply={reply as WithCode} /></>),
                   })}
                   onCancel={onCancel} />
     </>
@@ -148,5 +156,5 @@ function CreateUser({ role, onDone, onCancel }: { role: 'STUDENT' | 'TEACHER'; o
 }
 
 const person = (v: Values) => ({
-  firstName: v.firstName.trim(), lastName: v.lastName.trim(), email: v.email.trim(), password: v.password,
+  firstName: v.firstName.trim(), lastName: v.lastName.trim(), email: v.email.trim(),
 })

@@ -1,6 +1,6 @@
 package com.educationalproject.studentlms.controller;
 
-import com.educationalproject.studentlms.dto.ResetPasswordRequest;
+import com.educationalproject.studentlms.dto.OneTimeCodeResponse;
 import com.educationalproject.studentlms.dto.UserAccountResponse;
 import com.educationalproject.studentlms.service.AccountService;
 import org.springframework.http.ResponseEntity;
@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Admin control over login accounts: activate, deactivate, reset password. */
+/** Admin control over login accounts: activate, deactivate, issue a one-time login code. */
 @RestController
 @RequestMapping("/api/admin/users")
 public class AdminUserController {
@@ -38,9 +38,12 @@ public class AdminUserController {
         return ResponseEntity.ok(accountService.setActive(authentication.getName(), id, true));
     }
 
-    @PostMapping("/{id}/reset-password")
-    public ResponseEntity<UserAccountResponse> resetPassword(@PathVariable Integer id,
-                                                             @RequestBody ResetPasswordRequest request) {
-        return ResponseEntity.ok(accountService.resetPassword(id, request));
+    /**
+     * A one-time login code for someone who forgot their password, shown once. Their old password stops
+     * working and their sessions end; after logging in with the code they must choose a new password.
+     */
+    @PostMapping("/{id}/reset-code")
+    public ResponseEntity<OneTimeCodeResponse> resetCode(@PathVariable Integer id) {
+        return ResponseEntity.ok(accountService.issueCode(id));
     }
 }

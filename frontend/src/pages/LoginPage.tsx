@@ -49,6 +49,7 @@ export function LoginPage() {
           <input type="password" autoComplete="current-password" value={password} required
                  onChange={(e) => setPassword(e.target.value)} />
         </label>
+        <p className="muted small">Got a one-time code from the admin? Enter it as your password.</p>
         {error && <p className="error" role="alert">{error}</p>}
         <button type="submit" disabled={busy || !email.trim() || !password}>
           {busy ? 'Logging in…' : 'Log in'}

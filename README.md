@@ -70,7 +70,7 @@ The database URL and user are in `application.properties` (`jdbc:mysql://localho
 .\mvnw.cmd spring-boot:run
 ```
 
-The API listens on `http://localhost:8080`. On first start an admin account is created: **`admin@university.edu`** with the password from `app.admin.password`. That setting is only used when the account is first created; to change the admin password later, log in and use `POST /api/account/password`.
+The API listens on `http://localhost:8080`. On first start an admin account is created: **`admin@university.edu`** with the password from `app.admin.password`. The first login asks for a new password before anything else works; while the admin still has the password from that setting, every start of the app asks for it again.
 
 ### 5. Run as one app (API + web app)
 
@@ -140,8 +140,9 @@ Every error has the same shape:
 |---|---|
 | 400 | Bad input: a missing or invalid field, or an unknown id |
 | 401 | Not logged in, or the token is invalid or expired |
-| 403 | Logged in, but not allowed (wrong role, not your course, account deactivated) |
+| 403 | Logged in, but not allowed (wrong role, not your course, account deactivated), or `Change your password first` |
 | 409 | Conflicts with existing data: duplicate, section full, room already booked, ... |
+| 429 | Too many failed logins; the `Retry-After` header says how many seconds to wait |
 
 Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values such as `type`, `status` and `dayOfWeek` accept any letter case. Ids must be whole numbers.
 
@@ -153,21 +154,21 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 
 | Method | Path | Body |
 |---|---|---|
-| POST | `/api/auth/login` | `email`, `password` |
+| POST | `/api/auth/login` | `email`, `password` (or a one-time code) |
 
 ### Any logged-in user
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
 | GET | `/api/account/me` | | Name, email, role, and the student or teacher id |
-| POST | `/api/account/password` | `currentPassword`, `newPassword` | New password 8–72 characters and different from the current one. Existing tokens stay valid until they expire |
+| POST | `/api/account/password` | `currentPassword` (not needed after a one-time code), `newPassword` | See **Logins and passwords**. Ends every other session and returns a new `token` for this one |
 
 ### Admin (`ADMIN` role)
 
 | Method | Path | Body / parameters | Notes |
 |---|---|---|---|
-| POST | `/api/students/register` | `firstName`, `lastName`, `email`, `password`, `universityNumber`, `specializationId`, `admissionYear` | Password 8–72 characters; email and university number must be unused |
-| POST | `/api/teachers/register` | `firstName`, `lastName`, `email`, `password`, `departmentId`, optional `specializationId`, `academicTitle`, `officeNumber` | |
+| POST | `/api/students/register` | `firstName`, `lastName`, `email`, `universityNumber`, `specializationId`, `admissionYear` | Email and university number must be unused. The reply has the account's `oneTimeCode`, shown only then |
+| POST | `/api/teachers/register` | `firstName`, `lastName`, `email`, `departmentId`, optional `specializationId`, `academicTitle`, `officeNumber` | The reply has the account's `oneTimeCode`, shown only then |
 | GET | `/api/admin/students` | | All students |
 | GET | `/api/admin/students/{id}` | | One student with details |
 | GET | `/api/admin/students/{id}/transcript` | | Read only: counts submitted sections only |
@@ -215,7 +216,7 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 | GET | `/api/admin/users/{id}` | | Login account: name, email, role, active |
 | POST | `/api/admin/users/{id}/deactivate` | | Blocks login; the user's tokens stop working at once. You cannot deactivate yourself |
 | POST | `/api/admin/users/{id}/activate` | | |
-| POST | `/api/admin/users/{id}/reset-password` | `newPassword` | For someone who forgot theirs; tell them to change it after logging in |
+| POST | `/api/admin/users/{id}/reset-code` | | A one-time login code (`code`, `expiresAt`) for someone who forgot their password, shown only in this reply. Their old password stops working and their sessions end |
 
 ### Teacher (`TEACHER` role)
 
@@ -296,6 +297,14 @@ Every change to grades (scores, feedback, final grades), attendance marks, asses
 ### Deleting
 Deleting is refused (409) whenever something real depends on the record, and the message says what. This matters because the database deletes a section's enrollments, assessments, materials and exam papers along with the section (`ON DELETE CASCADE`). A section can only be deleted when it has no enrollments, assessments, materials, exam papers, feedback or class schedules. To stop a section that already has students, set its status to `CANCELLED`: it disappears from students' timetables, and its records are kept.
 
+### Logins and passwords
+- **Guessing is limited.** After 5 failed logins for one email within 15 minutes, that email is blocked for 15 minutes (429), even with the right password. One IP address gets 50 failures in 15 minutes. An unknown email is as slow as a wrong password and gets the same message, so replies do not reveal which emails exist. Settings: `app.login.max-failures-per-email`, `app.login.max-failures-per-ip`, `app.login.window-minutes`.
+- The counters are kept in the server's memory and reset when it restarts. That is fine for one server; with several, move them to a shared store (the database or Redis). Behind a proxy, make the app see the client's address (forwarded headers), or every login counts as one address.
+- **One-time codes.** New accounts get a code instead of a password, and an admin can issue a new one for someone who forgot theirs. A code looks like `K7M2-QX9P-4TWA` (case, spaces and dashes are ignored), works once, for 24 hours, and only its hash is stored. The user logs in with it as their password.
+- **A new password comes first.** After logging in with a code (or as the admin with the starting password), everything except `GET /api/account/me` and `POST /api/account/password` answers 403 `Change your password first`. The web app shows a *Choose a new password* screen.
+- **Old sessions end.** Changing a password, or an admin issuing a code, makes every token issued before it invalid.
+- **Password rules:** 8 to 72 characters, not your email address (or the part before `@`), and not one of the most common passwords.
+
 ### Timetable
 A new class schedule is rejected with 409 when, on the same day and at an overlapping time:
 - the **room** is already booked in the same semester,
@@ -312,7 +321,7 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 465 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Thirteen test classes need MySQL running with the settings above:
+Backend: 481 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Thirteen test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
 - `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `AuditDbTest` and `GradeSubmissionDbTest` run the timetable, clash, attendance, admin, term, student, teacher and audit log and grade-submission queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change.

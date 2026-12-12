@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.security;
 
+import com.educationalproject.studentlms.entity.User;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -14,8 +16,12 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.Instant;
+import java.time.ZoneId;
 
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+
+    public static final String CHANGE_FIRST = "Change your password first";
 
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
@@ -39,15 +45,24 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String token = authHeader.substring(7);
 
-        // A bad, forged or expired token, or one for a deleted user, leaves the request unauthenticated.
-        // Protected endpoints then answer 401; public endpoints still work.
+        // A bad, forged or expired token, one for a deleted or deactivated user, or one issued before the
+        // password last changed, leaves the request unauthenticated. Protected endpoints then answer 401.
         try {
             String email = jwtService.extractEmail(token);
 
             if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+                User user = userDetailsService.loadUser(email);
+                UserDetails userDetails = CustomUserDetailsService.toDetails(user);
 
-                if (userDetails.isEnabled() && jwtService.isTokenValid(token, email)) {
+                if (userDetails.isEnabled() && jwtService.isTokenValid(token, email)
+                        && !issuedBeforePasswordChange(token, user)) {
+                    if (user.isMustChangePassword() && !allowedBeforePasswordChange(request)) {
+                        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                        response.setCharacterEncoding("UTF-8");
+                        response.getWriter().write("{\"error\":\"" + CHANGE_FIRST + "\"}");
+                        return;
+                    }
                     UsernamePasswordAuthenticationToken authToken =
                             new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
@@ -59,5 +74,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /** Changing a password (or an admin issuing a code) ends sessions that started before it. */
+    private boolean issuedBeforePasswordChange(String token, User user) {
+        if (user.getPasswordChangedAt() == null) return false;
+        Instant issued = jwtService.extractIssuedAt(token);
+        Instant changed = user.getPasswordChangedAt().atZone(ZoneId.systemDefault()).toInstant();
+        return issued == null || issued.isBefore(changed);
+    }
+
+    /** With mustChangePassword set, only these calls work: who am I, and changing the password. */
+    private static boolean allowedBeforePasswordChange(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        String method = request.getMethod();
+        return !path.startsWith("/api/")
+                || ("GET".equals(method) && path.equals("/api/account/me"))
+                || ("POST".equals(method) && path.equals("/api/account/password"));
     }
 }

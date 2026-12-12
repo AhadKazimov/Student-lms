@@ -67,12 +67,12 @@ describe('users', () => {
     await vi.waitFor(() => expect(server.calls.some((c) => c.path === '/api/admin/users?role=STUDENT&q=0001')).toBe(true))
   })
 
-  it('creates a student with a starting password', async () => {
+  it('creates a student and shows their one-time login code once', async () => {
     const server = adminBackend({
       'GET /api/admin/users': () => ok(users),
       'GET /api/admin/specializations': () => ok([{ id: 4, code: 'SE', name: 'Software Engineering', departmentId: 1, departmentCode: 'CS' }]),
       'GET /api/admin/departments': () => ok([]),
-      'POST /api/students/register': (b) => ok(b),
+      'POST /api/students/register': (b) => ok({ ...(b as object), oneTimeCode: 'ABCD-EFGH-JKMN', codeExpiresAt: '2026-09-17T12:00:00' }),
     })
     renderApp('/admin/users')
     const user = userEvent.setup()
@@ -82,26 +82,24 @@ describe('users', () => {
     await user.type(within(form).getByLabelText('First name'), 'Leyla')
     await user.type(within(form).getByLabelText('Last name'), 'Mammadova')
     await user.type(within(form).getByLabelText('Email'), 'leyla@uni.edu')
-    await user.type(within(form).getByLabelText('Starting password'), 'short')
+    expect(within(form).queryByLabelText(/password/i)).not.toBeInTheDocument()
     await user.type(within(form).getByLabelText('University number'), '2026-0002')
     await user.selectOptions(within(form).getByLabelText('Specialization'), '4')
-    expect(within(form).getByText('The password must be 8 to 72 characters.')).toBeInTheDocument()
-    await user.type(within(form).getByLabelText('Starting password'), '-enough')
     await user.click(within(form).getByRole('button', { name: 'Create account' }))
 
-    expect(await screen.findByText(/Account created for Leyla Mammadova/)).toBeInTheDocument()
+    expect(await screen.findByRole('status')).toHaveTextContent('One-time login code for Leyla Mammadova: ABCD-EFGH-JKMN')
     expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({
-      firstName: 'Leyla', lastName: 'Mammadova', email: 'leyla@uni.edu', password: 'short-enough',
+      firstName: 'Leyla', lastName: 'Mammadova', email: 'leyla@uni.edu',
       universityNumber: '2026-0002', specializationId: 4, admissionYear: null,
     })
   })
 
-  it('deactivates after confirming, never offers it for your own account, and resets a password', async () => {
+  it('deactivates after confirming, never offers it for your own account, and issues a login code', async () => {
     let list: AdminUser[] = users
     const server = adminBackend({
       'GET /api/admin/users': () => ok(list),
       'POST /api/admin/users/3/deactivate': () => { list = list.map((u) => u.id === 3 ? { ...u, active: false } : u); return ok({}) },
-      'POST /api/admin/users/2/reset-password': () => ok({}),
+      'POST /api/admin/users/2/reset-code': () => ok({ userId: 2, email: 'nigar@uni.edu', code: 'PQRS-TUVW-XYZ2', expiresAt: '2026-09-17T12:00:00' }),
     })
     renderApp('/admin/users')
     const user = userEvent.setup()
@@ -110,19 +108,18 @@ describe('users', () => {
     await screen.findByRole('link', { name: 'Ali Valiyev' })
     const me = within(screen.getByRole('table')).getByText('System Admin').closest('tr')!
     expect(within(me).queryByRole('button', { name: 'Deactivate' })).not.toBeInTheDocument()
+    expect(within(me).queryByRole('button', { name: 'Issue login code' })).not.toBeInTheDocument()
 
     await user.click(within(row('Ali Valiyev')).getByRole('button', { name: 'Deactivate' }))
     expect(server.calls.some((c) => c.path.endsWith('/deactivate'))).toBe(false)
     await user.click(within(row('Ali Valiyev')).getByRole('button', { name: 'Deactivate' }))
     expect(await within(row('Ali Valiyev')).findByText('Deactivated')).toBeInTheDocument()
 
-    await user.click(within(row('Nigar Huseynova')).getByRole('button', { name: 'Reset password' }))
-    const form = screen.getByRole('form', { name: 'New password for Nigar Huseynova' })
-    await user.type(within(form).getByLabelText('New password'), 'temporary-123')
-    await user.click(within(form).getByRole('button', { name: 'Set password' }))
+    await user.click(within(row('Nigar Huseynova')).getByRole('button', { name: 'Issue login code' }))
+    expect(server.calls.some((c) => c.path.endsWith('/reset-code'))).toBe(false)
+    await user.click(within(row('Nigar Huseynova')).getByRole('button', { name: 'Issue code' }))
 
-    expect(await screen.findByText(/New password set for Nigar Huseynova/)).toBeInTheDocument()
-    expect(server.calls.find((c) => c.path.endsWith('reset-password'))?.body).toEqual({ newPassword: 'temporary-123' })
+    expect(await screen.findByRole('status')).toHaveTextContent('One-time login code for Nigar Huseynova: PQRS-TUVW-XYZ2')
   })
 })
 

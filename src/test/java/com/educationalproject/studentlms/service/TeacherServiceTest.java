@@ -15,8 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import com.educationalproject.studentlms.dto.OneTimeCodeResponse;
 
 import java.util.Optional;
 
@@ -39,13 +38,16 @@ class TeacherServiceTest {
     @Mock DepartmentRepository departmentRepository;
     @Mock SpecializationRepository specializationRepository;
 
-    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(4);
+    private final AccountService accountService = org.mockito.Mockito.mock(AccountService.class);
+    static final OneTimeCodeResponse CODE =
+            new OneTimeCodeResponse(1, "x@uni.edu", "ABCD-EFGH-JKMN", java.time.LocalDateTime.of(2026, 12, 13, 10, 0));
     private TeacherService service;
 
     @BeforeEach
     void setUp() {
         service = new TeacherService(userRepository, teacherRepository, departmentRepository,
-                specializationRepository, passwordEncoder, audit);
+                specializationRepository, accountService, audit);
+        org.mockito.Mockito.lenient().when(accountService.issueCode(any(User.class), org.mockito.ArgumentMatchers.isNull())).thenReturn(CODE);
 
         Department cs = new Department();
         cs.setId(1);
@@ -60,13 +62,14 @@ class TeacherServiceTest {
     }
 
     @Test
-    void registersTeacherWithHashedPassword() {
+    void registersTeacherWithAOneTimeCode() {
+        when(accountService.issueCode(any(User.class), org.mockito.ArgumentMatchers.isNull())).thenReturn(CODE);
         TeacherResponse r = service.registerTeacher(request());
 
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(captor.capture());
         assertThat(captor.getValue().getRole()).isEqualTo(User.Role.TEACHER);
-        assertThat(passwordEncoder.matches("Teach-1234", captor.getValue().getPasswordHash())).isTrue();
+        assertThat(r.getOneTimeCode()).isEqualTo("ABCD-EFGH-JKMN");
         assertThat(r.getTeacherId()).isEqualTo(40);
         assertThat(r.getDepartmentName()).isEqualTo("Computer Engineering");
         assertThat(r.getSpecializationName()).isNull();
@@ -81,16 +84,6 @@ class TeacherServiceTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("email must be a valid email address");
         verify(userRepository, never()).save(any());
-    }
-
-    @Test
-    void shortPasswordIsRejected() {
-        RegisterTeacherRequest r = request();
-        r.setPassword("1234");
-
-        assertThatThrownBy(() -> service.registerTeacher(r))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("password must be at least 8 characters");
     }
 
     @Test
@@ -118,7 +111,6 @@ class TeacherServiceTest {
         r.setFirstName("Nigar");
         r.setLastName("Huseynova");
         r.setEmail("nigar@uni.edu");
-        r.setPassword("Teach-1234");
         r.setDepartmentId(1);
         return r;
     }

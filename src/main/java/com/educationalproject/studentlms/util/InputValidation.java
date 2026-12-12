@@ -57,6 +57,34 @@ public final class InputValidation {
         return value;
     }
 
+    /** Passwords too common to allow, compared ignoring case. */
+    private static final java.util.Set<String> COMMON_PASSWORDS = java.util.Set.of(
+            "password", "password1", "password12", "password123", "passw0rd", "p@ssw0rd", "12345678", "123456789",
+            "1234567890", "11111111", "00000000", "87654321", "qwertyui", "qwerty12", "qwerty123", "qwertyuiop",
+            "1q2w3e4r", "1qaz2wsx", "zaq12wsx", "abc12345", "abcd1234", "iloveyou", "letmein1", "welcome1",
+            "welcome123", "admin123", "admin1234", "administrator", "trustno1", "sunshine", "princess", "football",
+            "baseball", "dragon12", "monkey12", "student1", "student123", "teacher1", "teacher123", "university",
+            "changeme", "changeme1");
+
+    /**
+     * A password a user chooses: 8 to 72 characters, not their email address (or its name part),
+     * and not one of the most common passwords.
+     */
+    public static String requireNewPassword(String value, String field, String email) {
+        requirePassword(value, field);
+        String lower = value.toLowerCase();
+        if (email != null) {
+            String e = email.toLowerCase();
+            if (lower.equals(e) || lower.equals(e.contains("@") ? e.substring(0, e.indexOf('@')) : e)) {
+                throw new IllegalArgumentException(field + " must not be your email address");
+            }
+        }
+        if (COMMON_PASSWORDS.contains(lower)) {
+            throw new IllegalArgumentException(field + " is too common; choose one that is harder to guess");
+        }
+        return value;
+    }
+
     /** Returns the trimmed value, or null when missing or blank; rejects longer than maxLength. */
     public static String optionalText(String value, String field, int maxLength) {
         if (value == null || value.isBlank()) {

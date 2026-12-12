@@ -19,8 +19,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import com.educationalproject.studentlms.dto.OneTimeCodeResponse;
 
 import java.util.Optional;
 
@@ -41,14 +40,16 @@ class StudentServiceTest {
     @Mock StudentRepository studentRepository;
     @Mock SpecializationRepository specializationRepository;
 
-    /** Real BCrypt (low cost for speed), so the test proves the stored hash matches the password. */
-    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(4);
+    private final AccountService accountService = org.mockito.Mockito.mock(AccountService.class);
+    static final OneTimeCodeResponse CODE =
+            new OneTimeCodeResponse(1, "x@uni.edu", "ABCD-EFGH-JKMN", java.time.LocalDateTime.of(2026, 12, 13, 10, 0));
 
     private StudentService service;
 
     @BeforeEach
     void setUp() {
-        service = new StudentService(userRepository, studentRepository, specializationRepository, passwordEncoder, audit);
+        service = new StudentService(userRepository, studentRepository, specializationRepository, accountService, audit);
+        org.mockito.Mockito.lenient().when(accountService.issueCode(any(User.class), org.mockito.ArgumentMatchers.isNull())).thenReturn(CODE);
 
         Specialization se = new Specialization();
         se.setId(1);
@@ -89,14 +90,13 @@ class StudentServiceTest {
     }
 
     @Test
-    void passwordIsStoredHashedNotPlain() {
-        service.registerStudent(request());
+    void theNewAccountGetsAOneTimeCodeInsteadOfAPassword() {
+        when(accountService.issueCode(any(User.class), org.mockito.ArgumentMatchers.isNull())).thenReturn(CODE);
 
-        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
-        verify(userRepository).save(captor.capture());
-        String hash = captor.getValue().getPasswordHash();
-        assertThat(hash).isNotEqualTo("S3cure-pass").startsWith("$2");
-        assertThat(passwordEncoder.matches("S3cure-pass", hash)).isTrue();
+        StudentResponse r = service.registerStudent(request());
+
+        assertThat(r.getOneTimeCode()).isEqualTo("ABCD-EFGH-JKMN");
+        assertThat(r.getCodeExpiresAt()).isEqualTo(CODE.expiresAt());
     }
 
     @Test
@@ -160,9 +160,6 @@ class StudentServiceTest {
                 Arguments.of("email is required", (Consumer<RegisterStudentRequest>) r -> r.setEmail(null)),
                 Arguments.of("email must be a valid email address", (Consumer<RegisterStudentRequest>) r -> r.setEmail("leyla-at-uni")),
                 Arguments.of("email must be a valid email address", (Consumer<RegisterStudentRequest>) r -> r.setEmail("leyla@uni")),
-                Arguments.of("password is required", (Consumer<RegisterStudentRequest>) r -> r.setPassword(null)),
-                Arguments.of("password must be at least 8 characters", (Consumer<RegisterStudentRequest>) r -> r.setPassword("short1")),
-                Arguments.of("password must be at most 72 characters", (Consumer<RegisterStudentRequest>) r -> r.setPassword("p".repeat(73))),
                 Arguments.of("universityNumber is required", (Consumer<RegisterStudentRequest>) r -> r.setUniversityNumber("")),
                 Arguments.of("specializationId is required", (Consumer<RegisterStudentRequest>) r -> r.setSpecializationId(null)),
                 Arguments.of("admissionYear is required", (Consumer<RegisterStudentRequest>) r -> r.setAdmissionYear(null)),
@@ -196,7 +193,6 @@ class StudentServiceTest {
         r.setFirstName("Leyla");
         r.setLastName("Aliyeva");
         r.setEmail("leyla@uni.edu");
-        r.setPassword("S3cure-pass");
         r.setUniversityNumber("2026-0042");
         r.setSpecializationId(1);
         r.setAdmissionYear(2026);

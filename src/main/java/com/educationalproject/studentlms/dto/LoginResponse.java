@@ -11,4 +11,6 @@ public class LoginResponse {
     private String token;
     private String email;
     private String role;
+    /** True when the user must choose a new password before doing anything else. */
+    private boolean mustChangePassword;
 }

@@ -9,8 +9,9 @@ export const login = (email: string, password: string) =>
 
 export const fetchMe = () => api<Me>('/api/account/me')
 
-export const changePassword = (currentPassword: string, newPassword: string) =>
-  api<{ message: string }>('/api/account/password', { method: 'POST', body: { currentPassword, newPassword } })
+/** Other sessions end; the returned token replaces this one. currentPassword is not needed after a one-time code. */
+export const changePassword = (currentPassword: string | null, newPassword: string) =>
+  api<{ message: string; token: string }>('/api/account/password', { method: 'POST', body: { currentPassword, newPassword } })
 
 // ---------- student ----------
 

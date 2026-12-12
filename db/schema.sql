@@ -328,6 +328,10 @@ CREATE TABLE `users` (
   `is_active` tinyint(1) DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `must_change_password` tinyint(1) NOT NULL DEFAULT '0',
+  `password_changed_at` datetime DEFAULT NULL,
+  `reset_code_hash` varchar(100) DEFAULT NULL,
+  `reset_code_expires_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `email` (`email`),
   UNIQUE KEY `university_number` (`university_number`)

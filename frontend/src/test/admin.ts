@@ -4,7 +4,7 @@ import type { Me } from '../api/types'
 import { fakeServer, ok, type Reply } from './fakeServer'
 
 export const adminMe: Me = {
-  id: 1, firstName: 'System', lastName: 'Admin', email: 'admin@uni.edu', role: 'ADMIN', studentId: null, teacherId: null,
+  id: 1, firstName: 'System', lastName: 'Admin', email: 'admin@uni.edu', role: 'ADMIN', studentId: null, teacherId: null, mustChangePassword: false,
 }
 
 export const year: AcademicYear = { id: 1, name: '2026-2027', startDate: '2026-09-01', endDate: '2027-06-30', semesters: 1 }
