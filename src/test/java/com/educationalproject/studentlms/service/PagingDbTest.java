@@ -145,6 +145,10 @@ class PagingDbTest {
 
     @Test
     void theDashboardCountsEverythingButListsOnlyTheFirstFew() {
+        long studentsBefore = catalog.dashboard(f.fall.getId()).activeStudents();
+        f.student("Active");
+        Student gone = f.student("Gone");
+        gone.getUser().setIsActive(false);
         Course cs = f.course("CS");
         for (int i = 0; i < 12; i++) {
             f.section(cs, "S" + i);
@@ -159,7 +163,8 @@ class PagingDbTest {
         assertThat(d.withoutTeacherCount()).isEqualTo(12);
         assertThat(d.withoutTeacher()).hasSize(AdminCatalogService.DASHBOARD_LIST);
         assertThat(d.nearlyFullCount()).isZero();
-        assertThat(d.activeStudents()).isPositive();
+        // Only accounts that can log in count; the test database may hold no one else.
+        assertThat(d.activeStudents()).isEqualTo(studentsBefore + 1);
     }
 
     @Test
