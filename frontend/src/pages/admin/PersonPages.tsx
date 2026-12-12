@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useSections, useStudent, useStudentTranscript, useTeacherRatings, useTeachers } from '../../api/adminApi'
+import { Pager } from '../../components/Pager'
 import { QueryState } from '../../components/QueryState'
 import { label, num } from '../../lib/format'
 
@@ -52,10 +54,10 @@ export function AdminStudentPage() {
 export function AdminTeacherPage() {
   const id = Number(useParams().teacherId)
   const teachers = useTeachers()
-  const sections = useSections()
+  const [page, setPage] = useState(0)
+  const sections = useSections({ teacherId: id, page })
   const ratings = useTeacherRatings(id)
   const t = teachers.data?.find((x) => x.teacherId === id)
-  const taught = (sections.data ?? []).filter((s) => s.teachers.some((x) => x.id === id))
   const average = ratings.data?.length ? ratings.data.reduce((a, r) => a + r.rating, 0) / ratings.data.length : null
 
   return (
@@ -75,13 +77,16 @@ export function AdminTeacherPage() {
         )}
       </QueryState>
       <h2>Sections</h2>
-      <QueryState query={sections} empty={() => taught.length === 0} emptyText="Not assigned to any section.">
-        {() => (
-          <ul className="list">
-            {taught.map((s) => (
-              <li key={s.id}><Link to={`/admin/sections/${s.id}`}>{s.courseCode} section {s.sectionCode}</Link> <span className="muted">{s.semester}</span></li>
-            ))}
-          </ul>
+      <QueryState query={sections} empty={(d) => d.total === 0} emptyText="Not assigned to any section.">
+        {({ items: taught, total, size }) => (
+          <>
+            <ul className="list">
+              {taught.map((s) => (
+                <li key={s.id}><Link to={`/admin/sections/${s.id}`}>{s.courseCode} section {s.sectionCode}</Link> <span className="muted">{s.semester}</span></li>
+              ))}
+            </ul>
+            <Pager page={page} size={size} total={total} shown={taught.length} onPage={setPage} />
+          </>
         )}
       </QueryState>
       <h2>Ratings</h2>

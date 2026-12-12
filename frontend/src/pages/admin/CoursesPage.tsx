@@ -1,12 +1,17 @@
-import { useState } from 'react'
+import { useDeferredValue, useState } from 'react'
 import { admin, opt, optNum, useCourses, useDepartments, useWrite } from '../../api/adminApi'
 import type { Course } from '../../api/adminTypes'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { QueryState } from '../../components/QueryState'
+import { Pager } from '../../components/Pager'
 import { SimpleForm, type Values } from '../../components/SimpleForm'
+import { usePage } from '../../lib/usePage'
 
 export function CoursesPage() {
-  const courses = useCourses()
+  const [search, setSearch] = useState('')
+  const q = useDeferredValue(search.trim())
+  const [page, setPage] = usePage()
+  const courses = useCourses(q, page)
   const depts = useDepartments()
   const [editing, setEditing] = useState<Course | 'new' | null>(null)
   const save = useWrite((v: Values) => {
@@ -46,9 +51,17 @@ export function CoursesPage() {
                     onSubmit={(v) => save.mutate(v, { onSuccess: () => setEditing(null) })}
                     onCancel={() => setEditing(null)} />
       )}
+      <div className="filters">
+        <label>
+          Search
+          <input type="search" placeholder="Code or name" value={search}
+                 onChange={(e) => { setSearch(e.target.value); if (page !== 0) setPage(0) }} />
+        </label>
+      </div>
       {remove.isError && <p className="error" role="alert">{remove.error.message}</p>}
-      <QueryState query={courses} empty={(d) => d.length === 0} emptyText="No courses yet.">
-        {(list) => (
+      <QueryState query={courses} empty={(d) => d.total === 0} emptyText={q ? 'No courses match.' : 'No courses yet.'}>
+        {({ items: list, total, size }) => (
+          <>
           <table>
             <thead><tr><th>Code</th><th>Name</th><th>Department</th><th>Credits</th><th /></tr></thead>
             <tbody>
@@ -67,6 +80,8 @@ export function CoursesPage() {
               ))}
             </tbody>
           </table>
+          <Pager page={page} size={size} total={total} shown={list.length} onPage={setPage} />
+          </>
         )}
       </QueryState>
     </section>

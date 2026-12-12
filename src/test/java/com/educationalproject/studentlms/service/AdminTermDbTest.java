@@ -193,7 +193,7 @@ class AdminTermDbTest {
             Teacher t = persist(new Teacher(), x -> { x.setUser(tu); x.setDepartment(dept); });
             flushAndClear();
 
-            List<UserView> found = catalog.users(null, tag);
+            List<UserView> found = catalog.users(null, tag, null, null).items();
             assertThat(found).extracting(UserView::lastName).containsExactly("Aliyev" + tag, "Mammadova" + tag);
 
             UserView teacher = found.get(0);
@@ -207,14 +207,14 @@ class AdminTermDbTest {
             assertThat(student.studentId()).isEqualTo(st.getId());
             assertThat(student.universityNumber()).isEqualTo("N-" + tag);
 
-            assertThat(catalog.users("student", tag)).extracting(UserView::id).containsExactly(su.getId());
-            assertThat(catalog.users(null, "n-" + tag.toUpperCase())).extracting(UserView::id).containsExactly(su.getId());
-            assertThat(catalog.users(null, "aliyev" + tag + "@TEST")).extracting(UserView::id).containsExactly(tu.getId());
+            assertThat(catalog.users("student", tag, null, null).items()).extracting(UserView::id).containsExactly(su.getId());
+            assertThat(catalog.users(null, "n-" + tag.toUpperCase(), null, null).items()).extracting(UserView::id).containsExactly(su.getId());
+            assertThat(catalog.users(null, "aliyev" + tag + "@TEST", null, null).items()).extracting(UserView::id).containsExactly(tu.getId());
         }
 
         @Test
         void unknownRoleIsBadRequest() {
-            assertThatThrownBy(() -> catalog.users("janitor", null))
+            assertThatThrownBy(() -> catalog.users("janitor", null, null, null).items())
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessage("role must be one of ADMIN, TEACHER, STUDENT");
         }

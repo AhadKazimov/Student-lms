@@ -5,7 +5,7 @@ import type { AdminUser, AuditEntry, Enrollment, Schedule, Section, Semester } f
 import type { ExamPaper } from '../../api/teacherTypes'
 import { currentSemester } from '../../lib/semesters'
 import { adminBackend, fall, section, slot, spring, users, year } from '../../test/admin'
-import { fail, ok, text } from '../../test/fakeServer'
+import { fail, ok, paged, text } from '../../test/fakeServer'
 import { renderApp } from '../../test/renderApp'
 
 beforeEach(() => {
@@ -33,16 +33,20 @@ describe('currentSemester', () => {
 
 describe('dashboard', () => {
   it('shows papers to review, sections without a teacher and full sections of the current semester', async () => {
+    // Counted on the server; the lists hold only the first few, with the full counts.
     adminBackend({
-      'GET /api/admin/users': () => ok(users),
       'GET /api/admin/exams': () => ok([exam(1, 'PENDING'), exam(2, 'APPROVED')]),
-      'GET /api/admin/course-sections?semesterId=1': () => ok([
-        section(1), section(2, { sectionCode: 'B', teachers: [] }), section(3, { sectionCode: 'C', capacity: 20, enrolled: 19 }),
-      ]),
+      'GET /api/admin/dashboard?semesterId=1': () => ok({
+        activeStudents: 1240, activeTeachers: 85, sections: 3,
+        withoutTeacher: [section(2, { sectionCode: 'B', teachers: [] })], withoutTeacherCount: 12,
+        nearlyFull: [section(3, { sectionCode: 'C', capacity: 20, enrolled: 19 })], nearlyFullCount: 1,
+      }),
     })
     renderApp('/')
 
     expect(await screen.findByRole('link', { name: 'CS101 section B' })).toHaveAttribute('href', '/admin/sections/2')
+    expect(screen.getByText(/and 11 more/)).toBeInTheDocument()
+    expect(screen.getByText('1,240')).toBeInTheDocument()
     expect(screen.getByText('19 of 20')).toBeInTheDocument()
     expect(screen.getByText('CS101: Midterm')).toBeInTheDocument()
     expect(screen.getByText('Sections in Fall 2026')).toBeInTheDocument()
@@ -52,9 +56,9 @@ describe('dashboard', () => {
 describe('users', () => {
   it('filters by role and search, and links students and teachers to their pages', async () => {
     const server = adminBackend({
-      'GET /api/admin/users': () => ok(users),
-      'GET /api/admin/users?role=STUDENT': () => ok([users[2]]),
-      'GET /api/admin/users?role=STUDENT&q=0001': () => ok([users[2]]),
+      'GET /api/admin/users': () => paged(users),
+      'GET /api/admin/users?role=STUDENT': () => paged([users[2]]),
+      'GET /api/admin/users?role=STUDENT&q=0001': () => paged([users[2]]),
     })
     renderApp('/admin/users')
     const user = userEvent.setup()
@@ -69,7 +73,7 @@ describe('users', () => {
 
   it('creates a student and shows their one-time login code once', async () => {
     const server = adminBackend({
-      'GET /api/admin/users': () => ok(users),
+      'GET /api/admin/users': () => paged(users),
       'GET /api/admin/specializations': () => ok([{ id: 4, code: 'SE', name: 'Software Engineering', departmentId: 1, departmentCode: 'CS' }]),
       'GET /api/admin/departments': () => ok([]),
       'POST /api/students/register': (b) => ok({ ...(b as object), oneTimeCode: 'ABCD-EFGH-JKMN', codeExpiresAt: '2026-09-17T12:00:00' }),
@@ -98,7 +102,7 @@ describe('users', () => {
   it('deactivates after confirming, never offers it for your own account, and issues a login code', async () => {
     let list: AdminUser[] = users
     const server = adminBackend({
-      'GET /api/admin/users': () => ok(list),
+      'GET /api/admin/users': () => paged(list),
       'POST /api/admin/users/3/deactivate': () => { list = list.map((u) => u.id === 3 ? { ...u, active: false } : u); return ok({}) },
       'POST /api/admin/users/2/reset-code': () => ok({ userId: 2, email: 'nigar@uni.edu', code: 'PQRS-TUVW-XYZ2', expiresAt: '2026-09-17T12:00:00' }),
     })
@@ -144,7 +148,8 @@ describe('person pages', () => {
     adminBackend({
       'GET /api/admin/teachers': () => ok([{ teacherId: 1, firstName: 'Nigar', lastName: 'Huseynova', email: 'nigar@uni.edu',
         departmentName: 'Computer Science', specializationName: null, academicTitle: 'Dr.', officeNumber: '204' }]),
-      'GET /api/admin/course-sections': () => ok([section(1), section(2, { sectionCode: 'B', teachers: [] })]),
+      // The server picks this teacher's sections.
+      'GET /api/admin/course-sections?teacherId=1': () => paged([section(1)]),
       'GET /api/admin/teachers/1/feedback': () => ok([{ feedbackId: 1, rating: 4, comment: 'Clear', sectionCode: 'A' }]),
     })
     renderApp('/admin/teachers/1')
@@ -160,7 +165,7 @@ describe('courses', () => {
   it('creates a course (the API answers in plain text) and explains a refused delete', async () => {
     let list = [{ id: 1, courseCode: 'CS101', courseName: 'Intro', description: null, credits: 3, departmentId: 1, departmentCode: 'CS' }]
     const server = adminBackend({
-      'GET /api/admin/courses': () => ok(list),
+      'GET /api/admin/courses': () => paged(list),
       'GET /api/admin/departments': () => ok([{ id: 1, code: 'CS', name: 'Computer Science' }]),
       'POST /api/admin/courses': () => { list = [...list, { ...list[0], id: 2, courseCode: 'CS102', courseName: 'Data' }]; return text('Course created with ID: 2') },
       'DELETE /api/admin/courses/1': () => fail(409, 'Course CS101 has sections; delete them first'),
@@ -193,8 +198,8 @@ describe('courses', () => {
 describe('sections', () => {
   it('lists the current semester by default and flags sections without a teacher', async () => {
     adminBackend({
-      'GET /api/admin/courses': () => ok([]),
-      'GET /api/admin/course-sections?semesterId=1': () => ok([section(1), section(2, { sectionCode: 'B', teachers: [] })]),
+      'GET /api/admin/courses': () => paged([]),
+      'GET /api/admin/course-sections?semesterId=1': () => paged([section(1), section(2, { sectionCode: 'B', teachers: [] })]),
     })
     renderApp('/admin/sections')
 
@@ -203,18 +208,47 @@ describe('sections', () => {
     expect(screen.getByLabelText('Semester')).toHaveValue('1')
   })
 
+  it('searches sections and picks the course of a new one by typing', async () => {
+    const server = adminBackend({
+      'GET /api/admin/course-sections?semesterId=1': () => paged([section(1), section(2, { courseCode: 'MA101' })]),
+      'GET /api/admin/course-sections?semesterId=1&q=ma': () => paged([section(2, { courseCode: 'MA101' })]),
+      'GET /api/admin/courses?q=ma1&size=10': () => paged([{ id: 9, courseCode: 'MA101', courseName: 'Calculus', description: null,
+        credits: 4, departmentId: 1, departmentCode: 'MA' }]),
+      'POST /api/admin/course-sections': () => text('Course section created with ID: 3'),
+    })
+    renderApp('/admin/sections')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByLabelText('Search'))
+    await user.paste('ma')
+    expect(await screen.findByText('1–1 of 1')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /CS101/ })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'New section' }))
+    const form = screen.getByRole('form', { name: 'New section' })
+    expect(within(form).getByRole('button', { name: 'Create section' })).toBeDisabled()
+    await user.click(within(form).getByLabelText('Course'))
+    await user.paste('ma1')
+    await user.click(await within(form).findByRole('button', { name: /MA101 Calculus/ }))
+    await user.type(within(form).getByLabelText('Section code'), 'C')
+    await user.click(within(form).getByRole('button', { name: 'Create section' }))
+
+    await vi.waitFor(() => expect(server.calls.find((c) => c.method === 'POST')?.body)
+      .toEqual({ courseId: 9, semesterId: 1, sectionCode: 'C', capacity: null }))
+  })
+
   it('assigns and unassigns teachers, shows a clash, and drops a student after confirming', async () => {
     let current: Section = section(1, { teachers: [] })
     let enrollments: Enrollment[] = [{ id: 7, studentId: 1, userId: 3, studentName: 'Ali Valiyev', email: 'ali@uni.edu',
       status: 'ACTIVE', enrollmentDate: '2026-09-02', finalGrade: null, letterGrade: null }]
     const server = adminBackend({
-      'GET /api/admin/course-sections': () => ok([current]),
+      'GET /api/admin/course-sections/1': () => ok(current),
       'GET /api/admin/teachers': () => ok([
         { teacherId: 1, firstName: 'Nigar', lastName: 'Huseynova', email: 'n@uni.edu', departmentName: null, specializationName: null, academicTitle: null, officeNumber: null },
         { teacherId: 2, firstName: 'Busy', lastName: 'Teacher', email: 'b@uni.edu', departmentName: null, specializationName: null, academicTitle: null, officeNumber: null },
       ]),
       'GET /api/admin/class-schedules?courseSectionId=1': () => ok([slot(1)]),
-      'GET /api/admin/course-sections/1/enrollments': () => ok(enrollments),
+      'GET /api/admin/course-sections/1/enrollments': () => paged(enrollments),
       'POST /api/admin/assign-teacher': (b) => {
         if ((b as { teacherId: number }).teacherId === 2) return fail(409, 'Teacher already teaches Monday 09:00–10:30, which overlaps')
         current = { ...current, teachers: [{ id: 1, name: 'Nigar Huseynova' }] }
@@ -255,7 +289,7 @@ describe('timetable', () => {
     const server = adminBackend({
       'GET /api/admin/class-schedules?semesterId=1': () => ok(list),
       'GET /api/admin/classrooms': () => ok([{ id: 1, buildingId: 1, building: 'Main', roomNumber: '101', capacity: 30, roomType: null }]),
-      'GET /api/admin/course-sections?semesterId=1': () => ok([section(1)]),
+      'GET /api/admin/course-sections?semesterId=1&q=CS101&size=10': () => paged([section(1)]),
       'POST /api/admin/class-schedules': () => fail(409, 'Room 101 is already booked on MONDAY 09:00–10:30'),
     })
     renderApp('/admin/timetable')
@@ -268,7 +302,11 @@ describe('timetable', () => {
 
     await user.click(screen.getByRole('button', { name: 'Add class time' }))
     const form = screen.getByRole('form', { name: 'New class time' })
-    await user.selectOptions(within(form).getByLabelText('Section'), '1')
+    // Sections are searched, not listed: a semester may have hundreds.
+    await user.click(within(form).getByLabelText('Section'))
+    await user.paste('CS101')
+    await user.click(await within(form).findByRole('button', { name: /CS101 section A/ }))
+    expect(within(form).getByRole('button', { name: 'Change section' })).toBeInTheDocument()
     await user.selectOptions(within(form).getByLabelText('Room'), '1')
     await user.selectOptions(within(form).getByLabelText('Day'), 'MONDAY')
     await user.type(within(form).getByLabelText('Starts'), '10:00')
@@ -380,10 +418,10 @@ describe('final grades on the section page', () => {
   it('reopens submitted grades only with a reason', async () => {
     let current: Section = section(1, { gradesSubmittedAt: '2027-01-20T12:00:00' })
     const server = adminBackend({
-      'GET /api/admin/course-sections': () => ok([current]),
+      'GET /api/admin/course-sections/1': () => ok(current),
       'GET /api/admin/teachers': () => ok([]),
       'GET /api/admin/class-schedules?courseSectionId=1': () => ok([]),
-      'GET /api/admin/course-sections/1/enrollments': () => ok([]),
+      'GET /api/admin/course-sections/1/enrollments': () => paged([]),
       'POST /api/admin/course-sections/1/reopen-grades': () => { current = { ...current, gradesSubmittedAt: null }; return ok({ message: 'done' }) },
     })
     renderApp('/admin/sections/1')
@@ -415,8 +453,7 @@ describe('audit log', () => {
         entry(1, { action: 'EXAM_REJECTED', actorEmail: 'admin@uni.edu', actorRole: 'ADMIN', subjectName: 'Nigar Huseynova',
                    details: { examType: 'MIDTERM' }, reason: 'Fix Q3' }),
       ] }),
-      'GET /api/admin/course-sections': () => ok([section(1)]),
-      'GET /api/admin/users': () => ok(users),
+      'GET /api/admin/course-sections/1': () => ok(section(1)),
     })
     renderApp('/admin/audit?sectionId=1')
 
@@ -434,6 +471,28 @@ describe('audit log', () => {
     expect(rejected.getByText('Reason: Fix Q3')).toBeInTheDocument()
     expect(screen.getByText('1–2 of 2')).toBeInTheDocument()
     expect(server.calls.map((c) => c.path)).toContain('/api/admin/audit?sectionId=1&page=0&size=50')
+    // The section filter shows which section it is.
+    expect(screen.getByText('CS101 section A (Fall 2026)')).toBeInTheDocument()
+  })
+
+  it('finds a person to filter by', async () => {
+    const server = adminBackend({
+      'GET /api/admin/audit?page=0&size=50': () => ok({ page: 0, size: 50, total: 0, items: [] }),
+      'GET /api/admin/users?q=nig&size=10': () => paged([users[1]]),
+      'GET /api/admin/audit?userId=2&page=0&size=50': () => ok({ page: 0, size: 50, total: 1, items: [entry(5, {})] }),
+      'GET /api/admin/users/2': () => ok({ id: 2, firstName: 'Nigar', lastName: 'Huseynova', email: 'nigar@uni.edu', role: 'TEACHER', active: true }),
+    })
+    renderApp('/admin/audit')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByLabelText('Person'))
+    await user.paste('nig')
+    await user.click(await screen.findByRole('button', { name: /Nigar Huseynova/ }))
+
+    expect(await screen.findByText('1–1 of 1')).toBeInTheDocument()
+    expect(server.calls.map((c) => c.path)).toContain('/api/admin/audit?userId=2&page=0&size=50')
+    await user.click(screen.getByRole('button', { name: 'Change person' }))
+    expect(screen.getByLabelText('Person')).toHaveValue('')
   })
 
   it('filters by action and pages through older entries', async () => {
@@ -442,8 +501,6 @@ describe('audit log', () => {
       'GET /api/admin/audit?page=0&size=50': () => ok({ page: 0, size: 50, total: 51, items: many }),
       'GET /api/admin/audit?page=1&size=50': () => ok({ page: 1, size: 50, total: 51, items: [entry(1, { action: 'ACCOUNT_CREATED' })] }),
       'GET /api/admin/audit?action=PASSWORD_RESET&page=0&size=50': () => ok({ page: 0, size: 50, total: 0, items: [] }),
-      'GET /api/admin/course-sections': () => ok([section(1)]),
-      'GET /api/admin/users': () => ok(users),
     })
     renderApp('/admin/audit')
     const user = userEvent.setup()

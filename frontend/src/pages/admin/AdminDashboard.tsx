@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { useAdminExams, useSections, useSemesters, useUsers } from '../../api/adminApi'
+import { useAdminExams, useDashboard, useSemesters } from '../../api/adminApi'
 import { QueryState } from '../../components/QueryState'
 import { isoDate, label } from '../../lib/format'
 import { currentSemester } from '../../lib/semesters'
@@ -9,25 +9,24 @@ export function AdminDashboard() {
   const today = isoDate(useNow())
   const semesters = useSemesters()
   const current = semesters.data ? currentSemester(semesters.data, today) : undefined
-  const sections = useSections(current?.id ?? null)
+  // Counted on the server: the lists may be far too long to load here.
+  const dash = useDashboard(current?.id ?? null, semesters.isSuccess)
   const exams = useAdminExams()
-  const users = useUsers('', '')
-
-  const live = (sections.data ?? []).filter((s) => s.status !== 'CANCELLED')
-  const noTeacher = live.filter((s) => s.teachers.length === 0)
-  const full = live.filter((s) => s.capacity != null && s.enrolled >= s.capacity * 0.9)
+  const d = dash.data
   const pending = (exams.data ?? []).filter((e) => e.status === 'PENDING')
-  const count = (role: string) => (users.data ?? []).filter((u) => u.role === role && u.active).length
+  const more = (shown: number, all: number) => all > shown && (
+    <li className="muted small">and {all - shown} more · <Link to="/admin/sections">all sections</Link></li>
+  )
 
   return (
     <section>
       <h1>Dashboard</h1>
       <div className="stats">
-        <div className="card stat"><span className="muted">Students</span><span className="big">{users.data ? count('STUDENT') : '…'}</span></div>
-        <div className="card stat"><span className="muted">Teachers</span><span className="big">{users.data ? count('TEACHER') : '…'}</span></div>
+        <div className="card stat"><span className="muted">Students</span><span className="big">{d ? d.activeStudents.toLocaleString() : '…'}</span></div>
+        <div className="card stat"><span className="muted">Teachers</span><span className="big">{d ? d.activeTeachers.toLocaleString() : '…'}</span></div>
         <div className="card stat">
           <span className="muted">Sections{current && ` in ${current.name}`}</span>
-          <span className="big">{sections.data ? live.length : '…'}</span>
+          <span className="big">{d ? d.sections.toLocaleString() : '…'}</span>
         </div>
       </div>
       <div className="grid-2">
@@ -44,25 +43,27 @@ export function AdminDashboard() {
         </div>
         <div className="card">
           <h2>Sections without a teacher</h2>
-          <QueryState query={sections} empty={() => noTeacher.length === 0} emptyText="Every section has a teacher.">
-            {() => (
+          <QueryState query={dash} empty={(x) => x.withoutTeacherCount === 0} emptyText="Every section has a teacher.">
+            {(x) => (
               <ul className="list">
-                {noTeacher.map((s) => <li key={s.id}><Link to={`/admin/sections/${s.id}`}>{s.courseCode} section {s.sectionCode}</Link></li>)}
+                {x.withoutTeacher.map((s) => <li key={s.id}><Link to={`/admin/sections/${s.id}`}>{s.courseCode} section {s.sectionCode}</Link></li>)}
+                {more(x.withoutTeacher.length, x.withoutTeacherCount)}
               </ul>
             )}
           </QueryState>
         </div>
         <div className="card">
           <h2>Full or nearly full</h2>
-          <QueryState query={sections} empty={() => full.length === 0} emptyText="No section is above 90% of its capacity.">
-            {() => (
+          <QueryState query={dash} empty={(x) => x.nearlyFullCount === 0} emptyText="No section is above 90% of its capacity.">
+            {(x) => (
               <ul className="list">
-                {full.map((s) => (
+                {x.nearlyFull.map((s) => (
                   <li key={s.id}>
                     <Link to={`/admin/sections/${s.id}`}>{s.courseCode} section {s.sectionCode}</Link>{' '}
                     <span className="muted">{s.enrolled} of {s.capacity}</span>
                   </li>
                 ))}
+                {more(x.nearlyFull.length, x.nearlyFullCount)}
               </ul>
             )}
           </QueryState>

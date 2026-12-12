@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MyAssessment, OpenSection } from '../api/types'
-import { fail, ok } from '../test/fakeServer'
+import { fail, ok, paged } from '../test/fakeServer'
 import { renderApp } from '../test/renderApp'
 import { ali, assessment, cs101, nigar, section, studentBackend } from '../test/student'
 
@@ -155,9 +155,26 @@ describe('course page', () => {
 })
 
 describe('enroll', () => {
+  it('pages through many sections', async () => {
+    const server = studentBackend({
+      'GET /api/student/sections/open': () => paged([section(1, 'CS101')], 0, 1, 2),
+      'GET /api/student/sections/open?page=1': () => paged([section(2, 'MA201')], 1, 1, 2),
+    })
+    renderApp('/enroll')
+    const user = userEvent.setup()
+
+    expect(await screen.findByText('1–1 of 2')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Next →' }))
+
+    expect(await screen.findByRole('article', { name: 'MA201 section A' })).toBeInTheDocument()
+    expect(screen.getByText('2–2 of 2')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next →' })).toBeDisabled()
+    expect(server.calls.at(-1)?.path).toBe('/api/student/sections/open?page=1')
+  })
+
   it('shows seats, full sections, clashes and the student own status', async () => {
     studentBackend({
-      'GET /api/student/sections/open': () => ok([
+      'GET /api/student/sections/open': () => paged([
         section(1, 'CS101', { myEnrollmentStatus: 'ACTIVE' }),
         section(2, 'MA201', { seatsLeft: 0, capacity: 20, enrolled: 20 }),
         section(3, 'PH101', { classes: [{ dayOfWeek: 'MONDAY', startTime: '10:00:00', endTime: '11:00:00', building: 'B', roomNumber: '2' }] }),
@@ -177,7 +194,7 @@ describe('enroll', () => {
   it('enrolls and refreshes the list', async () => {
     let sections: OpenSection[] = [section(5, 'CS201')]
     const server = studentBackend({
-      'GET /api/student/sections/open': () => ok(sections),
+      'GET /api/student/sections/open': () => paged(sections),
       'POST /api/student/enroll': () => {
         sections = [section(5, 'CS201', { myEnrollmentStatus: 'ACTIVE', seatsLeft: 24, enrolled: 6 })]
         return ok({ enrollmentId: 2 })
@@ -193,14 +210,20 @@ describe('enroll', () => {
   })
 
   it('filters by search text', async () => {
-    studentBackend({ 'GET /api/student/sections/open': () => ok([section(1, 'CS101'), section(2, 'MA201')]) })
+    // The server searches: there may be far too many sections to load them all.
+    const server = studentBackend({
+      'GET /api/student/sections/open': () => paged([section(1, 'CS101'), section(2, 'MA201')]),
+      'GET /api/student/sections/open?q=ma2': () => paged([section(2, 'MA201')]),
+    })
     renderApp('/enroll')
     const user = userEvent.setup()
 
-    await user.type(await screen.findByLabelText('Search'), 'ma2')
+    await user.click(await screen.findByLabelText('Search'))
+    await user.paste('ma2')
 
+    expect(await screen.findByRole('article', { name: 'MA201 section A' })).toBeInTheDocument()
     expect(screen.queryByRole('article', { name: 'CS101 section A' })).not.toBeInTheDocument()
-    expect(screen.getByRole('article', { name: 'MA201 section A' })).toBeInTheDocument()
+    expect(server.calls.some((c) => c.path === '/api/student/sections/open?q=ma2')).toBe(true)
   })
 })
 
@@ -306,9 +329,9 @@ describe('messages', () => {
     const messages = [{ messageId: 1, conversationId: 4, senderId: 2, senderName: 'Nigar Huseynova', messageText: 'Hello Ali',
       fileUrl: null, sentAt: '2026-09-10T10:00:00', isRead: true }]
     const server = studentBackend({
-      'GET /api/messages/conversations': () => ok([{ conversationId: 4, otherUserId: 2, otherUserName: 'Nigar Huseynova',
+      'GET /api/messages/conversations': () => paged([{ conversationId: 4, otherUserId: 2, otherUserName: 'Nigar Huseynova',
         otherUserRole: 'TEACHER', lastMessage: 'Hello Ali', lastMessageAt: '2026-09-10T10:00:00', unreadCount: 1, createdAt: null }]),
-      'GET /api/messages/conversations/4': () => ok(messages),
+      'GET /api/messages/conversations/4': () => ok({ items: messages, hasOlder: false }),
       'POST /api/messages/conversations/4': (body) => {
         const m = { ...messages[0], messageId: 2, senderId: 3, senderName: 'Ali Valiyev', messageText: (body as { messageText: string }).messageText }
         messages.push(m)
@@ -329,13 +352,36 @@ describe('messages', () => {
     expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ messageText: 'Thank you!' })
   })
 
+  it('shows the newest messages and goes back to older ones on request', async () => {
+    const msg = (id: number) => ({ messageId: id, conversationId: 4, senderId: 2, senderName: 'Nigar Huseynova',
+      messageText: `Message ${id}`, fileUrl: null, sentAt: '2026-09-10T10:00:00', isRead: true })
+    const server = studentBackend({
+      'GET /api/messages/conversations': () => paged([{ conversationId: 4, otherUserId: 2, otherUserName: 'Nigar Huseynova',
+        otherUserRole: 'TEACHER', lastMessage: 'Message 3', lastMessageAt: '2026-09-10T10:00:00', unreadCount: 0, createdAt: null }]),
+      'GET /api/messages/conversations/4': () => ok({ items: [msg(2), msg(3)], hasOlder: true }),
+      'GET /api/messages/conversations/4?before=2': () => ok({ items: [msg(1)], hasOlder: false }),
+    })
+    renderApp('/messages/4')
+    const user = userEvent.setup()
+
+    expect(await screen.findByText('Message 2')).toBeInTheDocument()
+    expect(screen.queryByText('Message 1')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show older messages' }))
+
+    expect(await screen.findByText('Message 1')).toBeInTheDocument()
+    const shown = screen.getAllByText(/^Message \d$/).filter((e) => e.closest('.bubble')).map((e) => e.textContent)
+    expect(shown).toEqual(['Message 1', 'Message 2', 'Message 3'])
+    expect(screen.queryByRole('button', { name: 'Show older messages' })).not.toBeInTheDocument()
+    expect(server.calls.map((c) => c.path)).toContain('/api/messages/conversations/4?before=2')
+  })
+
   it('finds a person and starts a conversation', async () => {
     const server = studentBackend({
-      'GET /api/messages/conversations': () => ok([]),
+      'GET /api/messages/conversations': () => paged([]),
       'GET /api/messages/users?query=ni': () => ok([{ userId: 2, fullName: 'Nigar Huseynova', email: 'n@uni.edu', role: 'TEACHER' }]),
       'POST /api/messages/conversations': () => ok({ conversationId: 8, otherUserId: 2, otherUserName: 'Nigar Huseynova',
         otherUserRole: 'TEACHER', lastMessage: null, lastMessageAt: null, unreadCount: 0, createdAt: null }),
-      'GET /api/messages/conversations/8': () => ok([]),
+      'GET /api/messages/conversations/8': () => ok({ items: [], hasOlder: false }),
     })
     renderApp('/messages')
     const user = userEvent.setup()

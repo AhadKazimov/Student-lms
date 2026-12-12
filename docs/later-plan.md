@@ -26,7 +26,16 @@ The order matters:
 
 ---
 
-## Phase L1: paging on the big lists
+## Phase L1: paging on the big lists ✅ done
+What changed from the plan:
+- **Class times stay whole.** A timetable is drawn as one week, so the class times of a semester (or a room or a
+  section) still come in one reply.
+- **New endpoints for screens that used to load whole lists:** one section by id, and a dashboard endpoint
+  that counts on the server.
+- **Dropdowns became search pickers:** the audit filters, and the course and section choices in forms. They
+  type-to-search instead of listing every record.
+- **The Enroll page** searches by course code or name on the server, newest semester first. Its semester
+  dropdown and searching by teacher name are gone, because they needed every section loaded at once.
 Today every list endpoint returns everything. Only the audit log and the "find a person" search for messages are
 paged.
 

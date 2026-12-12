@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.controller;
 
+import org.springframework.web.bind.annotation.RequestParam;
 import com.educationalproject.studentlms.dto.AssignTeacherRequest;
 import com.educationalproject.studentlms.dto.BuildingRequest;
 import com.educationalproject.studentlms.dto.ClassScheduleRequest;
@@ -90,9 +91,13 @@ public class AdminAcademicController {
         return done("Teacher " + teacherId + " removed from section " + sectionId);
     }
 
+    /** A section's enrollments (every status), by student name. */
     @GetMapping("/course-sections/{id}/enrollments")
-    public List<EnrollmentView> sectionEnrollments(@PathVariable Integer id) {
-        return service.sectionEnrollments(id);
+    public com.educationalproject.studentlms.dto.PageView<EnrollmentView> sectionEnrollments(
+            @PathVariable Integer id,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
+        return service.sectionEnrollments(id, page, size);
     }
 
     @PostMapping("/enrollments/{id}/drop")

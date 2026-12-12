@@ -1,5 +1,8 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.dto.AdminViews.DashboardView;
+import com.educationalproject.studentlms.util.Paging;
+import com.educationalproject.studentlms.dto.PageView;
 import com.educationalproject.studentlms.dto.AdminViews.AcademicYearView;
 import com.educationalproject.studentlms.dto.AdminViews.BuildingView;
 import com.educationalproject.studentlms.dto.AdminViews.ClassroomView;
@@ -129,13 +132,13 @@ public class AdminCatalogService {
      * Every account, optionally only one role (ADMIN, TEACHER, STUDENT) and only those whose name, email or
      * university number contains the query. Sorted by last name.
      */
-    public List<UserView> users(String role, String query) {
+    public PageView<UserView> users(String role, String query, Integer page, Integer size) {
         User.Role wanted = role == null || role.isBlank() ? null : RequestParsing.parseEnum(User.Role.class, role, "role");
-        String q = query == null || query.isBlank() ? null : query.trim();
-        List<User> users = userRepository.searchForAdmin(wanted, q);
-        if (users.isEmpty()) {
-            return List.of();
-        }
+        return PageView.of(userRepository.searchForAdmin(wanted, Paging.query(query), Paging.of(page, size)),
+                this::userViews);
+    }
+
+    private List<UserView> userViews(List<User> users) {
         List<Integer> ids = users.stream().map(User::getId).toList();
         Map<Integer, Integer> students = studentRepository.findIdsByUserIds(ids).stream()
                 .collect(Collectors.toMap(r -> (Integer) r[0], r -> (Integer) r[1]));
@@ -148,16 +151,53 @@ public class AdminCatalogService {
                 .toList();
     }
 
-    public List<CourseView> courses() {
-        return courseRepository.findAll(Sort.by("courseCode")).stream()
-                .map(c -> new CourseView(c.getId(), c.getCourseCode(), c.getCourseName(), c.getDescription(),
-                        c.getCredits(), c.getDepartment().getId(), c.getDepartment().getCode()))
-                .toList();
+    /** query (optional) matches the course code or name. */
+    public PageView<CourseView> courses(String query, Integer page, Integer size) {
+        return PageView.of(courseRepository.searchForAdmin(Paging.query(query), Paging.of(page, size)),
+                list -> list.stream()
+                        .map(c -> new CourseView(c.getId(), c.getCourseCode(), c.getCourseName(), c.getDescription(),
+                                c.getCredits(), c.getDepartment().getId(), c.getDepartment().getCode()))
+                        .toList());
     }
 
-    /** Optionally only one semester and/or one course. Includes how many students are actively enrolled. */
-    public List<SectionView> sections(Integer semesterId, Integer courseId) {
-        List<CourseSection> sections = courseSectionRepository.findForAdmin(semesterId, courseId);
+    /**
+     * Every filter is optional: one semester, one course, one teacher's sections, and query (course code or
+     * name, or "CS101-A"). Includes how many students are actively enrolled.
+     */
+    public PageView<SectionView> sections(Integer semesterId, Integer courseId, Integer teacherId, String query,
+                                          Integer page, Integer size) {
+        return PageView.of(courseSectionRepository.searchForAdmin(semesterId, courseId, teacherId,
+                Paging.query(query), Paging.of(page, size)), this::sectionViews);
+    }
+
+    public SectionView section(Integer id) {
+        CourseSection s = courseSectionRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + id));
+        return sectionViews(List.of(s)).get(0);
+    }
+
+    /**
+     * The admin dashboard: active students and teachers, and the sections of one semester (all when none is
+     * given) that need attention. The two lists hold at most DASHBOARD_LIST items; the counts say how many
+     * there are in all.
+     */
+    public DashboardView dashboard(Integer semesterId) {
+        List<SectionView> live = sectionViews(courseSectionRepository.findForAdmin(semesterId, null).stream()
+                .filter(s -> !"CANCELLED".equalsIgnoreCase(s.getStatus()))
+                .toList());
+        List<SectionView> noTeacher = live.stream().filter(s -> s.teachers().isEmpty()).toList();
+        List<SectionView> full = live.stream()
+                .filter(s -> s.capacity() != null && s.enrolled() >= s.capacity() * 0.9)
+                .toList();
+        return new DashboardView(userRepository.countActiveByRole(User.Role.STUDENT),
+                userRepository.countActiveByRole(User.Role.TEACHER), live.size(),
+                noTeacher.stream().limit(DASHBOARD_LIST).toList(), noTeacher.size(),
+                full.stream().limit(DASHBOARD_LIST).toList(), full.size());
+    }
+
+    static final int DASHBOARD_LIST = 10;
+
+    private List<SectionView> sectionViews(List<CourseSection> sections) {
         if (sections.isEmpty()) {
             return List.of();
         }

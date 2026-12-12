@@ -1,14 +1,19 @@
 import { useSearchParams } from 'react-router'
-import { AUDIT_PAGE_SIZE, useAudit, useSections, useUsers } from '../../api/adminApi'
+import { useAudit, useSection, useUser } from '../../api/adminApi'
 import type { AuditEntry, AuditFilter } from '../../api/adminTypes'
+import { Pager } from '../../components/Pager'
 import { QueryState } from '../../components/QueryState'
+import { SearchPicker } from '../../components/SearchPicker'
 import { dateTime, label } from '../../lib/format'
+import { usePage, withoutPage } from '../../lib/usePage'
 
 /** The actions the app records, for the filter. */
 const ACTIONS = [
   'GRADE_GIVEN', 'GRADE_CHANGED', 'FINAL_GRADE_SET', 'GRADES_SUBMITTED', 'GRADES_REOPENED', 'ATTENDANCE_MARKED', 'ATTENDANCE_CHANGED',
   'ASSESSMENT_CREATED', 'ASSESSMENT_CHANGED', 'ASSESSMENT_DELETED', 'ENROLLMENT_DROPPED', 'ENROLLMENT_REINSTATED',
-  'ACCOUNT_CREATED', 'ACCOUNT_ACTIVATED', 'ACCOUNT_DEACTIVATED', 'PASSWORD_CHANGED', 'PASSWORD_RESET',
+  'ACCOUNT_CREATED', 'ACCOUNT_ACTIVATED', 'ACCOUNT_DEACTIVATED', 'PASSWORD_CHANGED', 'RESET_CODE_ISSUED', 'RESET_CODE_USED',
+  // Only in entries from before one-time codes replaced password resets.
+  'PASSWORD_RESET',
   'TEACHER_ASSIGNED', 'TEACHER_UNASSIGNED', 'SECTION_CHANGED', 'SECTION_DELETED', 'COURSE_DELETED',
   'BUILDING_DELETED', 'ROOM_DELETED', 'CLASS_TIME_DELETED', 'SEMESTER_DELETED', 'EXAM_APPROVED', 'EXAM_REJECTED',
 ]
@@ -18,47 +23,38 @@ const num = (v: string | null) => (v && /^\d+$/.test(v) ? Number(v) : null)
 /** Who changed what and when. The filters live in the address, so a section's History link opens it filtered. */
 export function AuditPage() {
   const [params, setParams] = useSearchParams()
+  const [page, setPage] = usePage()
   const filter: AuditFilter = {
     sectionId: num(params.get('sectionId')),
     userId: num(params.get('userId')),
     action: params.get('action') ?? '',
     from: params.get('from') ?? '',
     to: params.get('to') ?? '',
-    page: num(params.get('page')) ?? 0,
+    page,
   }
   const set = (key: keyof AuditFilter, value: string) => {
-    const next = new URLSearchParams(params)
+    const next = withoutPage(params)
     if (value) next.set(key, value)
     else next.delete(key)
-    if (key !== 'page') next.delete('page')
     setParams(next)
   }
 
   const audit = useAudit(filter)
-  const sections = useSections()
-  const users = useUsers('', '')
+  // Labels for filters that came in through the address (e.g. a section's History link).
+  const section = useSection(filter.sectionId)
+  const person = useUser(filter.userId)
 
   return (
     <section>
       <h1>Audit log</h1>
       <p className="muted">Every change to grades, attendance, assessments, enrollments, accounts and admin records. Entries cannot be edited or deleted.</p>
       <div className="filters">
-        <label>Section
-          <select value={filter.sectionId ?? ''} onChange={(e) => set('sectionId', e.target.value)}>
-            <option value="">All sections</option>
-            {(sections.data ?? []).map((s) => (
-              <option key={s.id} value={s.id}>{s.courseCode}-{s.sectionCode} ({s.semester})</option>
-            ))}
-          </select>
-        </label>
-        <label>Person
-          <select value={filter.userId ?? ''} onChange={(e) => set('userId', e.target.value)}>
-            <option value="">Anyone</option>
-            {(users.data ?? []).map((u) => (
-              <option key={u.id} value={u.id}>{u.firstName} {u.lastName} ({label(u.role)})</option>
-            ))}
-          </select>
-        </label>
+        <SearchPicker kind="section" label="Section" placeholder="All sections: type to choose one" value={filter.sectionId}
+                      selectedLabel={section.data && `${section.data.courseCode} section ${section.data.sectionCode} (${section.data.semester})`}
+                      onChange={(o) => set('sectionId', o ? String(o.id) : '')} />
+        <SearchPicker kind="user" label="Person" placeholder="Anyone: type to choose someone" value={filter.userId}
+                      selectedLabel={person.data && `${person.data.firstName} ${person.data.lastName} (${label(person.data.role)})`}
+                      onChange={(o) => set('userId', o ? String(o.id) : '')} />
         <label>Action
           <select value={filter.action} onChange={(e) => set('action', e.target.value)}>
             <option value="">Any action</option>
@@ -69,26 +65,16 @@ export function AuditPage() {
         <label className="date">To <input type="date" value={filter.to} onChange={(e) => set('to', e.target.value)} /></label>
       </div>
       <QueryState query={audit}>
-        {(page) => {
-          const last = Math.max(0, Math.ceil(page.total / AUDIT_PAGE_SIZE) - 1)
-          return page.items.length === 0 ? <p className="muted">No changes recorded{page.total > 0 ? ' on this page' : ''}.</p> : (
-            <>
-              <table>
-                <thead><tr><th>When</th><th>Who</th><th>What</th><th>Section</th><th>Change</th></tr></thead>
-                <tbody>{page.items.map((e) => <Row key={e.id} e={e} />)}</tbody>
-              </table>
-              <div className="row-between">
-                <span className="muted small">
-                  {page.page * AUDIT_PAGE_SIZE + 1}–{page.page * AUDIT_PAGE_SIZE + page.items.length} of {page.total}
-                </span>
-                <div className="row">
-                  <button type="button" className="link" disabled={page.page === 0} onClick={() => set('page', String(page.page - 1))}>← Newer</button>
-                  <button type="button" className="link" disabled={page.page >= last} onClick={() => set('page', String(page.page + 1))}>Older →</button>
-                </div>
-              </div>
-            </>
-          )
-        }}
+        {(result) => result.items.length === 0 ? <p className="muted">No changes recorded{result.total > 0 ? ' on this page' : ''}.</p> : (
+          <>
+            <table>
+              <thead><tr><th>When</th><th>Who</th><th>What</th><th>Section</th><th>Change</th></tr></thead>
+              <tbody>{result.items.map((e) => <Row key={e.id} e={e} />)}</tbody>
+            </table>
+            <Pager page={result.page} size={result.size} total={result.total} shown={result.items.length}
+                   onPage={setPage} labels={['← Newer', 'Older →']} />
+          </>
+        )}
       </QueryState>
     </section>
   )

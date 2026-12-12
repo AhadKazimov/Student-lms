@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.controller;
 
+import com.educationalproject.studentlms.dto.PageView;
 import com.educationalproject.studentlms.dto.ConversationResponse;
 import com.educationalproject.studentlms.dto.MessageResponse;
 import com.educationalproject.studentlms.dto.SendMessageRequest;
@@ -41,15 +42,21 @@ public class MessagingController {
         return ResponseEntity.ok(messagingService.startConversation(authentication.getName(), request));
     }
 
+    /** Your conversations, most recent activity first. */
     @GetMapping("/conversations")
-    public ResponseEntity<List<ConversationResponse>> getMyConversations(Authentication authentication) {
-        return ResponseEntity.ok(messagingService.getMyConversations(authentication.getName()));
+    public ResponseEntity<PageView<ConversationResponse>> getMyConversations(@RequestParam(required = false) Integer page,
+                                                                             @RequestParam(required = false) Integer size,
+                                                                             Authentication authentication) {
+        return ResponseEntity.ok(messagingService.getMyConversations(authentication.getName(), page, size));
     }
 
+    /** The newest messages (50 unless size says otherwise); before=&lt;message id&gt; goes further back. */
     @GetMapping("/conversations/{conversationId}")
-    public ResponseEntity<List<MessageResponse>> getMessages(@PathVariable Integer conversationId,
-                                                             Authentication authentication) {
-        return ResponseEntity.ok(messagingService.getMessages(authentication.getName(), conversationId));
+    public ResponseEntity<MessagingService.MessageSlice> getMessages(@PathVariable Integer conversationId,
+                                                                     @RequestParam(required = false) Integer before,
+                                                                     @RequestParam(required = false) Integer size,
+                                                                     Authentication authentication) {
+        return ResponseEntity.ok(messagingService.getMessages(authentication.getName(), conversationId, before, size));
     }
 
     @PostMapping("/conversations/{conversationId}")

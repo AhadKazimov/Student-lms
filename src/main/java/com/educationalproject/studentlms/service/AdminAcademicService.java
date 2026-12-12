@@ -435,18 +435,21 @@ public class AdminAcademicService {
     // ===================== enrollments =====================
 
     @Transactional(readOnly = true)
-    public List<com.educationalproject.studentlms.dto.AdminViews.EnrollmentView> sectionEnrollments(Integer sectionId) {
+    /** One page of a section's enrollments (every status), by student name. */
+    public com.educationalproject.studentlms.dto.PageView<com.educationalproject.studentlms.dto.AdminViews.EnrollmentView>
+            sectionEnrollments(Integer sectionId, Integer page, Integer size) {
         if (!courseSectionRepository.existsById(sectionId)) {
             throw new IllegalArgumentException("Course section not found: " + sectionId);
         }
-        return enrollmentRepository.findByCourseSectionIdOrderByIdAsc(sectionId).stream()
+        return com.educationalproject.studentlms.dto.PageView.of(enrollmentRepository.findPageBySection(sectionId,
+                com.educationalproject.studentlms.util.Paging.of(page, size)), list -> list.stream()
                 .map(e -> {
                     User u = e.getStudent().getUser();
                     return new com.educationalproject.studentlms.dto.AdminViews.EnrollmentView(
                             e.getId(), e.getStudent().getId(), u.getId(), u.getFirstName() + " " + u.getLastName(),
                             u.getEmail(), e.getStatus(), e.getEnrollmentDate(), e.getFinalGrade(), e.getLetterGrade());
                 })
-                .toList();
+                .toList());
     }
 
     /** Takes a student out of a section. Grades, submissions and attendance are kept. */

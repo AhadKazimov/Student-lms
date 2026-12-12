@@ -21,7 +21,8 @@ export const keys = {
 
 export const useSchedule = () => useQuery({ queryKey: keys.schedule, queryFn: fetchSchedule })
 export const useEnrollments = () => useQuery({ queryKey: keys.enrollments, queryFn: fetchEnrollments })
-export const useOpenSections = () => useQuery({ queryKey: keys.openSections, queryFn: fetchOpenSections })
+export const useOpenSections = (q = '', page = 0) =>
+  useQuery({ queryKey: [...keys.openSections, q, page], queryFn: () => fetchOpenSections(q, page) })
 export const useAssessments = (id: number) =>
   useQuery({ queryKey: keys.assessments(id), queryFn: () => fetchAssessments(id) })
 export const useMaterials = (id: number) => useQuery({ queryKey: keys.materials(id), queryFn: () => fetchMaterials(id) })

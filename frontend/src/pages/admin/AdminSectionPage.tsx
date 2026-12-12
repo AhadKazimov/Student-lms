@@ -1,23 +1,21 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { admin, optNum, useEnrollments, useSchedules, useSections, useTeachers, useWrite } from '../../api/adminApi'
+import { admin, optNum, useEnrollments, useSchedules, useSection, useTeachers, useWrite } from '../../api/adminApi'
 import type { Section } from '../../api/adminTypes'
 import { ConfirmButton } from '../../components/ConfirmButton'
+import { Pager } from '../../components/Pager'
 import { QueryState } from '../../components/QueryState'
 import { SimpleForm } from '../../components/SimpleForm'
 import { date, dateTime, dayName, label, num, time } from '../../lib/format'
 
 export function AdminSectionPage() {
   const id = Number(useParams().sectionId)
-  const sections = useSections()
+  const section = useSection(Number.isInteger(id) ? id : null)
   return (
     <section>
       <p><Link to="/admin/sections">← Sections</Link></p>
-      <QueryState query={sections}>
-        {(list) => {
-          const s = list.find((x) => x.id === id)
-          return s ? <SectionDetail s={s} /> : <p className="error" role="alert">Section not found.</p>
-        }}
+      <QueryState query={section}>
+        {(s) => <SectionDetail s={s} />}
       </QueryState>
     </section>
   )
@@ -158,14 +156,16 @@ function ClassTimes({ sectionId }: { sectionId: number }) {
 }
 
 function Enrollments({ sectionId }: { sectionId: number }) {
-  const list = useEnrollments(sectionId)
+  const [page, setPage] = useState(0)
+  const list = useEnrollments(sectionId, page)
   const change = useWrite((v: { id: number; action: 'drop' | 'reinstate' }) => ({ method: 'POST', path: admin(`/enrollments/${v.id}/${v.action}`) }))
   return (
     <>
       <h2>Enrollments</h2>
       {change.isError && <p className="error" role="alert">{change.error.message}</p>}
-      <QueryState query={list} empty={(d) => d.length === 0} emptyText="Nobody has enrolled yet.">
-        {(rows) => (
+      <QueryState query={list} empty={(d) => d.total === 0} emptyText="Nobody has enrolled yet.">
+        {({ items: rows, total, size }) => (
+          <>
           <table>
             <thead><tr><th>Student</th><th>Email</th><th>Enrolled</th><th>Status</th><th>Final grade</th><th /></tr></thead>
             <tbody>
@@ -189,6 +189,8 @@ function Enrollments({ sectionId }: { sectionId: number }) {
               ))}
             </tbody>
           </table>
+          <Pager page={page} size={size} total={total} shown={rows.length} onPage={setPage} />
+          </>
         )}
       </QueryState>
     </>

@@ -6,7 +6,9 @@ import { useAuth } from '../../auth/useAuth'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { QueryState } from '../../components/QueryState'
 import { SimpleForm, type Field, type Values } from '../../components/SimpleForm'
+import { Pager } from '../../components/Pager'
 import { dateTime, label } from '../../lib/format'
+import { usePage } from '../../lib/usePage'
 
 /** The server accepts admission years from 1950 to next year. */
 const LATEST_ADMISSION_YEAR = new Date().getFullYear() + 1
@@ -32,7 +34,9 @@ export function UsersPage() {
   const [role, setRole] = useState(params.get('role') ?? '')
   const [search, setSearch] = useState('')
   const q = useDeferredValue(search.trim())
-  const users = useUsers(role, q)
+  const [page, setPage] = usePage()
+  const users = useUsers(role, q, page)
+  const restart = () => { if (page !== 0) setPage(0) }
   const [creating, setCreating] = useState<'STUDENT' | 'TEACHER' | null>(null)
   const [done, setDone] = useState<ReactNode | null>(null)
 
@@ -43,7 +47,7 @@ export function UsersPage() {
         <div className="filters">
           <label>
             Role
-            <select value={role} onChange={(e) => setRole(e.target.value)}>
+            <select value={role} onChange={(e) => { setRole(e.target.value); restart() }}>
               <option value="">Everyone</option>
               <option value="STUDENT">Students</option>
               <option value="TEACHER">Teachers</option>
@@ -52,7 +56,7 @@ export function UsersPage() {
           </label>
           <label>
             Search
-            <input type="search" placeholder="Name, email or number" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <input type="search" placeholder="Name, email or number" value={search} onChange={(e) => { setSearch(e.target.value); restart() }} />
           </label>
         </div>
         {creating === null && (
@@ -66,12 +70,15 @@ export function UsersPage() {
         <CreateUser role={creating} onDone={(msg) => { setCreating(null); setDone(msg) }} onCancel={() => setCreating(null)} />
       )}
       {done && <p className="ok-text" role="status">{done}</p>}
-      <QueryState query={users} empty={(d) => d.length === 0} emptyText="Nobody matches.">
-        {(list) => (
+      <QueryState query={users} empty={(d) => d.total === 0} emptyText="Nobody matches.">
+        {({ items: list, total, size }) => (
+          <>
           <table>
             <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Number</th><th>Account</th><th /></tr></thead>
             <tbody>{list.map((u) => <UserRow key={u.id} u={u} />)}</tbody>
           </table>
+          <Pager page={page} size={size} total={total} shown={list.length} onPage={setPage} />
+          </>
         )}
       </QueryState>
     </section>

@@ -1,6 +1,6 @@
 import { api } from './client'
 import type {
-  Conversation, FinalGrade, LoginResponse, Material, Me, Message, MyAssessment, MyEnrollment, OpenSection,
+  Conversation, FinalGrade, LoginResponse, Material, Me, Message, MessageSlice, MyAssessment, MyEnrollment, OpenSection, Page,
   SectionAttendance, SubmissionResult, TimetableEntry, Transcript, UserSummary,
 } from './types'
 
@@ -17,7 +17,14 @@ export const changePassword = (currentPassword: string | null, newPassword: stri
 
 export const fetchSchedule = () => api<TimetableEntry[]>('/api/student/schedule')
 export const fetchEnrollments = () => api<MyEnrollment[]>('/api/student/enrollments')
-export const fetchOpenSections = () => api<OpenSection[]>('/api/student/sections/open')
+/** q matches the course code or name; page counts from 0. */
+export const fetchOpenSections = (q = '', page = 0) => {
+  const params = new URLSearchParams()
+  if (q) params.set('q', q)
+  if (page > 0) params.set('page', String(page))
+  const s = params.toString()
+  return api<Page<OpenSection>>(`/api/student/sections/open${s ? `?${s}` : ''}`)
+}
 export const fetchAssessments = (sectionId: number) => api<MyAssessment[]>(`/api/student/assessments/${sectionId}`)
 export const fetchMaterials = (sectionId: number) => api<Material[]>(`/api/student/materials/${sectionId}`)
 export const fetchGrade = (sectionId: number) => api<FinalGrade>(`/api/student/grade/${sectionId}`)
@@ -35,9 +42,12 @@ export const rateTeacher = (teacherId: number, courseSectionId: number, rating: 
 
 // ---------- messages ----------
 
-export const fetchConversations = () => api<Conversation[]>('/api/messages/conversations')
-export const fetchMessages = (conversationId: number) =>
-  api<Message[]>(`/api/messages/conversations/${conversationId}`)
+/** Most recent activity first; page counts from 0. */
+export const fetchConversations = (page = 0) =>
+  api<Page<Conversation>>(`/api/messages/conversations${page > 0 ? `?page=${page}` : ''}`)
+/** The newest messages, or with before the ones just before that message id. */
+export const fetchMessages = (conversationId: number, before?: number) =>
+  api<MessageSlice>(`/api/messages/conversations/${conversationId}${before ? `?before=${before}` : ''}`)
 export const sendMessage = (conversationId: number, messageText: string) =>
   api<Message>(`/api/messages/conversations/${conversationId}`, { method: 'POST', body: { messageText } })
 export const startConversation = (recipientId: number) =>

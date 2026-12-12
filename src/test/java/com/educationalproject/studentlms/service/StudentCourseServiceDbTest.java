@@ -147,7 +147,7 @@ class StudentCourseServiceDbTest {
         enroll(student("x"), full, "ACTIVE");
         flushAndClear();
 
-        List<OpenSection> open = service.openSections(myEmail, fall.getId());
+        List<OpenSection> open = service.openSections(myEmail, fall.getId(), null, null, null).items();
 
         assertThat(open).extracting(OpenSection::sectionCode).containsExactly("A", "F");
         OpenSection sa = open.get(0);
@@ -168,7 +168,7 @@ class StudentCourseServiceDbTest {
         section(cs, "A", null, "ACTIVE");
         flushAndClear();
 
-        assertThat(service.openSections(myEmail, fall.getId()).get(0).seatsLeft()).isNull();
+        assertThat(service.openSections(myEmail, fall.getId(), null, null, null).items().get(0).seatsLeft()).isNull();
     }
 
     // ---------- my assessments ----------

@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.repository;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import java.util.Collection;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Query;
@@ -26,6 +28,16 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Integer>
     boolean existsByCourseSectionId(Integer courseSectionId);
 
     List<Enrollment> findByCourseSectionIdOrderByIdAsc(Integer courseSectionId);
+
+    /** One page of a section's enrollments (every status), by student name. */
+    @Query(value = """
+            select e from Enrollment e
+            join fetch e.student st
+            join fetch st.user u
+            where e.courseSection.id = :sectionId
+            order by u.lastName, u.firstName, e.id
+            """, countQuery = "select count(e) from Enrollment e where e.courseSection.id = :sectionId")
+    Page<Enrollment> findPageBySection(@Param("sectionId") Integer sectionId, Pageable pageable);
 
     @Query("""
             select e from Enrollment e join fetch e.student st join fetch st.user

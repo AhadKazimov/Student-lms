@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { admin, useClassrooms, useSchedules, useSections, useSemesters, useWrite } from '../../api/adminApi'
+import { admin, useClassrooms, useSchedules, useSemesters, useWrite } from '../../api/adminApi'
 import type { Schedule } from '../../api/adminTypes'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { QueryState } from '../../components/QueryState'
+import { SearchPicker } from '../../components/SearchPicker'
 import { SimpleForm, type Values } from '../../components/SimpleForm'
 import { dayName, isoDate, minutes, time } from '../../lib/format'
 import { useNow } from '../../lib/useNow'
@@ -21,7 +22,6 @@ export function AdminTimetablePage() {
   const teacher = Number(params.get('teacher')) || null
   const schedules = useSchedules(semesterId, null)
   const rooms = useClassrooms()
-  const sections = useSections(semesterId)
   const [editing, setEditing] = useState<Schedule | 'new' | null>(null)
 
   const save = useWrite((v: Values) => {
@@ -80,8 +80,15 @@ export function AdminTimetablePage() {
                     initial={initial} submitLabel={editing === 'new' ? 'Add' : 'Save changes'} busy={save.isPending}
                     error={save.isError ? save.error.message : null}
                     fields={[
-                      { name: 'courseSectionId', label: 'Section', type: 'select', required: true,
-                        options: (sections.data ?? []).map((s) => ({ value: String(s.id), label: `${s.courseCode} section ${s.sectionCode}` })) },
+                      { name: 'courseSectionId', label: 'Section', type: 'custom', required: true,
+                        render: (value, set) => (
+                          <SearchPicker kind="section" label="Section" required semesterId={semesterId}
+                                        placeholder="Type a course code, e.g. CS101"
+                                        value={value ? Number(value) : null}
+                                        selectedLabel={editing && editing !== 'new' && String(editing.courseSectionId) === value
+                                          ? `${editing.courseCode} section ${editing.sectionCode}` : undefined}
+                                        onChange={(o) => set(o ? String(o.id) : '')} />
+                        ) },
                       { name: 'classroomId', label: 'Room', type: 'select', required: true,
                         options: (rooms.data ?? []).map((r) => ({ value: String(r.id), label: `${r.building} ${r.roomNumber}${r.capacity ? ` (${r.capacity} seats)` : ''}` })) },
                       { name: 'dayOfWeek', label: 'Day', type: 'select', required: true, options: DAYS.map((d) => ({ value: d, label: dayName(d) })) },

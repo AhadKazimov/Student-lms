@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
 import type {
-  AcademicYear, AdminUser, AuditFilter, AuditPage, Building, Classroom, Course, Department, Enrollment, Schedule, Section, Semester,
-  Specialization, StudentDetail, TeacherInfo, TeacherRating,
+  AcademicYear, AdminUser, AuditFilter, AuditPage, Building, Classroom, Course, Dashboard, Department, Enrollment, Schedule, Section,
+  Semester, Specialization, StudentDetail, TeacherInfo, TeacherRating, UserAccount,
 } from './adminTypes'
 import type { ExamPaper } from './teacherTypes'
-import type { Transcript } from './types'
+import type { Page, Transcript } from './types'
 
 const A = '/api/admin'
 
@@ -23,20 +23,60 @@ function query(params: Record<string, string | number | null | undefined>): stri
 const useRead = <T,>(key: unknown[], path: string, enabled = true) =>
   useQuery({ queryKey: ['a', ...key], queryFn: () => api<T>(path), enabled })
 
-export const useUsers = (role: string, q: string) => useRead<AdminUser[]>(['users', role, q], `${A}/users${query({ role, q })}`)
+/** page counts from 0 and is left out of the address when 0. */
+const pageParam = (page: number) => (page > 0 ? page : null)
+
+export const useUsers = (role: string, q: string, page = 0) =>
+  useRead<Page<AdminUser>>(['users', role, q, page], `${A}/users${query({ role, q, page: pageParam(page) })}`)
+export const useUser = (id: number | null) => useRead<UserAccount>(['user', id], `${A}/users/${id}`, id != null)
 export const useAcademicYears = () => useRead<AcademicYear[]>(['years'], `${A}/academic-years`)
 export const useSemesters = () => useRead<Semester[]>(['semesters'], `${A}/semesters`)
 export const useDepartments = () => useRead<Department[]>(['departments'], `${A}/departments`)
 export const useSpecializations = () => useRead<Specialization[]>(['specializations'], `${A}/specializations`)
-export const useCourses = () => useRead<Course[]>(['courses'], `${A}/courses`)
-export const useSections = (semesterId?: number | null, courseId?: number | null) =>
-  useRead<Section[]>(['sections', semesterId ?? null, courseId ?? null], `${A}/course-sections${query({ semesterId, courseId })}`)
+export const useCourses = (q = '', page = 0) =>
+  useRead<Page<Course>>(['courses', q, page], `${A}/courses${query({ q, page: pageParam(page) })}`)
+
+/** Every filter is optional; q matches the course code or name, or "CS101-A". */
+export interface SectionFilter { semesterId?: number | null; teacherId?: number | null; q?: string; page?: number; size?: number }
+export const useSections = (f: SectionFilter = {}) =>
+  useRead<Page<Section>>(['sections', f], `${A}/course-sections${query({
+    semesterId: f.semesterId, teacherId: f.teacherId, q: f.q, page: pageParam(f.page ?? 0), size: f.size,
+  })}`)
+export const useSection = (id: number | null) => useRead<Section>(['section', id], `${A}/course-sections/${id}`, id != null)
+export const useDashboard = (semesterId: number | null, enabled: boolean) =>
+  useRead<Dashboard>(['dashboard', semesterId], `${A}/dashboard${query({ semesterId })}`, enabled)
 export const useBuildings = () => useRead<Building[]>(['buildings'], `${A}/buildings`)
 export const useClassrooms = () => useRead<Classroom[]>(['classrooms'], `${A}/classrooms`)
 export const useSchedules = (semesterId?: number | null, courseSectionId?: number | null) =>
   useRead<Schedule[]>(['schedules', semesterId ?? null, courseSectionId ?? null],
     `${A}/class-schedules${query({ semesterId, courseSectionId })}`, semesterId !== undefined || courseSectionId !== undefined)
-export const useEnrollments = (sectionId: number) => useRead<Enrollment[]>(['enrollments', sectionId], `${A}/course-sections/${sectionId}/enrollments`)
+export const useEnrollments = (sectionId: number, page = 0) =>
+  useRead<Page<Enrollment>>(['enrollments', sectionId, page], `${A}/course-sections/${sectionId}/enrollments${query({ page: pageParam(page) })}`)
+
+/** How many matches a search picker shows. */
+export const PICK_SIZE = 10
+export interface Option { id: number; label: string; detail?: string }
+/** The matches for a search picker: people, courses or sections (sections optionally of one semester). */
+export function useOptions(kind: 'user' | 'course' | 'section', q: string, semesterId?: number | null) {
+  const path = kind === 'user' ? `${A}/users${query({ q, size: PICK_SIZE })}`
+    : kind === 'course' ? `${A}/courses${query({ q, size: PICK_SIZE })}`
+    : `${A}/course-sections${query({ semesterId, q, size: PICK_SIZE })}`
+  return useQuery({
+    queryKey: ['a', 'options', kind, q, semesterId ?? null],
+    queryFn: async (): Promise<Option[]> => {
+      const page = await api<Page<AdminUser | Course | Section>>(path)
+      return page.items.map((x) => toOption(kind, x))
+    },
+    enabled: q.trim().length > 0,
+  })
+}
+
+function toOption(kind: 'user' | 'course' | 'section', x: AdminUser | Course | Section): Option {
+  if (kind === 'user') { const u = x as AdminUser; return { id: u.id, label: `${u.firstName} ${u.lastName}`, detail: `${u.email} · ${u.role.toLowerCase()}` } }
+  if (kind === 'course') { const c = x as Course; return { id: c.id, label: `${c.courseCode} ${c.courseName}` } }
+  const s = x as Section
+  return { id: s.id, label: `${s.courseCode} section ${s.sectionCode}`, detail: s.semester }
+}
 export const useTeachers = () => useRead<TeacherInfo[]>(['teachers'], `${A}/teachers`)
 export const useStudent = (id: number) => useRead<StudentDetail>(['student', id], `${A}/students/${id}`)
 export const useStudentTranscript = (id: number) => useRead<Transcript>(['transcript', id], `${A}/students/${id}/transcript`)

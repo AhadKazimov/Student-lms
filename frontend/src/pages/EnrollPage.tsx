@@ -1,53 +1,42 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useDeferredValue, useState } from 'react'
 import { Link } from 'react-router'
 import { enroll } from '../api/endpoints'
 import { keys, useOpenSections, useSchedule } from '../api/queries'
 import type { OpenSection, TimetableEntry } from '../api/types'
+import { Pager } from '../components/Pager'
 import { QueryState } from '../components/QueryState'
 import { clashesWith, dayName, time } from '../lib/format'
+import { usePage } from '../lib/usePage'
 
 export function EnrollPage() {
-  const sections = useOpenSections()
-  const schedule = useSchedule()
-  const [semester, setSemester] = useState<string>('')
   const [search, setSearch] = useState('')
+  const q = useDeferredValue(search.trim())
+  const [page, setPage] = usePage()
+  // Searched on the server: there may be far too many sections to load at once. Newest semester first.
+  const sections = useOpenSections(q, page)
+  const schedule = useSchedule()
 
   return (
     <section>
       <h1>Enroll</h1>
-      <QueryState query={sections} empty={(d) => d.length === 0} emptyText="No sections are open for enrollment right now.">
-        {(all) => {
-          const semesters = [...new Map(all.map((s) => [s.semesterId, s.semester])).entries()]
-          const q = search.trim().toLowerCase()
-          const shown = all.filter((s) => (!semester || String(s.semesterId) === semester)
-            && (!q || `${s.courseCode} ${s.courseName} ${s.teachers.map((t) => t.name).join(' ')}`.toLowerCase().includes(q)))
-          return (
-            <>
-              <div className="filters">
-                <label>
-                  Search
-                  <input type="search" placeholder="Course code, name or teacher" value={search}
-                         onChange={(e) => setSearch(e.target.value)} />
-                </label>
-                {semesters.length > 1 && (
-                  <label>
-                    Semester
-                    <select value={semester} onChange={(e) => setSemester(e.target.value)}>
-                      <option value="">All</option>
-                      {semesters.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-                    </select>
-                  </label>
-                )}
-              </div>
-              {shown.length === 0 ? <p className="muted">No sections match.</p> : (
-                <div className="stack">
-                  {shown.map((s) => <SectionCard key={s.courseSectionId} s={s} schedule={schedule.data ?? []} />)}
-                </div>
-              )}
-            </>
-          )
-        }}
+      <div className="filters">
+        <label>
+          Search
+          <input type="search" placeholder="Course code or name" value={search}
+                 onChange={(e) => { setSearch(e.target.value); if (page !== 0) setPage(0) }} />
+        </label>
+      </div>
+      <QueryState query={sections} empty={(d) => d.total === 0}
+                  emptyText={q ? 'No sections match.' : 'No sections are open for enrollment right now.'}>
+        {({ items, total, size }) => (
+          <>
+            <div className="stack">
+              {items.map((s) => <SectionCard key={s.courseSectionId} s={s} schedule={schedule.data ?? []} />)}
+            </div>
+            <Pager page={page} size={size} total={total} shown={items.length} onPage={setPage} />
+          </>
+        )}
       </QueryState>
     </section>
   )

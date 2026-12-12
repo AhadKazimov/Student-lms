@@ -1,5 +1,8 @@
 package com.educationalproject.studentlms.controller;
 
+import org.springframework.web.bind.annotation.PathVariable;
+import com.educationalproject.studentlms.dto.AdminViews.DashboardView;
+import com.educationalproject.studentlms.dto.PageView;
 import com.educationalproject.studentlms.dto.AdminViews.AcademicYearView;
 import com.educationalproject.studentlms.dto.AdminViews.BuildingView;
 import com.educationalproject.studentlms.dto.AdminViews.ClassroomView;
@@ -49,22 +52,43 @@ public class AdminCatalogController {
         return catalog.academicYears();
     }
 
-    /** Every account; role (ADMIN, TEACHER, STUDENT) and q (name, email or university number) are optional. */
+    /** Accounts, by name; role (ADMIN, TEACHER, STUDENT) and q (name, email or university number) are optional. */
     @GetMapping("/users")
-    public List<UserView> users(@RequestParam(required = false) String role,
-                                @RequestParam(required = false) String q) {
-        return catalog.users(role, q);
+    public PageView<UserView> users(@RequestParam(required = false) String role,
+                                    @RequestParam(required = false) String q,
+                                    @RequestParam(required = false) Integer page,
+                                    @RequestParam(required = false) Integer size) {
+        return catalog.users(role, q, page, size);
     }
 
+    /** Courses by code; q (code or name) is optional. */
     @GetMapping("/courses")
-    public List<CourseView> courses() {
-        return catalog.courses();
+    public PageView<CourseView> courses(@RequestParam(required = false) String q,
+                                        @RequestParam(required = false) Integer page,
+                                        @RequestParam(required = false) Integer size) {
+        return catalog.courses(q, page, size);
     }
 
+    /** Sections, newest semester first; every filter is optional. */
     @GetMapping("/course-sections")
-    public List<SectionView> sections(@RequestParam(required = false) Integer semesterId,
-                                      @RequestParam(required = false) Integer courseId) {
-        return catalog.sections(semesterId, courseId);
+    public PageView<SectionView> sections(@RequestParam(required = false) Integer semesterId,
+                                          @RequestParam(required = false) Integer courseId,
+                                          @RequestParam(required = false) Integer teacherId,
+                                          @RequestParam(required = false) String q,
+                                          @RequestParam(required = false) Integer page,
+                                          @RequestParam(required = false) Integer size) {
+        return catalog.sections(semesterId, courseId, teacherId, q, page, size);
+    }
+
+    @GetMapping("/course-sections/{id}")
+    public SectionView section(@PathVariable Integer id) {
+        return catalog.section(id);
+    }
+
+    /** Counts and the sections that need attention, for one semester (all when none is given). */
+    @GetMapping("/dashboard")
+    public DashboardView dashboard(@RequestParam(required = false) Integer semesterId) {
+        return catalog.dashboard(semesterId);
     }
 
     @GetMapping("/buildings")

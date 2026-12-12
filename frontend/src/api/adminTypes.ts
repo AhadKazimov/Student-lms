@@ -1,5 +1,5 @@
 // Shapes of the admin endpoints' JSON (see AdminViews.java and the admin DTOs).
-import type { Role, TeacherRef } from './types'
+import type { Page, Role, TeacherRef } from './types'
 
 export interface AdminUser {
   id: number
@@ -123,5 +123,19 @@ export interface AuditEntry {
   details: Record<string, unknown> | null
   reason: string | null
 }
-export interface AuditPage { items: AuditEntry[]; page: number; size: number; total: number }
+export type AuditPage = Page<AuditEntry>
+
+/** GET /api/admin/dashboard: counts, and the first few sections that need attention. */
+export interface Dashboard {
+  activeStudents: number
+  activeTeachers: number
+  sections: number
+  withoutTeacher: Section[]
+  withoutTeacherCount: number
+  nearlyFull: Section[]
+  nearlyFullCount: number
+}
+
+/** GET /api/admin/users/{id} */
+export interface UserAccount { id: number; firstName: string; lastName: string; email: string; role: string; active: boolean }
 export interface AuditFilter { sectionId: number | null; userId: number | null; action: string; from: string; to: string; page: number }

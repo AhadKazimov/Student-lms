@@ -219,3 +219,17 @@ export interface UserSummary {
   email: string
   role: string
 }
+
+/** One page of a longer list; page counts from 0. Every paged endpoint answers in this shape. */
+export interface Page<T> {
+  items: T[]
+  page: number
+  size: number
+  total: number
+}
+
+/** GET /api/messages/conversations/{id}: some messages, oldest first, and whether older ones exist. */
+export interface MessageSlice {
+  items: Message[]
+  hasOlder: boolean
+}

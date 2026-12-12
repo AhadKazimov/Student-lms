@@ -1,9 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 
 export interface Field {
   name: string
   label: string
-  type?: 'text' | 'number' | 'select' | 'date' | 'time' | 'password' | 'email' | 'textarea'
+  type?: 'text' | 'number' | 'select' | 'date' | 'time' | 'password' | 'email' | 'textarea' | 'custom'
   options?: { value: string; label: string }[]
   required?: boolean
   /** Takes the whole row. */
@@ -12,6 +12,8 @@ export interface Field {
   maxLength?: number
   min?: number
   max?: number
+  /** For type 'custom': draws the field itself (with its own label), e.g. a search picker. */
+  render?: (value: string, set: (v: string) => void) => ReactNode
 }
 
 export type Values = Record<string, string>
@@ -47,6 +49,9 @@ export function SimpleForm({ title, fields, initial = {}, submitLabel, busy, err
       {fields.map((f) => {
         const set = (v: string) => setValues((prev) => ({ ...prev, [f.name]: v }))
         const common = { value: values[f.name], required: f.required }
+        if (f.type === 'custom') {
+          return <div key={f.name} className={f.wide ? 'span-2' : undefined}>{f.render?.(values[f.name], set)}</div>
+        }
         return (
           <label key={f.name} className={f.wide || f.type === 'textarea' ? 'span-2' : undefined}>
             {f.label}{!f.required && f.type !== 'select' && <span className="muted small"> (optional)</span>}

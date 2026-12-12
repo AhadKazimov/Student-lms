@@ -26,8 +26,6 @@ import java.util.stream.Collectors;
 @Service
 public class AuditQueryService {
 
-    public static final int DEFAULT_SIZE = 50;
-    public static final int MAX_SIZE = 200;
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final AuditEntryRepository repository;
@@ -50,16 +48,13 @@ public class AuditQueryService {
         if (fromDate != null && toDate != null && toDate.isBefore(fromDate)) {
             throw new IllegalArgumentException("to must not be before from");
         }
-        int p = page == null ? 0 : page;
-        int s = size == null ? DEFAULT_SIZE : size;
-        if (p < 0) throw new IllegalArgumentException("page must be 0 or more");
-        if (s < 1 || s > MAX_SIZE) throw new IllegalArgumentException("size must be between 1 and " + MAX_SIZE);
+        PageRequest pageRequest = com.educationalproject.studentlms.util.Paging.of(page, size);
         String act = action == null || action.isBlank() ? null : action.trim().toUpperCase();
 
         Page<AuditEntry> result = repository.search(sectionId, userId, act,
                 fromDate == null ? null : fromDate.atStartOfDay(),
                 toDate == null ? null : toDate.plusDays(1).atStartOfDay(),
-                PageRequest.of(p, s));
+                pageRequest);
 
         Map<Integer, User> users = userRepository.findAllById(result.stream()
                         .map(AuditEntry::getSubjectUserId).filter(Objects::nonNull).distinct().toList())
@@ -69,7 +64,7 @@ public class AuditQueryService {
                 .stream().collect(Collectors.toMap(CourseSection::getId, Function.identity()));
 
         return new AuditPage(result.stream().map(a -> toView(a, users, sections)).toList(),
-                p, s, result.getTotalElements());
+                result.getNumber(), result.getSize(), result.getTotalElements());
     }
 
     private static AuditView toView(AuditEntry a, Map<Integer, User> users, Map<Integer, CourseSection> sections) {

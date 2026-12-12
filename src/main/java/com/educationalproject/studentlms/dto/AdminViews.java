@@ -32,6 +32,12 @@ public final class AdminViews {
                              Integer departmentId, String departmentCode) {
     }
 
+    /** The admin dashboard: counts, and the first few sections that need attention (see the counts for all). */
+    public record DashboardView(long activeStudents, long activeTeachers, long sections,
+                                List<SectionView> withoutTeacher, long withoutTeacherCount,
+                                List<SectionView> nearlyFull, long nearlyFullCount) {
+    }
+
     public record SectionView(Integer id, Integer courseId, String courseCode, String courseName,
                               Integer semesterId, String semester, String sectionCode, String status,
                               Integer capacity, long enrolled, List<TeacherRef> teachers,

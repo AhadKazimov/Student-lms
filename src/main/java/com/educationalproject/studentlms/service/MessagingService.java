@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.util.Paging;
+import com.educationalproject.studentlms.dto.PageView;
 import com.educationalproject.studentlms.dto.ConversationResponse;
 import com.educationalproject.studentlms.dto.MessageResponse;
 import com.educationalproject.studentlms.dto.SendMessageRequest;
@@ -76,31 +78,38 @@ public class MessagingService {
         return toConversationResponse(conversation, me);
     }
 
-    /** All conversations of the current user, most recent activity first. */
+    /** One page of the current user's conversations, most recent activity first. */
     @Transactional(readOnly = true)
-    public List<ConversationResponse> getMyConversations(String email) {
+    public PageView<ConversationResponse> getMyConversations(String email, Integer page, Integer size) {
         User me = findUser(email);
-
-        return participantRepository.findByUserId(me.getId()).stream()
-                .map(p -> toConversationResponse(p.getConversation(), me))
-                .sorted(Comparator.comparing(
-                        (ConversationResponse c) -> c.getLastMessageAt() != null ? c.getLastMessageAt() : c.getCreatedAt(),
-                        Comparator.nullsLast(Comparator.reverseOrder())))
-                .toList();
+        return PageView.of(conversationRepository.findPageForUser(me.getId(), Paging.of(page, size)),
+                list -> list.stream().map(c -> toConversationResponse(c, me)).toList());
     }
 
-    /** Messages of one conversation, oldest first. Marks messages from the other user as read. */
+    /**
+     * The newest messages of one conversation (oldest of them first), or with beforeId the ones just before
+     * that message; hasOlder says whether there are more. Marks messages from the other user as read.
+     */
     @Transactional
-    public List<MessageResponse> getMessages(String email, Integer conversationId) {
+    public MessageSlice getMessages(String email, Integer conversationId, Integer beforeId, Integer size) {
         User me = findUser(email);
         Conversation conversation = findConversationForParticipant(conversationId, me);
+        int wanted = Paging.size(size);
 
         messageRepository.markReadForRecipient(conversation.getId(), me.getId());
         entityManager.clear(); // bulk update bypasses the persistence context
 
-        return messageRepository.findByConversationIdOrderByIdAsc(conversation.getId()).stream()
-                .map(this::toMessageResponse)
-                .toList();
+        List<Message> newestFirst = messageRepository.findNewest(conversation.getId(), beforeId,
+                org.springframework.data.domain.PageRequest.of(0, wanted + 1));
+        boolean hasOlder = newestFirst.size() > wanted;
+        List<MessageResponse> items = new java.util.ArrayList<>(newestFirst.stream().limit(wanted)
+                .map(this::toMessageResponse).toList());
+        java.util.Collections.reverse(items);
+        return new MessageSlice(items, hasOlder);
+    }
+
+    /** Some messages of a conversation, oldest first, and whether older ones exist. */
+    public record MessageSlice(List<MessageResponse> items, boolean hasOlder) {
     }
 
     @Transactional

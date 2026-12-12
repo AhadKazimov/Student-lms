@@ -128,6 +128,14 @@ Authorization: Bearer <token>
 
 Tokens are valid for 10 hours (`app.jwt.expiration-ms`). A user's role is read from the database on every request, not from the token. Deactivated users (`is_active = false`) cannot log in, and their existing tokens stop working.
 
+### Paged lists
+Lists that grow with every student or term come a page at a time: `{ "items": [...], "page": 0, "size": 50, "total": 1240 }`.
+- `page` counts from 0; `size` is 1 to 200 (50 when not given). Anything else gets 400.
+- Each list has a fixed, complete order, so nothing appears twice or goes missing between pages.
+- Search filters (`q`) apply before paging, so a search finds matches on every page.
+- Paged: admin users, courses and sections, a section's enrollments, the open sections a student can join, and your conversations. Messages go back by id instead (see Messaging).
+- Not paged, because they stay small or are drawn whole: departments, specializations, academic years, semesters, buildings, rooms, and the class times of a timetable.
+
 ### Errors
 
 Every error has the same shape:
@@ -176,11 +184,13 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 | GET | `/api/admin/teachers/{id}/feedback` | | Ratings and comments (student not shown) |
 | GET | `/api/admin/departments` | | Id, code, name |
 | GET | `/api/admin/specializations` | | With their department |
-| GET | `/api/admin/users?role=&q=` | optional filters | Every account: role, active or not, and the student or teacher id. `q` matches name, email or university number |
+| GET | `/api/admin/users?role=&q=&page=&size=` | optional filters | Paged, by name. Role, active or not, and the student or teacher id. `q` matches name, email or university number |
 | GET | `/api/admin/academic-years` | | Newest first, with the number of semesters |
 | GET | `/api/admin/semesters` | | Newest first, with academic year and dates |
-| GET | `/api/admin/courses` | | Sorted by code |
-| GET | `/api/admin/course-sections?semesterId=&courseId=` | optional filters | With status, capacity, number actively enrolled, and teachers (id and name) |
+| GET | `/api/admin/courses?q=&page=&size=` | optional filters | Paged, by code. `q` matches the code or name |
+| GET | `/api/admin/course-sections?semesterId=&courseId=&teacherId=&q=&page=&size=` | optional filters | Paged, newest semester first. With status, capacity, number actively enrolled, and teachers (id and name). `teacherId` keeps that teacher's sections; `q` matches the course code or name, or `CS101-A` |
+| GET | `/api/admin/course-sections/{id}` | | One section, the same fields |
+| GET | `/api/admin/dashboard?semesterId=` | optional | Active students and teachers, the number of sections (not cancelled) in the semester, and the first 10 sections without a teacher and at 90% of capacity or more, with how many there are in all |
 | GET | `/api/admin/buildings` | | |
 | GET | `/api/admin/classrooms?buildingId=` | optional filter | |
 | GET | `/api/admin/class-schedules?semesterId=&courseSectionId=&classroomId=` | optional filters | The timetable, Monday to Sunday, with room and teachers (id and name) |
@@ -200,7 +210,7 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 | PUT | `/api/admin/course-sections/{id}` | `sectionCode`, optional `capacity`, `status` | `status`: `ACTIVE` (open), `CLOSED` (no new enrollments), `CANCELLED`. Capacity cannot go below the number enrolled. Course and semester cannot change |
 | DELETE | `/api/admin/course-sections/{id}` | | Only an empty section (see [Deleting](#deleting)) |
 | DELETE | `/api/admin/course-sections/{sectionId}/teachers/{teacherId}` | | Removes a teacher from a section |
-| GET | `/api/admin/course-sections/{id}/enrollments` | | Every enrollment, including dropped ones, with final grades |
+| GET | `/api/admin/course-sections/{id}/enrollments?page=&size=` | | Paged, by student name. Every enrollment, including dropped ones, with final grades |
 | POST | `/api/admin/enrollments/{id}/drop` | | Status becomes `DROPPED`; grades, submissions and attendance are kept |
 | POST | `/api/admin/enrollments/{id}/reinstate` | | Back to `ACTIVE`, if the section has room |
 | POST | `/api/admin/course-sections/{id}/reopen-grades` | `reason` (required, up to 500) | Unlocks a section whose final grades were submitted; the teacher must submit again. The reason goes into the audit log |
@@ -257,7 +267,7 @@ Students can only act on sections they are enrolled in.
 | GET | `/api/student/grade/{courseSectionId}` | | Current grade with a per-assessment breakdown |
 | GET | `/api/student/transcript` | | |
 | GET | `/api/student/enrollments` | | Every section the student is or was in: course, credits, semester, teachers (with ids), status, final grade |
-| GET | `/api/student/sections/open?semesterId=` | optional `semesterId` | ACTIVE sections with teachers, class times, seats left (`null` = no limit) and the student's own enrollment status |
+| GET | `/api/student/sections/open?semesterId=&q=&page=&size=` | optional filters | Paged, newest semester first. ACTIVE sections with teachers, class times, seats left (`null` = no limit) and the student's own enrollment status. `q` matches the course code or name |
 | GET | `/api/student/assessments/{courseSectionId}` | | The section's assessments (soonest due first) with ids, weights, due dates and the student's own submission: status, late, score, feedback |
 | GET | `/api/student/schedule?semesterId=` | optional `semesterId` | Weekly timetable of active enrollments, Monday to Sunday: course, room, building, teachers (`{id, name}`) |
 | GET | `/api/student/attendance?courseSectionId=` | optional `courseSectionId` | Per section: present / late / excused / absent counts, attendance rate, every marked class (newest first) |
@@ -269,8 +279,8 @@ Students can only act on sections they are enrolled in.
 |---|---|---|---|
 | GET | `/api/messages/users?query=` | `query`, at least 2 characters | Find people by name or email (up to 20) |
 | POST | `/api/messages/conversations` | `recipientId` | Starts a conversation, or returns the existing one |
-| GET | `/api/messages/conversations` | | Your conversations, newest first, with unread counts |
-| GET | `/api/messages/conversations/{id}` | | Messages, oldest first; marks incoming ones read |
+| GET | `/api/messages/conversations?page=&size=` | | Paged: your conversations, most recent activity first, with unread counts |
+| GET | `/api/messages/conversations/{id}?before=&size=` | | The newest 50 messages (or `size`), oldest of them first, and `hasOlder`. `before=<message id>` gives the ones just before it. Marks incoming ones read |
 | POST | `/api/messages/conversations/{id}` | `messageText` and/or `fileUrl` | |
 
 ---
@@ -321,10 +331,10 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 494 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Fifteen test classes need MySQL running with the settings above:
+Backend: 504 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Sixteen test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
-- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `AuditDbTest` and `GradeSubmissionDbTest` run the timetable, clash, attendance, admin, term, student, teacher and audit log and grade-submission queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry.
+- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `AuditDbTest`, `GradeSubmissionDbTest` and `PagingDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission and paging queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry.
 - `HardeningFlowTest` runs the login and grade rules end to end over HTTP, through the real security filters: a new account's one-time code, the forced password change, old sessions ending, the login limit, and submitting, locking and reopening grades with the audit log. It also runs in a rolled-back transaction.
 
 Frontend (in `frontend/`): `npm test` runs the tests (a fake backend, no server needed), `npm run typecheck` and `npm run lint` check the code. GitHub runs these and a production build too, and also packages the jar and checks it has the web app and no secrets file.

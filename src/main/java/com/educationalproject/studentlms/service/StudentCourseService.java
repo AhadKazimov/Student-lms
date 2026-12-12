@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.util.Paging;
+import com.educationalproject.studentlms.dto.PageView;
 import com.educationalproject.studentlms.dto.StudentViews.ClassTime;
 import com.educationalproject.studentlms.dto.StudentViews.MyAssessment;
 import com.educationalproject.studentlms.dto.StudentViews.MyEnrollment;
@@ -39,7 +41,6 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class StudentCourseService {
 
-    private static final String OPEN = "ACTIVE";
 
     private final UserRepository userRepository;
     private final StudentRepository studentRepository;
@@ -99,14 +100,13 @@ public class StudentCourseService {
      * ACTIVE sections a student can enroll in, optionally for one semester, with teachers, class times
      * and seats left. Full sections are included (seatsLeft 0) so the screen can show them as full.
      */
-    public List<OpenSection> openSections(String email, Integer semesterId) {
+    public PageView<OpenSection> openSections(String email, Integer semesterId, String query, Integer page, Integer size) {
         Student student = currentStudent(email);
-        List<CourseSection> sections = courseSectionRepository.findForAdmin(semesterId, null).stream()
-                .filter(s -> OPEN.equalsIgnoreCase(s.getStatus()))
-                .toList();
-        if (sections.isEmpty()) {
-            return List.of();
-        }
+        return PageView.of(courseSectionRepository.searchOpen(semesterId, Paging.query(query), Paging.of(page, size)),
+                sections -> openSectionViews(student, sections));
+    }
+
+    private List<OpenSection> openSectionViews(Student student, List<CourseSection> sections) {
         List<Integer> ids = sections.stream().map(CourseSection::getId).toList();
         Map<Integer, Long> enrolled = enrollmentRepository.countActiveBySection(ids).stream()
                 .collect(Collectors.toMap(r -> (Integer) r[0], r -> (Long) r[1]));

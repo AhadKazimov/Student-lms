@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.service;
 
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import com.educationalproject.studentlms.dto.ConversationResponse;
 import com.educationalproject.studentlms.dto.MessageResponse;
 import com.educationalproject.studentlms.dto.SendMessageRequest;
@@ -200,16 +202,41 @@ class MessagingServiceTest {
     // ---------- getMessages ----------
 
     @Test
-    void getMessages_marksIncomingAsReadAndReturnsInOrder() {
+    void getMessages_marksIncomingAsReadAndReturnsTheNewestOldestFirst() {
         participantOf(10, alice);
         Message m1 = message(1, bob, "Hi Alice");
         Message m2 = message(2, alice, "Hi Bob");
-        when(messageRepository.findByConversationIdOrderByIdAsc(10)).thenReturn(List.of(m1, m2));
+        // One more than asked for is fetched, to know whether older ones exist.
+        when(messageRepository.findNewest(10, null, PageRequest.of(0, 51))).thenReturn(List.of(m2, m1));
 
-        List<MessageResponse> messages = service.getMessages("alice@uni.edu", 10);
+        MessagingService.MessageSlice slice = service.getMessages("alice@uni.edu", 10, null, null);
 
         verify(messageRepository).markReadForRecipient(10, 1);
-        assertThat(messages).extracting(MessageResponse::getMessageText).containsExactly("Hi Alice", "Hi Bob");
+        assertThat(slice.items()).extracting(MessageResponse::getMessageText).containsExactly("Hi Alice", "Hi Bob");
+        assertThat(slice.hasOlder()).isFalse();
+    }
+
+    @Test
+    void getMessages_goesBackFromAMessageAndSaysWhetherThereAreOlderOnes() {
+        participantOf(10, alice);
+        Message m7 = message(7, bob, "seven");
+        Message m6 = message(6, alice, "six");
+        Message m5 = message(5, bob, "five");
+        when(messageRepository.findNewest(10, 8, PageRequest.of(0, 3))).thenReturn(List.of(m7, m6, m5));
+
+        MessagingService.MessageSlice slice = service.getMessages("alice@uni.edu", 10, 8, 2);
+
+        assertThat(slice.items()).extracting(MessageResponse::getMessageText).containsExactly("six", "seven");
+        assertThat(slice.hasOlder()).isTrue();
+    }
+
+    @Test
+    void getMessages_refusesAnImpossibleSize() {
+        participantOf(10, alice);
+
+        assertThatThrownBy(() -> service.getMessages("alice@uni.edu", 10, null, 500))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("size must be between 1 and 200");
     }
 
     @Test
@@ -217,7 +244,7 @@ class MessagingServiceTest {
         when(conversationRepository.findById(10)).thenReturn(Optional.of(conversation));
         when(participantRepository.existsByConversationIdAndUserId(10, 1)).thenReturn(false);
 
-        assertThatThrownBy(() -> service.getMessages("alice@uni.edu", 10))
+        assertThatThrownBy(() -> service.getMessages("alice@uni.edu", 10, null, null))
                 .isInstanceOf(SecurityException.class);
         verify(messageRepository, never()).markReadForRecipient(anyInt(), anyInt());
     }
@@ -226,14 +253,15 @@ class MessagingServiceTest {
 
     @Test
     void getMyConversations_includesLastMessageAndUnreadCount() {
-        when(participantRepository.findByUserId(1)).thenReturn(List.of(participant(conversation, alice)));
+        when(conversationRepository.findPageForUser(1, PageRequest.of(0, 50)))
+                .thenReturn(new PageImpl<>(List.of(conversation), PageRequest.of(0, 50), 1));
         when(participantRepository.findByConversationId(10))
                 .thenReturn(List.of(participant(conversation, alice), participant(conversation, bob)));
         when(messageRepository.findFirstByConversationIdOrderByIdDesc(10))
                 .thenReturn(Optional.of(message(5, bob, "See you tomorrow")));
         when(messageRepository.countByConversationIdAndSenderIdNotAndIsReadFalse(10, 1)).thenReturn(3L);
 
-        List<ConversationResponse> result = service.getMyConversations("alice@uni.edu");
+        List<ConversationResponse> result = service.getMyConversations("alice@uni.edu", null, null).items();
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getOtherUserName()).isEqualTo("Bob Jones");

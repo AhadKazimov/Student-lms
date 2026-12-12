@@ -77,7 +77,7 @@ class AdminCatalogServiceDbTest {
         enroll(student("s3"), a, "DROPPED");
         flushAndClear();
 
-        SectionView v = catalog.sections(fall.getId(), null).get(0);
+        SectionView v = catalog.sections(fall.getId(), null, null, null, null, null).items().get(0);
 
         assertThat(v.courseCode()).isEqualTo("T" + tag + "CS");
         assertThat(v.semester()).isEqualTo("Fall " + tag);
@@ -95,12 +95,12 @@ class AdminCatalogServiceDbTest {
         section(cs, spring, "A", null);
         flushAndClear();
 
-        assertThat(catalog.sections(fall.getId(), null))
+        assertThat(catalog.sections(fall.getId(), null, null, null, null, null).items())
                 .extracting(s -> s.courseCode().substring(9) + "-" + s.sectionCode())
                 .containsExactly("CS-A", "CS-B", "MA-B");
-        assertThat(catalog.sections(fall.getId(), ma.getId())).extracting(SectionView::sectionCode).containsExactly("B");
-        assertThat(catalog.sections(spring.getId(), null)).hasSize(1);
-        assertThat(catalog.sections(spring.getId(), null).get(0).enrolled()).isZero();
+        assertThat(catalog.sections(fall.getId(), ma.getId(), null, null, null, null).items()).extracting(SectionView::sectionCode).containsExactly("B");
+        assertThat(catalog.sections(spring.getId(), null, null, null, null, null).items()).hasSize(1);
+        assertThat(catalog.sections(spring.getId(), null, null, null, null, null).items().get(0).enrolled()).isZero();
     }
 
     @Test
@@ -142,7 +142,7 @@ class AdminCatalogServiceDbTest {
             assertThat(s.name()).isEqualTo("Fall " + tag);
             assertThat(s.academicYear()).isEqualTo("T-" + tag);
         });
-        assertThat(catalog.courses()).anySatisfy(c -> assertThat(c.departmentCode()).isEqualTo("D" + tag));
+        assertThat(catalog.courses(tag, null, null).items()).anySatisfy(c -> assertThat(c.departmentCode()).isEqualTo("D" + tag));
         assertThat(catalog.buildings()).anySatisfy(b -> assertThat(b.name()).isEqualTo("Bldg " + tag));
     }
 
@@ -158,7 +158,7 @@ class AdminCatalogServiceDbTest {
         flushAndClear();
 
         assertThat(em.find(CourseSection.class, a.getId())).isNull();
-        assertThat(catalog.sections(fall.getId(), null)).isEmpty();
+        assertThat(catalog.sections(fall.getId(), null, null, null, null, null).items()).isEmpty();
     }
 
     @Test
@@ -180,13 +180,13 @@ class AdminCatalogServiceDbTest {
         enroll(student("s1"), a, "ACTIVE");
         enroll(student("s2"), a, "ACTIVE");
         flushAndClear();
-        Integer first = academic.sectionEnrollments(a.getId()).get(0).id();
+        Integer first = academic.sectionEnrollments(a.getId(), null, null).items().get(0).id();
 
         academic.dropEnrollment(first);
         flushAndClear();
 
-        assertThat(catalog.sections(fall.getId(), null).get(0).enrolled()).isEqualTo(1);
-        assertThat(academic.sectionEnrollments(a.getId()))
+        assertThat(catalog.sections(fall.getId(), null, null, null, null, null).items().get(0).enrolled()).isEqualTo(1);
+        assertThat(academic.sectionEnrollments(a.getId(), null, null).items())
                 .extracting(e -> e.status()).containsExactly("DROPPED", "ACTIVE");
     }
 

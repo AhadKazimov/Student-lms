@@ -1,29 +1,33 @@
-import { useState } from 'react'
+import { useDeferredValue, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { admin, optNum, useCourses, useSections, useSemesters, useWrite } from '../../api/adminApi'
+import { admin, optNum, useSections, useSemesters, useWrite } from '../../api/adminApi'
 import { QueryState } from '../../components/QueryState'
+import { Pager } from '../../components/Pager'
+import { SearchPicker } from '../../components/SearchPicker'
 import { SimpleForm } from '../../components/SimpleForm'
 import { isoDate, label } from '../../lib/format'
 import { useNow } from '../../lib/useNow'
 import { currentSemester } from '../../lib/semesters'
+import { usePage, withoutPage } from '../../lib/usePage'
 
 export function SectionsPage() {
   const today = isoDate(useNow())
   const [params, setParams] = useSearchParams()
   const semesters = useSemesters()
-  const courses = useCourses()
   const fallback = semesters.data ? currentSemester(semesters.data, today)?.id : undefined
   const semesterId = params.get('semester') ? Number(params.get('semester')) || null : fallback ?? null
-  const courseId = Number(params.get('course')) || null
-  const sections = useSections(semesterId, courseId)
+  const [search, setSearch] = useState(params.get('q') ?? '')
+  const q = useDeferredValue(search.trim())
+  const [page, setPage] = usePage()
+  const sections = useSections({ semesterId, q, page })
   const [creating, setCreating] = useState(false)
   const create = useWrite((v: Record<string, string>) => ({ method: 'POST', path: admin('/course-sections'), body: {
     courseId: Number(v.courseId), semesterId: Number(v.semesterId), sectionCode: v.sectionCode.trim(), capacity: optNum(v.capacity),
   } }))
 
   const choose = (k: string, v: string) => {
-    const next = new URLSearchParams(params)
-    next.set(k, v)
+    const next = withoutPage(params)
+    if (v) next.set(k, v); else next.delete(k)
     setParams(next, { replace: true })
   }
 
@@ -42,20 +46,21 @@ export function SectionsPage() {
           </select>
         </label>
         <label>
-          Course
-          <select value={courseId ?? ''} onChange={(e) => choose('course', e.target.value)}>
-            <option value="">All courses</option>
-            {(courses.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.courseCode}</option>)}
-          </select>
+          Search
+          <input type="search" placeholder="Course code or name, or CS101-A" value={search}
+                 onChange={(e) => { setSearch(e.target.value); choose('q', e.target.value.trim()) }} />
         </label>
       </div>
       {creating && (
         <SimpleForm title="New section" submitLabel="Create section" busy={create.isPending}
                     error={create.isError ? create.error.message : null}
-                    initial={{ semesterId: semesterId ? String(semesterId) : '', courseId: courseId ? String(courseId) : '' }}
+                    initial={{ semesterId: semesterId ? String(semesterId) : '' }}
                     fields={[
-                      { name: 'courseId', label: 'Course', type: 'select', required: true,
-                        options: (courses.data ?? []).map((c) => ({ value: String(c.id), label: `${c.courseCode} ${c.courseName}` })) },
+                      { name: 'courseId', label: 'Course', type: 'custom', required: true,
+                        render: (value, set) => (
+                          <SearchPicker kind="course" label="Course" required placeholder="Type a course code or name"
+                                        value={value ? Number(value) : null} onChange={(o) => set(o ? String(o.id) : '')} />
+                        ) },
                       { name: 'semesterId', label: 'Semester', type: 'select', required: true,
                         options: (semesters.data ?? []).map((s) => ({ value: String(s.id), label: s.name })) },
                       { name: 'sectionCode', label: 'Section code', required: true, maxLength: 10, placeholder: 'A' },
@@ -64,8 +69,9 @@ export function SectionsPage() {
                     onSubmit={(v) => create.mutate(v, { onSuccess: () => setCreating(false) })}
                     onCancel={() => setCreating(false)} />
       )}
-      <QueryState query={sections} empty={(d) => d.length === 0} emptyText="No sections here.">
-        {(list) => (
+      <QueryState query={sections} empty={(d) => d.total === 0} emptyText={q ? 'No sections match.' : 'No sections here.'}>
+        {({ items: list, total, size }) => (
+          <>
           <table>
             <thead><tr><th>Section</th><th>Semester</th><th>Students</th><th>Teachers</th><th>Status</th></tr></thead>
             <tbody>
@@ -81,6 +87,8 @@ export function SectionsPage() {
               ))}
             </tbody>
           </table>
+          <Pager page={page} size={size} total={total} shown={list.length} onPage={setPage} />
+          </>
         )}
       </QueryState>
     </section>

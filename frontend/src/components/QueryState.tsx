@@ -1,4 +1,4 @@
-import type { UseQueryResult } from '@tanstack/react-query'
+import type { UseInfiniteQueryResult, UseQueryResult } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
 /**
@@ -6,7 +6,8 @@ import type { ReactNode } from 'react'
  * `empty` decides whether the data counts as empty, and `emptyText` is shown then.
  */
 export function QueryState<T>({ query, children, empty, emptyText }: {
-  query: UseQueryResult<T>
+  /** A plain query, or one that loads a page at a time. */
+  query: UseQueryResult<T> | UseInfiniteQueryResult<T>
   children: (data: T) => ReactNode
   empty?: (data: T) => boolean
   emptyText?: string

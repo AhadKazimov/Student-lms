@@ -33,3 +33,7 @@ export const ok = (body: unknown): Reply => ({ status: 200, body })
 export const fail = (status: number, error: string): Reply => ({ status, body: { error } })
 /** A plain-text reply, like the admin create endpoints send. */
 export const text = (body: string): Reply => ({ status: 200, body, text: true })
+
+/** A paged reply ({ items, page, size, total }), as the list endpoints send. */
+export const paged = (items: unknown[], page = 0, size = 50, total = items.length): Reply =>
+  ({ status: 200, body: { items, page, size, total } })

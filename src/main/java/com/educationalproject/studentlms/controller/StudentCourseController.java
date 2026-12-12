@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.controller;
 
+import com.educationalproject.studentlms.dto.PageView;
 import com.educationalproject.studentlms.dto.StudentViews.MyAssessment;
 import com.educationalproject.studentlms.dto.StudentViews.MyEnrollment;
 import com.educationalproject.studentlms.dto.StudentViews.OpenSection;
@@ -29,11 +30,14 @@ public class StudentCourseController {
         return service.myEnrollments(authentication.getName());
     }
 
-    /** Sections open for enrollment, with teachers, class times and seats left. */
+    /** Sections open for enrollment, with teachers, class times and seats left; q matches the course code or name. */
     @GetMapping("/sections/open")
-    public List<OpenSection> openSections(@RequestParam(required = false) Integer semesterId,
-                                          Authentication authentication) {
-        return service.openSections(authentication.getName(), semesterId);
+    public PageView<OpenSection> openSections(@RequestParam(required = false) Integer semesterId,
+                                              @RequestParam(required = false) String q,
+                                              @RequestParam(required = false) Integer page,
+                                              @RequestParam(required = false) Integer size,
+                                              Authentication authentication) {
+        return service.openSections(authentication.getName(), semesterId, q, page, size);
     }
 
     /** A section's assessments with the student's own submissions. */
