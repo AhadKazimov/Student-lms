@@ -62,10 +62,10 @@ public class AccountService {
         }
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         user.setMustChangePassword(false);
-        user.setPasswordChangedAt(LocalDateTime.now(clock).withNano(0));
+        user.setPasswordChangedAt(nextChangeTime(user));
         userRepository.save(user);
         audit.record(event("PASSWORD_CHANGED", "user", user.getId()).subject(user));
-        return jwtService.generateToken(user.getEmail(), user.getRole().name());
+        return jwtService.generateToken(user.getEmail(), user.getRole().name(), user.getPasswordChangedAt());
     }
 
     /**
@@ -77,6 +77,16 @@ public class AccountService {
         return issueCode(userById(userId), "RESET_CODE_ISSUED");
     }
 
+    /**
+     * Now, in whole seconds (the column has no fractions), but always later than the previous change: tokens
+     * are tied to this value, so two changes within one second must still get different values.
+     */
+    private LocalDateTime nextChangeTime(User user) {
+        LocalDateTime now = LocalDateTime.now(clock).withNano(0);
+        LocalDateTime previous = user.getPasswordChangedAt();
+        return previous != null && !now.isAfter(previous) ? previous.plusSeconds(1) : now;
+    }
+
     /** Gives the user a fresh one-time code; also used when an account is created (auditAction null: not logged). */
     @Transactional
     public OneTimeCodeResponse issueCode(User user, String auditAction) {
@@ -86,7 +96,7 @@ public class AccountService {
         user.setResetCodeExpiresAt(now.plus(CODE_VALID_FOR));
         user.setPasswordHash(codes.unusablePasswordHash());
         user.setMustChangePassword(true);
-        user.setPasswordChangedAt(now);
+        user.setPasswordChangedAt(nextChangeTime(user));
         userRepository.save(user);
         // The code itself is never logged.
         if (auditAction != null) {

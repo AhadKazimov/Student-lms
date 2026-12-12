@@ -331,9 +331,22 @@ class SecurityRulesTest {
     void aTokenIssuedAfterThePasswordChangedWorks() throws Exception {
         User u = givenUser("changed@uni.edu", User.Role.STUDENT, true);
         u.setPasswordChangedAt(java.time.LocalDateTime.now().minusMinutes(1).withNano(0));
-        String token = jwtService.generateToken("changed@uni.edu", "STUDENT");
+        String token = jwtService.generateToken("changed@uni.edu", "STUDENT", u.getPasswordChangedAt());
 
         mvc.perform(withToken(get("/api/student/probe"), token)).andExpect(status().isOk());
+    }
+
+    @Test
+    void aTokenFromBeforeTheLatestChangeIsRefusedEvenWithinTheSameSecond() throws Exception {
+        User u = givenUser("changed@uni.edu", User.Role.STUDENT, true);
+        java.time.LocalDateTime first = java.time.LocalDateTime.now().withNano(0);
+        String old = jwtService.generateToken("changed@uni.edu", "STUDENT", first);
+        // The next change (e.g. an admin issuing a code) is stored one second later at the least.
+        u.setPasswordChangedAt(first.plusSeconds(1));
+        String current = jwtService.generateToken("changed@uni.edu", "STUDENT", u.getPasswordChangedAt());
+
+        mvc.perform(withToken(get("/api/student/probe"), old)).andExpect(status().isUnauthorized());
+        mvc.perform(withToken(get("/api/student/probe"), current)).andExpect(status().isOk());
     }
 
     @Test

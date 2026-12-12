@@ -11,6 +11,7 @@ export interface Field {
   placeholder?: string
   maxLength?: number
   min?: number
+  max?: number
 }
 
 export type Values = Record<string, string>
@@ -58,7 +59,7 @@ export function SimpleForm({ title, fields, initial = {}, submitLabel, busy, err
               <textarea {...common} rows={2} maxLength={f.maxLength} onChange={(e) => set(e.target.value)} />
             ) : (
               <input {...common} type={f.type ?? 'text'} placeholder={f.placeholder} maxLength={f.maxLength}
-                     min={f.min} step={f.type === 'number' ? 'any' : undefined}
+                     min={f.min} max={f.max} step={f.type === 'number' ? 'any' : undefined}
                      autoComplete={f.type === 'password' ? 'new-password' : 'off'}
                      onChange={(e) => set(e.target.value)} />
             )}

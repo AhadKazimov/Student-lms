@@ -89,7 +89,9 @@ New columns on `course_sections`: `grades_submitted_at` and `grades_submitted_by
 
 **Password rules:** 8 to 72 characters as today, plus not the email address and not on a short list of very common passwords.
 
-## Phase H4: checks
+## Phase H4: checks ✅ done
+What was added: `AuditCoverageDbTest` (one audit row for every logged action, nothing for a refused change), `HardeningFlowTest` (the rules end to end over HTTP), and a restore check of a fresh backup (27 tables, equal row counts). GitHub builds the database from the migrations alone on every push, and `SchemaSnapshotTest` compares it with `schema.sql`.
+Found and fixed on the way: a token issued in the same second as a password change was still accepted (tokens now carry the change time), and the admin's New student form let the admission year be left out, which the server refuses.
 - Unit and real-database tests for every rule above, plus tests that each logged action writes exactly one audit row.
 - A migration test: the migrations on an empty database match `schema.sql`, and the app starts with `validate`.
 - Frontend tests for submit and reopen, the audit screen, the code flow and the forced password change.

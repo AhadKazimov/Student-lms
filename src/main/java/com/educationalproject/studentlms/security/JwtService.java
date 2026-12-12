@@ -26,10 +26,22 @@ public class JwtService {
         return Keys.hmacShaKeyFor(secret.getBytes());
     }
 
+    /** Claim holding the account's password-change time (epoch seconds) when the token was issued. */
+    static final String PASSWORD_CHANGED_CLAIM = "pwc";
+
     public String generateToken(String email, String role) {
+        return generateToken(email, role, null);
+    }
+
+    /**
+     * A token tied to the account's current password: once the password changes again (or an admin issues a
+     * code), passwordChangedAt no longer matches and the token is refused, however close in time.
+     */
+    public String generateToken(String email, String role, java.time.LocalDateTime passwordChangedAt) {
         return Jwts.builder()
                 .subject(email)
                 .claim("role", role)
+                .claim(PASSWORD_CHANGED_CLAIM, passwordChangedAt == null ? null : epochSeconds(passwordChangedAt))
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expirationMs))
                 .signWith(getSigningKey())
@@ -40,10 +52,13 @@ public class JwtService {
         return extractClaim(token, Claims::getSubject);
     }
 
-    /** When the token was issued (whole seconds). */
-    public java.time.Instant extractIssuedAt(String token) {
-        Date issued = extractClaim(token, Claims::getIssuedAt);
-        return issued == null ? null : issued.toInstant();
+    /** The password-change time the token was issued under (epoch seconds), or null for none. */
+    public Long extractPasswordChangedAt(String token) {
+        return extractClaim(token, claims -> claims.get(PASSWORD_CHANGED_CLAIM, Long.class));
+    }
+
+    public static long epochSeconds(java.time.LocalDateTime t) {
+        return t.atZone(java.time.ZoneId.systemDefault()).toEpochSecond();
     }
 
     public String extractRole(String token) {

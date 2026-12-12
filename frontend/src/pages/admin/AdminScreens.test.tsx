@@ -85,12 +85,13 @@ describe('users', () => {
     expect(within(form).queryByLabelText(/password/i)).not.toBeInTheDocument()
     await user.type(within(form).getByLabelText('University number'), '2026-0002')
     await user.selectOptions(within(form).getByLabelText('Specialization'), '4')
+    await user.type(within(form).getByLabelText('Admission year'), '2026')
     await user.click(within(form).getByRole('button', { name: 'Create account' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('One-time login code for Leyla Mammadova: ABCD-EFGH-JKMN')
     expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({
       firstName: 'Leyla', lastName: 'Mammadova', email: 'leyla@uni.edu',
-      universityNumber: '2026-0002', specializationId: 4, admissionYear: null,
+      universityNumber: '2026-0002', specializationId: 4, admissionYear: 2026,
     })
   })
 

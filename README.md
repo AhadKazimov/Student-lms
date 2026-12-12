@@ -302,7 +302,7 @@ Deleting is refused (409) whenever something real depends on the record, and the
 - The counters are kept in the server's memory and reset when it restarts. That is fine for one server; with several, move them to a shared store (the database or Redis). Behind a proxy, make the app see the client's address (forwarded headers), or every login counts as one address.
 - **One-time codes.** New accounts get a code instead of a password, and an admin can issue a new one for someone who forgot theirs. A code looks like `K7M2-QX9P-4TWA` (case, spaces and dashes are ignored), works once, for 24 hours, and only its hash is stored. The user logs in with it as their password.
 - **A new password comes first.** After logging in with a code (or as the admin with the starting password), everything except `GET /api/account/me` and `POST /api/account/password` answers 403 `Change your password first`. The web app shows a *Choose a new password* screen.
-- **Old sessions end.** Changing a password, or an admin issuing a code, makes every token issued before it invalid.
+- **Old sessions end.** Changing a password, or an admin issuing a code, makes every token issued before it invalid. Each token carries the password-change time it was issued under and must match it exactly, so even a token from the same second is refused.
 - **Password rules:** 8 to 72 characters, not your email address (or the part before `@`), and not one of the most common passwords.
 
 ### Timetable
@@ -321,10 +321,11 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 481 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Thirteen test classes need MySQL running with the settings above:
+Backend: 494 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Fifteen test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
-- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `AuditDbTest` and `GradeSubmissionDbTest` run the timetable, clash, attendance, admin, term, student, teacher and audit log and grade-submission queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change.
+- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `AuditDbTest` and `GradeSubmissionDbTest` run the timetable, clash, attendance, admin, term, student, teacher and audit log and grade-submission queries for real. Each test runs in a transaction that is rolled back, so it leaves no data behind. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry.
+- `HardeningFlowTest` runs the login and grade rules end to end over HTTP, through the real security filters: a new account's one-time code, the forced password change, old sessions ending, the login limit, and submitting, locking and reopening grades with the audit log. It also runs in a rolled-back transaction.
 
 Frontend (in `frontend/`): `npm test` runs the tests (a fake backend, no server needed), `npm run typecheck` and `npm run lint` check the code. GitHub runs these and a production build too, and also packages the jar and checks it has the web app and no secrets file.
 

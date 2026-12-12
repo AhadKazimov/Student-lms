@@ -8,6 +8,9 @@ import { QueryState } from '../../components/QueryState'
 import { SimpleForm, type Field, type Values } from '../../components/SimpleForm'
 import { dateTime, label } from '../../lib/format'
 
+/** The server accepts admission years from 1950 to next year. */
+const LATEST_ADMISSION_YEAR = new Date().getFullYear() + 1
+
 /** The one-time login code in a reply: shown once, never stored in readable form. */
 interface WithCode { oneTimeCode?: string; code?: string; codeExpiresAt?: string; expiresAt?: string }
 
@@ -120,7 +123,7 @@ function CreateUser({ role, onDone, onCancel }: { role: 'STUDENT' | 'TEACHER'; o
   const create = useWrite((v: Values) => role === 'STUDENT'
     ? { method: 'POST', path: '/api/students/register', body: {
         ...person(v), universityNumber: v.universityNumber.trim(), specializationId: Number(v.specializationId),
-        admissionYear: optNum(v.admissionYear) } }
+        admissionYear: Number(v.admissionYear) } }
     : { method: 'POST', path: '/api/teachers/register', body: {
         ...person(v), departmentId: Number(v.departmentId), specializationId: optNum(v.specializationId),
         academicTitle: opt(v.academicTitle), officeNumber: opt(v.officeNumber) } })
@@ -134,7 +137,7 @@ function CreateUser({ role, onDone, onCancel }: { role: 'STUDENT' | 'TEACHER'; o
   const fields: Field[] = role === 'STUDENT' ? [...base,
     { name: 'universityNumber', label: 'University number', required: true, maxLength: 50 },
     { name: 'specializationId', label: 'Specialization', type: 'select', required: true, options: specOptions },
-    { name: 'admissionYear', label: 'Admission year', type: 'number', min: 1900 },
+    { name: 'admissionYear', label: 'Admission year', type: 'number', required: true, min: 1950, max: LATEST_ADMISSION_YEAR },
   ] : [...base,
     { name: 'departmentId', label: 'Department', type: 'select', required: true,
       options: (depts.data ?? []).map((d) => ({ value: String(d.id), label: `${d.name} (${d.code})` })) },

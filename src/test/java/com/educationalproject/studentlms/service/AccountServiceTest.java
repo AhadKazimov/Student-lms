@@ -48,7 +48,7 @@ class AccountServiceTest {
     @BeforeEach
     void setUp() {
         service = new AccountService(userRepository, encoder, audit, new OneTimeCodes(encoder), jwtService, CLOCK);
-        lenient().when(jwtService.generateToken(any(), any())).thenReturn("new-token");
+        lenient().when(jwtService.generateToken(any(), any(), any())).thenReturn("new-token");
         user = new User();
         user.setId(3);
         user.setFirstName("Ali");
@@ -165,6 +165,15 @@ class AccountServiceTest {
             assertThat(user.getPasswordChangedAt()).isEqualTo(NOW);
             verify(audit).record(org.mockito.ArgumentMatchers.argThat(e ->
                     e.action().equals("RESET_CODE_ISSUED") && !e.details().toString().contains(r.code())));
+        }
+
+        @Test
+        void twoChangesInTheSameSecondGetDifferentTimes() {
+            // Tokens are tied to the change time, so a second change in the same second must still differ.
+            service.issueCode(3);
+            service.issueCode(3);
+
+            assertThat(user.getPasswordChangedAt()).isEqualTo(NOW.plusSeconds(1));
         }
 
         @Test

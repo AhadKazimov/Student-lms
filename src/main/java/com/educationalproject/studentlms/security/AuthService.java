@@ -75,7 +75,7 @@ public class AuthService {
         }
         limiter.recordSuccess(email);
 
-        String token = jwtService.generateToken(user.getEmail(), user.getRole().name());
+        String token = jwtService.generateToken(user.getEmail(), user.getRole().name(), user.getPasswordChangedAt());
         return new LoginResponse(token, user.getEmail(), user.getRole().name(), user.isMustChangePassword());
     }
 

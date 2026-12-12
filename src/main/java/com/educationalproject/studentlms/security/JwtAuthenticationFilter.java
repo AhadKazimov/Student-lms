@@ -16,8 +16,6 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.time.Instant;
-import java.time.ZoneId;
 
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
@@ -76,12 +74,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    /** Changing a password (or an admin issuing a code) ends sessions that started before it. */
+    /**
+     * Changing a password (or an admin issuing a code) ends sessions that started before it: a token is only
+     * good for the password-change time it was issued under. An exact match, so timing cannot slip through.
+     */
     private boolean issuedBeforePasswordChange(String token, User user) {
-        if (user.getPasswordChangedAt() == null) return false;
-        Instant issued = jwtService.extractIssuedAt(token);
-        Instant changed = user.getPasswordChangedAt().atZone(ZoneId.systemDefault()).toInstant();
-        return issued == null || issued.isBefore(changed);
+        Long expected = user.getPasswordChangedAt() == null ? null : JwtService.epochSeconds(user.getPasswordChangedAt());
+        return !java.util.Objects.equals(jwtService.extractPasswordChangedAt(token), expected);
     }
 
     /** With mustChangePassword set, only these calls work: who am I, and changing the password. */
