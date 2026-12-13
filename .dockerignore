@@ -1,0 +1,16 @@
+# Keep secrets, local data and build output out of the image
+**/application-local.properties
+.env
+.git
+.github
+.claude
+.idea
+target
+backups
+sample-data
+load-test
+docs
+frontend/node_modules
+frontend/node
+frontend/dist
+**/*.log

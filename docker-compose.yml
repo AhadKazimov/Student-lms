@@ -1,0 +1,44 @@
+# Student LMS with its own MySQL. Start: docker compose up -d --build, then open http://localhost:8080
+# Settings come from .env (copy .env.example). See the README, "Run with Docker".
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: lms_db
+      MYSQL_USER: lms
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
+      TZ: ${LMS_TIMEZONE:-Asia/Baku}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  app:
+    build: .
+    image: student-lms:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${LMS_PORT:-8080}:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/lms_db
+      SPRING_DATASOURCE_USERNAME: lms
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      APP_JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      APP_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      APP_MAIL_BASE_URL: http://localhost:${LMS_PORT:-8080}
+      SPRING_JPA_SHOW_SQL: "false"
+      TZ: ${LMS_TIMEZONE:-Asia/Baku}
+      JAVA_TOOL_OPTIONS: -Duser.timezone=${LMS_TIMEZONE:-Asia/Baku}
+
+volumes:
+  db-data:

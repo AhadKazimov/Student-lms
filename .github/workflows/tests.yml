@@ -102,3 +102,56 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  docker:
+    name: Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Write .env with throwaway values
+        run: |
+          {
+            echo "DB_PASSWORD=$(openssl rand -hex 16)"
+            echo "DB_ROOT_PASSWORD=$(openssl rand -hex 16)"
+            echo "JWT_SECRET=$(openssl rand -hex 32)"
+            echo "ADMIN_PASSWORD=ci-$(openssl rand -hex 8)"
+          } > .env
+
+      - name: Build and start (app + MySQL)
+        run: docker compose up -d --build
+
+      - name: Wait for the app
+        run: |
+          for i in $(seq 1 90); do
+            curl -sf -o /dev/null http://localhost:8080/ && { echo "up after $((i*2)) s"; exit 0; }
+            sleep 2
+          done
+          echo "app did not start"; exit 1
+
+      - name: Check the running app
+        run: |
+          set -e
+          source .env
+          curl -s http://localhost:8080/ | grep -q '<div id="root">' || { echo "web app not served"; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/account/me)
+          [ "$code" = 401 ] || { echo "expected 401 without a login, got $code"; exit 1; }
+          reply=$(curl -s -H 'Content-Type: application/json' \
+            -d "{\"email\":\"admin@university.edu\",\"password\":\"$ADMIN_PASSWORD\"}" http://localhost:8080/api/auth/login)
+          echo "$reply" | grep -q '"mustChangePassword":true' || { echo "admin login failed: $reply"; exit 1; }
+          applied=$(docker compose exec -T db sh -c 'mysql -N -u root -p"$MYSQL_ROOT_PASSWORD" lms_db -e "SELECT COUNT(*) FROM flyway_schema_history WHERE success=1"' 2>/dev/null)
+          files=$(ls src/main/resources/db/migration/V*.sql | wc -l)
+          [ "$applied" = "$files" ] || { echo "migrations applied: $applied of $files"; exit 1; }
+          uid=$(docker compose exec -T app id -u)
+          [ "$uid" != 0 ] || { echo "app runs as root"; exit 1; }
+          echo "OK: web app served, API protected, admin login works, $applied migrations applied, app runs as uid $uid"
+
+      - name: App log
+        if: always()
+        run: docker compose logs app | tail -60
+
+      - name: Stop and remove
+        if: always()
+        run: docker compose down -v

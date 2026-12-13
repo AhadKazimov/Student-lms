@@ -11,7 +11,39 @@ It comes with a React web app (in `frontend/`) for students; teacher and admin s
 
 ---
 
+## Run with Docker
+
+The quickest way to try the LMS: Docker builds the app (API and web app) and runs it with its own MySQL. Nothing else needs to be installed, not even Java or Node.
+
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows, macOS) or Docker Engine with the Compose plugin (Linux).
+2. Copy `.env.example` to `.env` and fill in the four values. It explains how to make the token key. `.env` is git-ignored.
+3. Start it:
+   ```powershell
+   docker compose up -d --build
+   ```
+   The first build takes a few minutes; it downloads Maven, Node and the libraries.
+4. Open **http://localhost:8080** and log in as `admin@university.edu` with the `ADMIN_PASSWORD` from `.env`. You must choose a new password first.
+
+The database starts empty and the app builds its tables on the first start (see "2. Create the database" below). There is only the admin account: add people, courses and sections on the screens, or with **Import** (CSV).
+
+| What | Command |
+|---|---|
+| Follow the app's log | `docker compose logs -f app` |
+| Stop (the data is kept) | `docker compose down` |
+| Start again after changing the code | `docker compose up -d --build` |
+| Open the database | `docker compose exec db mysql -u lms -p lms_db` (password: `DB_PASSWORD`) |
+| Delete everything, including all data | `docker compose down -v` |
+
+- The data lives in the Docker volume `db-data`. MySQL is not reachable from outside Docker; only the app's port is published (`LMS_PORT`, 8080 by default).
+- The app runs as an ordinary user, and the image holds no secrets: they come from `.env` when the containers start.
+- Times use `LMS_TIMEZONE` (default `Asia/Baku`).
+- Email and Microsoft sign-in stay off. To turn them on, add their settings to the `app` service's `environment` in `docker-compose.yml` as environment variables, for example `APP_MAIL_ENABLED: "true"` and `SPRING_MAIL_HOST` (see "Email notifications" and "Sign in with Microsoft").
+- Every push to GitHub also builds the image, starts it with MySQL and checks it (the Docker job in `.github/workflows/tests.yml`).
+
 ## Setup
+
+To develop without Docker:
+
 
 ### 1. Requirements
 - JDK 25
