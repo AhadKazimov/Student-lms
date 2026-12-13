@@ -24,7 +24,24 @@ The quickest way to try the LMS: Docker builds the app (API and web app) and run
    The first build takes a few minutes; it downloads Maven, Node and the libraries.
 4. Open **http://localhost:8080** and log in as `admin@university.edu` with the `ADMIN_PASSWORD` from `.env`. You must choose a new password first.
 
-The database starts empty and the app builds its tables on the first start (see "2. Create the database" below). There is only the admin account: add people, courses and sections on the screens, or with **Import** (CSV).
+The database starts empty and the app builds its tables on the first start (see "2. Create the database" below). Without sample data there is only the admin account: add people, courses and sections on the screens, or with **Import** (CSV).
+
+### Sample data
+
+To try the LMS with realistic data, set `SAMPLE_PASSWORD` in `.env` (at least 8 characters) **before the first start**. The app then loads, once:
+
+- 5 teachers and 61 students, all logging in with `SAMPLE_PASSWORD`;
+- 9 courses in 11 sections of Fall 2026, with class times, assessments, handed-in work (some graded, some waiting) and four weeks of attendance;
+- sections to try the limits on: CS102-A has one place left, CS201-A is full, PHYS102-L is nearly full, BUS101-B is closed, and all work in BUS210-A is graded, ready to submit final grades.
+
+| Who | Login |
+|---|---|
+| Teacher with two sections (CS101-A, CS102-A) | `nigar.huseynova@university.edu` |
+| Teacher with 35 students in MATH101-A and work to grade | `leyla.mammadova@sample.university.edu` |
+| Student in three courses | `ali.valiyev@university.edu` |
+| Student with graded and waiting work | `aysel.mammadli@sample.university.edu` |
+
+The other sample accounts are under **Users** as admin; their emails end in `@sample.university.edu`. To start again without it, or with a different password, run `docker compose down -v` (this deletes all data) and start again. The sample data is in `src/main/resources/sample-data`; outside Docker it is loaded the same way when `app.sample-data.password` is set. Never set it on a real university's database.
 
 | What | Command |
 |---|---|
@@ -478,10 +495,10 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 564 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-three test classes need MySQL running with the settings above:
+Backend: 566 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-four test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
-- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.
+- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `SampleDataDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.
 - `HardeningFlowTest` runs the login and grade rules end to end over HTTP, through the real security filters: a new account's one-time code, the forced password change, old sessions ending, the login limit, and submitting, locking and reopening grades with the audit log. It also runs in a rolled-back transaction.
 
 Load test of enrollment at the start of a term: `powershell -ExecutionPolicy Bypass -File scripts\load-test.ps1`. It builds its own scratch database (`lms_load`), runs 2,000 students against 40 sections with Gatling, checks that no section went over capacity, and drops the database again. It is not part of `mvnw test`; results and findings are in [docs/load-test.md](docs/load-test.md).

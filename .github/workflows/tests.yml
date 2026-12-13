@@ -118,6 +118,7 @@ jobs:
             echo "DB_ROOT_PASSWORD=$(openssl rand -hex 16)"
             echo "JWT_SECRET=$(openssl rand -hex 32)"
             echo "ADMIN_PASSWORD=ci-$(openssl rand -hex 8)"
+            echo "SAMPLE_PASSWORD=sample-$(openssl rand -hex 8)"
           } > .env
 
       - name: Build the image
@@ -149,9 +150,15 @@ jobs:
           applied=$(docker compose exec -T db sh -c 'mysql -N -u root -p"$MYSQL_ROOT_PASSWORD" lms_db -e "SELECT COUNT(*) FROM flyway_schema_history WHERE success=1"' 2>/dev/null)
           files=$(ls src/main/resources/db/migration/V*.sql | wc -l)
           [ "$applied" = "$files" ] || { echo "migrations applied: $applied of $files"; exit 1; }
+          reply=$(curl -s -H 'Content-Type: application/json' \
+            -d "{\"email\":\"leyla.mammadova@sample.university.edu\",\"password\":\"$SAMPLE_PASSWORD\"}" http://localhost:8080/api/auth/login)
+          token=$(echo "$reply" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+          [ -n "$token" ] || { echo "sample teacher login failed: $reply"; exit 1; }
+          sections=$(curl -s -H "Authorization: Bearer $token" http://localhost:8080/api/teacher/sections | grep -o '"courseSectionId"' | wc -l)
+          [ "$sections" -ge 2 ] || { echo "sample teacher sees $sections sections, expected 2"; exit 1; }
           uid=$(docker compose exec -T app id -u)
           [ "$uid" != 0 ] || { echo "app runs as root"; exit 1; }
-          echo "OK: web app served, API protected, admin login works, $applied migrations applied, app runs as uid $uid"
+          echo "OK: web app served, API protected, admin login works, $applied migrations applied, sample teacher sees $sections sections, app runs as uid $uid"
 
       - name: App log
         if: always()

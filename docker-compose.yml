@@ -35,6 +35,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
       APP_JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       APP_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      # Optional: set SAMPLE_PASSWORD in .env to load the sample data on the first start
+      APP_SAMPLE_DATA_PASSWORD: ${SAMPLE_PASSWORD:-}
       APP_MAIL_BASE_URL: http://localhost:${LMS_PORT:-8080}
       SPRING_JPA_SHOW_SQL: "false"
       TZ: ${LMS_TIMEZONE:-Asia/Baku}
