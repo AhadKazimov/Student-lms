@@ -3,6 +3,8 @@
 
 # ---- build: Maven compiles the API; its frontend plugin downloads Node and builds the web app into the jar ----
 FROM eclipse-temurin:25-jdk AS build
+# Node, which the build downloads, needs libatomic
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
