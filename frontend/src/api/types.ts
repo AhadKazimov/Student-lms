@@ -213,6 +213,33 @@ export interface Message {
   fileUrl: string | null
   sentAt: string
   isRead: boolean | null
+  editedAt: string | null
+  /** The text was deleted by its sender, or removed by an admin (removedByAdmin). */
+  deleted: boolean
+  removedByAdmin: boolean
+  /** Your own message: until when you can still edit or delete it; null once you cannot. */
+  editableUntil: string | null
+  reportedByMe: boolean
+  task: TaskLink | null
+}
+
+/**
+ * An assessment linked in a message, as you see it. openPath: where it opens for you (null: nowhere).
+ * The student fields are about whose work it is; submissionStatus null means nothing handed in.
+ */
+export interface TaskLink {
+  assessmentId: number
+  title: string
+  type: string | null
+  courseSectionId: number
+  courseCode: string
+  sectionCode: string
+  dueDate: string | null
+  studentId: number | null
+  studentName: string | null
+  submissionStatus: string | null
+  submittedAt: string | null
+  openPath: string | null
 }
 
 export interface UserSummary {

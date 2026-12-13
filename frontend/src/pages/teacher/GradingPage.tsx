@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { gradeSubmission, tkeys, useSubmissions } from '../../api/teacherApi'
 import type { AssessmentSummary, SubmissionRow } from '../../api/teacherTypes'
 import { QueryState } from '../../components/QueryState'
@@ -17,6 +17,8 @@ export function GradingPage() {
   const assessmentId = Number(useParams().assessmentId)
   const query = useSubmissions(assessmentId)
   const [showAll, setShowAll] = useState(false)
+  // Opened from a task linked in a message: that student's work is shown and marked, whatever its state.
+  const target = Number(useSearchParams()[0].get('student')) || null
 
   return (
     <section>
@@ -24,7 +26,7 @@ export function GradingPage() {
         {(d) => {
           const rows = [...d.rows].sort((a, b) => order(a) - order(b) || a.studentName.localeCompare(b.studentName))
           const waiting = rows.filter((r) => order(r) === 0).length
-          const shown = showAll ? rows : rows.filter((r) => order(r) === 0)
+          const shown = showAll ? rows : rows.filter((r) => order(r) === 0 || r.studentId === target)
           return (
             <>
               <p><Link to={`/sections/${d.courseSectionId}?tab=assessments`}>← {d.courseCode} section {d.sectionCode}</Link></p>
@@ -42,7 +44,7 @@ export function GradingPage() {
               </div>
               {shown.length === 0
                 ? <p className="muted">{waiting === 0 ? 'Nothing is waiting to be graded.' : ''}</p>
-                : <div className="stack">{shown.map((r) => <GradeRow key={r.studentId} r={r} a={d.assessment} />)}</div>}
+                : <div className="stack">{shown.map((r) => <GradeRow key={r.studentId} r={r} a={d.assessment} highlight={r.studentId === target} />)}</div>}
             </>
           )
         }}
@@ -51,7 +53,9 @@ export function GradingPage() {
   )
 }
 
-function GradeRow({ r, a }: { r: SubmissionRow; a: AssessmentSummary }) {
+function GradeRow({ r, a, highlight = false }: { r: SubmissionRow; a: AssessmentSummary; highlight?: boolean }) {
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => { if (highlight) ref.current?.scrollIntoView?.({ block: 'center' }) }, [highlight])
   const queryClient = useQueryClient()
   const [score, setScore] = useState(r.score == null ? '' : String(r.score))
   const [feedback, setFeedback] = useState(r.feedback ?? '')
@@ -77,7 +81,8 @@ function GradeRow({ r, a }: { r: SubmissionRow; a: AssessmentSummary }) {
   }
 
   return (
-    <article className="card" aria-label={r.studentName}>
+    <article ref={ref} className={highlight ? 'card highlight' : 'card'} aria-label={r.studentName}
+             aria-current={highlight ? 'true' : undefined}>
       <div className="row-between">
         <h3>{r.studentName} <span className="muted small">{r.universityNumber}</span>
           {r.enrollmentStatus !== 'ACTIVE' && <span className="muted small"> ({label(r.enrollmentStatus)})</span>}</h3>

@@ -705,3 +705,39 @@ describe('import', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('This file cannot be imported:')
   })
 })
+
+describe('message reports', () => {
+  const report = { reportId: 1, messageId: 30, conversationId: 4, messageText: 'You are useless', fileUrl: null, linkedTask: null,
+    sentAt: '2026-09-10T10:00:00', senderId: 2, senderName: 'Nigar Huseynova', senderRole: 'TEACHER', reportedById: 3,
+    reportedByName: 'Ali Valiyev', reason: 'Insulting', reportedAt: '2026-09-10T11:00:00' }
+
+  it('removes a reported message only with a reason, and manages the blocked words', async () => {
+    let reports = [report]
+    let words = [{ id: 1, word: 'idiot*' }]
+    const server = adminBackend({
+      'GET /api/admin/messages/reports': () => paged(reports),
+      'POST /api/admin/messages/30/remove': () => { reports = []; return ok({ message: 'Message removed' }) },
+      'GET /api/admin/messages/blocked-words': () => ok(words),
+      'POST /api/admin/messages/blocked-words': (b) => {
+        words = [...words, { id: 2, word: (b as { text: string }).text }]
+        return ok(words[1])
+      },
+    })
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    renderApp('/admin/messages')
+    const user = userEvent.setup()
+
+    const card = await screen.findByRole('article', { name: /Nigar Huseynova/ })
+    expect(within(card).getByText('You are useless')).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Remove message' })).toBeDisabled()
+    await user.type(within(card).getByLabelText('Reason for removing'), 'Insulting a student')
+    await user.click(within(card).getByRole('button', { name: 'Remove message' }))
+    expect(await screen.findByText('No open reports.')).toBeInTheDocument()
+    expect(server.calls.find((c) => c.path === '/api/admin/messages/30/remove')?.body).toEqual({ text: 'Insulting a student' })
+
+    expect(await screen.findByText('idiot*')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Word or phrase'), 'lazybones')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    expect(await screen.findByText('lazybones')).toBeInTheDocument()
+  })
+})

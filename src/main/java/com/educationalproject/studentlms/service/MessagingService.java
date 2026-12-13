@@ -26,6 +26,20 @@ import java.util.Comparator;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.stream.Collectors;
+import com.educationalproject.studentlms.dto.TaskLinkView;
+import com.educationalproject.studentlms.entity.Assessment;
+import com.educationalproject.studentlms.entity.MessageReport;
+import com.educationalproject.studentlms.entity.Student;
+import com.educationalproject.studentlms.entity.Submission;
+import com.educationalproject.studentlms.entity.Teacher;
+import com.educationalproject.studentlms.repository.MessageReportRepository;
+import com.educationalproject.studentlms.repository.StudentRepository;
+import com.educationalproject.studentlms.repository.TeacherRepository;
+import org.springframework.beans.factory.annotation.Value;
 
 @Service
 public class MessagingService {
@@ -36,14 +50,32 @@ public class MessagingService {
     private final UserRepository userRepository;
     private final EntityManager entityManager;
     private final Notifications notifications;
+    private final MessageFilter filter;
+    private final MessageReportRepository reports;
+    private final StudentRepository students;
+    private final TeacherRepository teachers;
+    private final Clock clock;
+    private final int editMinutes;
 
     public MessagingService(ConversationRepository conversationRepository,
                             ConversationParticipantRepository participantRepository,
                             MessageRepository messageRepository,
                             UserRepository userRepository,
                             EntityManager entityManager,
-                            Notifications notifications) {
+                            Notifications notifications,
+                            MessageFilter filter,
+                            MessageReportRepository reports,
+                            StudentRepository students,
+                            TeacherRepository teachers,
+                            Clock clock,
+                            @Value("${app.messages.edit-minutes:15}") int editMinutes) {
         this.notifications = notifications;
+        this.filter = filter;
+        this.reports = reports;
+        this.students = students;
+        this.teachers = teachers;
+        this.clock = clock;
+        this.editMinutes = editMinutes;
         this.conversationRepository = conversationRepository;
         this.participantRepository = participantRepository;
         this.messageRepository = messageRepository;
@@ -109,7 +141,7 @@ public class MessagingService {
                 org.springframework.data.domain.PageRequest.of(0, wanted + 1));
         boolean hasOlder = newestFirst.size() > wanted;
         List<MessageResponse> items = new java.util.ArrayList<>(newestFirst.stream().limit(wanted)
-                .map(this::toMessageResponse).toList());
+                .map(m -> toMessageResponse(m, me)).toList());
         java.util.Collections.reverse(items);
         return new MessageSlice(items, hasOlder);
     }
@@ -125,11 +157,23 @@ public class MessagingService {
 
         String text = request.getMessageText() == null ? null : request.getMessageText().strip();
         String fileUrl = request.getFileUrl() == null ? null : request.getFileUrl().strip();
-        if ((text == null || text.isEmpty()) && (fileUrl == null || fileUrl.isEmpty())) {
-            throw new IllegalArgumentException("A message needs text or a file URL");
+        if ((text == null || text.isEmpty()) && (fileUrl == null || fileUrl.isEmpty()) && request.getAssessmentId() == null) {
+            throw new IllegalArgumentException("A message needs text, a file URL or a task");
         }
         if (fileUrl != null && fileUrl.length() > 500) {
             throw new IllegalArgumentException("fileUrl must be at most 500 characters");
+        }
+        if (text != null && text.length() > MAX_TEXT) {
+            throw new IllegalArgumentException("A message can be at most " + MAX_TEXT + " characters");
+        }
+        filter.check(text);
+        TaskTarget target = null;
+        if (request.getAssessmentId() != null) {
+            target = linkable(me, conversation).get(request.getAssessmentId());
+            if (target == null) {
+                throw new IllegalArgumentException("You can only link a task of a course you share with the other person:"
+                        + " a student with the course's teacher, or a teacher with a student of the course");
+            }
         }
 
         Message message = new Message();
@@ -138,6 +182,10 @@ public class MessagingService {
         message.setMessageText(text == null || text.isEmpty() ? null : text);
         message.setFileUrl(fileUrl == null || fileUrl.isEmpty() ? null : fileUrl);
         message.setIsRead(false);
+        if (target != null) {
+            message.setAssessment(target.assessment());
+            message.setLinkedStudent(target.student());
+        }
         message = messageRepository.saveAndFlush(message);
         entityManager.refresh(message); // load DB-generated sent_at
 
@@ -153,7 +201,182 @@ public class MessagingService {
             }
         }
 
-        return toMessageResponse(message);
+        return toMessageResponse(message, me);
+    }
+
+    private static final int MAX_TEXT = 5000;
+
+    /** Changes the text of your own message, within the edit window. The other person sees it as edited. */
+    @Transactional
+    public MessageResponse editMessage(String email, Integer messageId, String newText) {
+        User me = findUser(email);
+        Message m = ownMessageInWindow(messageId, me, "edit");
+        String text = newText == null ? "" : newText.strip();
+        if (text.isEmpty() && m.getFileUrl() == null && m.getAssessment() == null) {
+            throw new IllegalArgumentException("The message cannot be empty; delete it instead");
+        }
+        if (text.length() > MAX_TEXT) {
+            throw new IllegalArgumentException("A message can be at most " + MAX_TEXT + " characters");
+        }
+        filter.check(text);
+        if (!text.equals(m.getMessageText() == null ? "" : m.getMessageText())) {
+            m.setMessageText(text.isEmpty() ? null : text);
+            m.setEditedAt(LocalDateTime.now(clock));
+        }
+        return toMessageResponse(m, me);
+    }
+
+    /** Deletes your own message, within the edit window: the other person sees "Message deleted". */
+    @Transactional
+    public MessageResponse deleteMessage(String email, Integer messageId) {
+        User me = findUser(email);
+        Message m = ownMessageInWindow(messageId, me, "delete");
+        clear(m);
+        m.setDeletedAt(LocalDateTime.now(clock));
+        return toMessageResponse(m, me);
+    }
+
+    /** Reports someone else's message in one of your conversations to the admins. */
+    @Transactional
+    public MessageResponse reportMessage(String email, Integer messageId, String reason) {
+        User me = findUser(email);
+        Message m = messageRepository.findById(messageId)
+                .orElseThrow(() -> new IllegalArgumentException("Message not found: " + messageId));
+        findConversationForParticipant(m.getConversation().getId(), me);
+        if (m.getSender().getId().equals(me.getId())) {
+            throw new IllegalArgumentException("You cannot report your own message; delete it instead");
+        }
+        if (m.getDeletedAt() != null) {
+            throw new IllegalStateException("This message has already been deleted");
+        }
+        String why = reason == null ? null : reason.strip();
+        if (why != null && why.length() > 300) {
+            throw new IllegalArgumentException("The reason can be at most 300 characters");
+        }
+        if (!reports.existsByMessageIdAndReportedById(messageId, me.getId())) {
+            MessageReport r = new MessageReport();
+            r.setMessage(m);
+            r.setReportedBy(me);
+            r.setReason(why == null || why.isEmpty() ? null : why);
+            r.setCreatedAt(LocalDateTime.now(clock));
+            reports.save(r);
+        }
+        return toMessageResponse(m, me);
+    }
+
+    /** Takes the content off a message; it stays as a placeholder so the conversation still reads in order. */
+    static void clear(Message m) {
+        m.setMessageText(null);
+        m.setFileUrl(null);
+        m.setAssessment(null);
+        m.setLinkedStudent(null);
+    }
+
+    private Message ownMessageInWindow(Integer messageId, User me, String what) {
+        Message m = messageRepository.findById(messageId)
+                .orElseThrow(() -> new IllegalArgumentException("Message not found: " + messageId));
+        if (!m.getSender().getId().equals(me.getId())) {
+            throw new SecurityException("You can only " + what + " your own messages");
+        }
+        if (m.getDeletedAt() != null) {
+            throw new IllegalStateException("This message has already been deleted");
+        }
+        if (editableUntil(m, me) == null) {
+            throw new IllegalStateException("A message can only be changed or deleted within " + editMinutes
+                    + " minutes of sending it");
+        }
+        return m;
+    }
+
+    private LocalDateTime editableUntil(Message m, User viewer) {
+        if (!m.getSender().getId().equals(viewer.getId()) || m.getDeletedAt() != null || m.getSentAt() == null) {
+            return null;
+        }
+        LocalDateTime until = m.getSentAt().plusMinutes(editMinutes);
+        return LocalDateTime.now(clock).isBefore(until) ? until : null;
+    }
+
+    // ---------- tasks linked in messages ----------
+
+    /** An assessment you may link in this conversation, and the student whose work it is about. */
+    private record TaskTarget(Assessment assessment, Student student) {
+    }
+
+    /**
+     * The assessments you may link in this conversation: a student writing to a teacher, those of the courses
+     * the teacher teaches them in; a teacher writing to a student, the same the other way round. Newest due first.
+     */
+    @Transactional(readOnly = true)
+    public List<TaskLinkView> linkableTasks(String email, Integer conversationId) {
+        User me = findUser(email);
+        Conversation conversation = findConversationForParticipant(conversationId, me);
+        return linkable(me, conversation).values().stream()
+                .sorted(Comparator.comparing((TaskTarget t) -> t.assessment().getDueDate(),
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(t -> taskView(t.assessment(), t.student(), me))
+                .toList();
+    }
+
+    private Map<Integer, TaskTarget> linkable(User me, Conversation conversation) {
+        User other = participantRepository.findByConversationId(conversation.getId()).stream()
+                .map(ConversationParticipant::getUser).filter(u -> !u.getId().equals(me.getId()))
+                .findFirst().orElse(null);
+        if (other == null) {
+            return Map.of();
+        }
+        Student student;
+        Teacher teacher;
+        if (me.getRole() == User.Role.STUDENT && other.getRole() == User.Role.TEACHER) {
+            student = students.findByUserId(me.getId()).orElse(null);
+            teacher = teachers.findByUserId(other.getId()).orElse(null);
+        } else if (me.getRole() == User.Role.TEACHER && other.getRole() == User.Role.STUDENT) {
+            student = students.findByUserId(other.getId()).orElse(null);
+            teacher = teachers.findByUserId(me.getId()).orElse(null);
+        } else {
+            return Map.of();
+        }
+        if (student == null || teacher == null) {
+            return Map.of();
+        }
+        List<Assessment> list = entityManager.createQuery("""
+                        select a from Assessment a join fetch a.courseSection cs join fetch cs.course
+                        where exists (select 1 from Enrollment e where e.courseSection = cs and e.student.id = :student
+                                      and e.status = 'ACTIVE')
+                          and exists (select 1 from TeacherCourseSection t where t.courseSection = cs and t.teacher.id = :teacher)
+                        """, Assessment.class)
+                .setParameter("student", student.getId()).setParameter("teacher", teacher.getId())
+                .getResultList();
+        Student s = student;
+        return list.stream().collect(Collectors.toMap(Assessment::getId, a -> new TaskTarget(a, s), (x, y) -> x,
+                java.util.LinkedHashMap::new));
+    }
+
+    /** The linked assessment as the viewer sees it, with where it opens for them. */
+    private TaskLinkView taskView(Assessment a, Student student, User viewer) {
+        var cs = a.getCourseSection();
+        Submission sub = student == null ? null : entityManager.createQuery(
+                        "select s from Submission s where s.assessment.id = :a and s.student.id = :st", Submission.class)
+                .setParameter("a", a.getId()).setParameter("st", student.getId())
+                .getResultStream().findFirst().orElse(null);
+        String path = null;
+        if (viewer.getRole() == User.Role.TEACHER) {
+            Teacher t = teachers.findByUserId(viewer.getId()).orElse(null);
+            boolean teaches = t != null && entityManager.createQuery(
+                            "select count(t) from TeacherCourseSection t where t.teacher.id = :t and t.courseSection.id = :cs",
+                            Long.class)
+                    .setParameter("t", t.getId()).setParameter("cs", cs.getId()).getSingleResult() > 0;
+            if (teaches) {
+                path = "/grading/" + a.getId() + (student == null ? "" : "?student=" + student.getId());
+            }
+        } else if (viewer.getRole() == User.Role.STUDENT && student != null
+                && student.getUser().getId().equals(viewer.getId())) {
+            path = "/courses/" + cs.getId() + "?assessment=" + a.getId();
+        }
+        return new TaskLinkView(a.getId(), a.getTitle(), a.getType() == null ? null : a.getType().name(), cs.getId(),
+                cs.getCourse().getCourseCode(), cs.getSectionCode(), a.getDueDate(),
+                student == null ? null : student.getId(),
+                student == null ? null : student.getUser().getFirstName() + " " + student.getUser().getLastName(),
+                sub == null ? null : sub.getStatus(), sub == null ? null : sub.getSubmittedAt(), path);
     }
 
     /** Finds people to message by name or email. Needs at least 2 characters; returns up to 20 users. */
@@ -215,7 +438,7 @@ public class MessagingService {
 
         messageRepository.findFirstByConversationIdOrderByIdDesc(conversation.getId())
                 .ifPresent(last -> {
-                    response.setLastMessage(last.getMessageText() != null ? last.getMessageText() : "[file]");
+                    response.setLastMessage(preview(last));
                     response.setLastMessageAt(last.getSentAt());
                 });
 
@@ -224,7 +447,20 @@ public class MessagingService {
         return response;
     }
 
-    private MessageResponse toMessageResponse(Message message) {
+    private static String preview(Message m) {
+        if (m.getDeletedAt() != null) {
+            return m.getRemovedBy() != null ? "Message removed by an administrator" : "Message deleted";
+        }
+        if (m.getMessageText() != null) {
+            return m.getMessageText();
+        }
+        if (m.getAssessment() != null) {
+            return "[task] " + m.getAssessment().getTitle();
+        }
+        return "[file]";
+    }
+
+    private MessageResponse toMessageResponse(Message message, User viewer) {
         User sender = message.getSender();
         MessageResponse response = new MessageResponse();
         response.setMessageId(message.getId());
@@ -235,6 +471,15 @@ public class MessagingService {
         response.setFileUrl(message.getFileUrl());
         response.setSentAt(message.getSentAt());
         response.setIsRead(message.getIsRead());
+        response.setEditedAt(message.getEditedAt());
+        response.setDeleted(message.getDeletedAt() != null);
+        response.setRemovedByAdmin(message.getRemovedBy() != null);
+        response.setEditableUntil(editableUntil(message, viewer));
+        response.setReportedByMe(!sender.getId().equals(viewer.getId())
+                && reports.existsByMessageIdAndReportedById(message.getId(), viewer.getId()));
+        if (message.getAssessment() != null) {
+            response.setTask(taskView(message.getAssessment(), message.getLinkedStudent(), viewer));
+        }
         return response;
     }
 }

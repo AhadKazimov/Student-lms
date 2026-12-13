@@ -349,6 +349,98 @@ describe('account', () => {
 })
 
 describe('messages', () => {
+  const base = { conversationId: 4, fileUrl: null, sentAt: '2026-09-10T10:00:00', isRead: true, editedAt: null as string | null, deleted: false,
+    removedByAdmin: false, editableUntil: null as string | null, reportedByMe: false, task: null as unknown }
+  const convo = () => paged([{ conversationId: 4, otherUserId: 2, otherUserName: 'Nigar Huseynova', otherUserRole: 'TEACHER',
+    lastMessage: 'x', lastMessageAt: '2026-09-10T10:00:00', unreadCount: 0, createdAt: null }])
+  const homework = { assessmentId: 7, title: 'Homework 1', type: 'HOMEWORK', courseSectionId: 1, courseCode: 'CS101',
+    sectionCode: 'A', dueDate: '2026-10-01T23:59:00', studentId: 3, studentName: 'Ali Valiyev', submissionStatus: 'SUBMITTED',
+    submittedAt: '2026-09-30T20:00:00', openPath: '/courses/1?assessment=7' }
+
+  it('edits my own message while it can still be changed, and shows it was edited', async () => {
+    let m = { ...base, messageId: 1, senderId: 3, senderName: 'Ali Valiyev', messageText: 'Helo', editableUntil: '2099-01-01T00:00:00' }
+    const server = studentBackend({
+      'GET /api/messages/conversations': convo,
+      'GET /api/messages/conversations/4': () => ok({ items: [m], hasOlder: false }),
+      'PUT /api/messages/1': (b) => { m = { ...m, messageText: (b as { text: string }).text, editedAt: '2026-09-10T10:01:00' }; return ok(m) },
+    })
+    renderApp('/messages/4')
+    const user = userEvent.setup()
+
+    await screen.findByText('Helo')
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await user.clear(screen.getByLabelText('Edit message'))
+    await user.type(screen.getByLabelText('Edit message'), 'Hello')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Hello')).toBeInTheDocument()
+    expect(screen.getByText(/· edited/)).toBeInTheDocument()
+    expect(server.calls.find((c) => c.method === 'PUT')?.body).toEqual({ text: 'Hello' })
+  })
+
+  it('offers no Edit or Delete once a message is too old, and shows deleted and removed messages as such', async () => {
+    studentBackend({
+      'GET /api/messages/conversations': convo,
+      'GET /api/messages/conversations/4': () => ok({ items: [
+        { ...base, messageId: 1, senderId: 3, senderName: 'Ali Valiyev', messageText: 'Old one' },
+        { ...base, messageId: 2, senderId: 2, senderName: 'Nigar Huseynova', messageText: null, deleted: true },
+        { ...base, messageId: 3, senderId: 2, senderName: 'Nigar Huseynova', messageText: null, deleted: true, removedByAdmin: true },
+      ], hasOlder: false }),
+    })
+    renderApp('/messages/4')
+
+    await screen.findByText('Old one')
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+    expect(screen.getByText('Message deleted')).toBeInTheDocument()
+    expect(screen.getByText('Message removed by an administrator')).toBeInTheDocument()
+  })
+
+  it('reports a message from someone else to the admins', async () => {
+    let m = { ...base, messageId: 5, senderId: 2, senderName: 'Nigar Huseynova', messageText: 'Something rude' }
+    const server = studentBackend({
+      'GET /api/messages/conversations': convo,
+      'GET /api/messages/conversations/4': () => ok({ items: [m], hasOlder: false }),
+      'POST /api/messages/5/report': () => { m = { ...m, reportedByMe: true }; return ok(m) },
+    })
+    vi.spyOn(window, 'prompt').mockReturnValue('It is rude')
+    renderApp('/messages/4')
+    const user = userEvent.setup()
+
+    await screen.findByText('Something rude')
+    await user.click(screen.getByRole('button', { name: 'Report' }))
+
+    expect(await screen.findByText(/· reported/)).toBeInTheDocument()
+    expect(server.calls.find((c) => c.path === '/api/messages/5/report')?.body).toEqual({ text: 'It is rude' })
+  })
+
+  it('links a task to a message, and the task card opens it', async () => {
+    const messages: unknown[] = []
+    const server = studentBackend({
+      'GET /api/messages/conversations': convo,
+      'GET /api/messages/conversations/4': () => ok({ items: messages, hasOlder: false }),
+      'GET /api/messages/conversations/4/tasks': () => ok([homework]),
+      'POST /api/messages/conversations/4': (b) => {
+        const m = { ...base, messageId: 9, senderId: 3, senderName: 'Ali Valiyev', messageText: (b as { messageText: string }).messageText,
+          task: homework }
+        messages.push(m)
+        return ok(m)
+      },
+    })
+    renderApp('/messages/4')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Link a task' }))
+    await user.click(within(screen.getByRole('list', { name: 'Tasks you can link' })).getByRole('button', { name: /Homework 1/ }))
+    expect(screen.getByText(/Linked task:/)).toHaveTextContent('Homework 1')
+    await user.type(screen.getByLabelText('Message'), 'Could you check it?{Enter}')
+
+    const card = await screen.findByLabelText('Linked task Homework 1')
+    expect(within(card).getByText(/Ali Valiyev: Submitted · handed in/)).toBeInTheDocument()
+    expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ messageText: 'Could you check it?', assessmentId: 7 })
+    expect(screen.queryByText(/Linked task:/)).not.toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Open task' })).toBeInTheDocument()
+  })
+
   it('opens a conversation, tells mine from theirs, and sends', async () => {
     const messages = [{ messageId: 1, conversationId: 4, senderId: 2, senderName: 'Nigar Huseynova', messageText: 'Hello Ali',
       fileUrl: null, sentAt: '2026-09-10T10:00:00', isRead: true }]

@@ -62,6 +62,13 @@ CREATE TABLE `audit_log` (
   KEY `idx_audit_actor` (`actor_user_id`, `created_at`),
   KEY `idx_audit_subject` (`subject_user_id`, `created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE `blocked_words` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `word` varchar(100) NOT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_blocked_words_word` (`word`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 CREATE TABLE `buildings` (
   `id` int NOT NULL AUTO_INCREMENT,
   `name` varchar(100) NOT NULL,
@@ -218,6 +225,24 @@ CREATE TABLE `materials` (
   CONSTRAINT `materials_ibfk_1` FOREIGN KEY (`course_section_id`) REFERENCES `course_sections` (`id`) ON DELETE CASCADE,
   CONSTRAINT `materials_ibfk_2` FOREIGN KEY (`teacher_id`) REFERENCES `teachers` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE `message_reports` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `message_id` int NOT NULL,
+  `reported_by` int NOT NULL,
+  `reason` varchar(300) DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  `resolved_at` datetime DEFAULT NULL,
+  `resolved_by` int DEFAULT NULL,
+  `outcome` varchar(20) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_message_reports_message_user` (`message_id`,`reported_by`),
+  KEY `idx_message_reports_open` (`outcome`,`created_at`),
+  KEY `fk_message_reports_reporter` (`reported_by`),
+  KEY `fk_message_reports_resolver` (`resolved_by`),
+  CONSTRAINT `fk_message_reports_message` FOREIGN KEY (`message_id`) REFERENCES `messages` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_message_reports_reporter` FOREIGN KEY (`reported_by`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_message_reports_resolver` FOREIGN KEY (`resolved_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 CREATE TABLE `messages` (
   `id` int NOT NULL AUTO_INCREMENT,
   `conversation_id` int NOT NULL,
@@ -226,9 +251,22 @@ CREATE TABLE `messages` (
   `file_url` varchar(500) DEFAULT NULL,
   `sent_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `is_read` tinyint(1) DEFAULT '0',
+  `edited_at` datetime DEFAULT NULL,
+  `deleted_at` datetime DEFAULT NULL,
+  `removed_by` int DEFAULT NULL,
+  `removal_reason` varchar(300) DEFAULT NULL,
+  `assessment_id` int DEFAULT NULL,
+  `linked_student_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `conversation_id` (`conversation_id`),
   KEY `sender_id` (`sender_id`),
+  KEY `idx_messages_sent_at` (`sent_at`),
+  KEY `fk_messages_removed_by` (`removed_by`),
+  KEY `fk_messages_assessment` (`assessment_id`),
+  KEY `fk_messages_linked_student` (`linked_student_id`),
+  CONSTRAINT `fk_messages_assessment` FOREIGN KEY (`assessment_id`) REFERENCES `assessments` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_messages_linked_student` FOREIGN KEY (`linked_student_id`) REFERENCES `students` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_messages_removed_by` FOREIGN KEY (`removed_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `messages_ibfk_1` FOREIGN KEY (`conversation_id`) REFERENCES `conversations` (`id`) ON DELETE CASCADE,
   CONSTRAINT `messages_ibfk_2` FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

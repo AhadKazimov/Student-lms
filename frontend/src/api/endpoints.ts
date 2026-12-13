@@ -1,7 +1,7 @@
 import { api } from './client'
 import type {
   Conversation, FinalGrade, LoginResponse, Material, Me, Message, MessageSlice, MyAssessment, MyEnrollment, OpenSection, Page,
-  SectionAttendance, SubmissionResult, TimetableEntry, Transcript, UserSummary,
+  SectionAttendance, SubmissionResult, TaskLink, TimetableEntry, Transcript, UserSummary,
 } from './types'
 
 export const login = (email: string, password: string) =>
@@ -55,8 +55,21 @@ export const fetchConversations = (page = 0) =>
 /** The newest messages, or with before the ones just before that message id. */
 export const fetchMessages = (conversationId: number, before?: number) =>
   api<MessageSlice>(`/api/messages/conversations/${conversationId}${before ? `?before=${before}` : ''}`)
-export const sendMessage = (conversationId: number, messageText: string) =>
-  api<Message>(`/api/messages/conversations/${conversationId}`, { method: 'POST', body: { messageText } })
+export const sendMessage = (conversationId: number, messageText: string, assessmentId?: number | null) =>
+  api<Message>(`/api/messages/conversations/${conversationId}`, {
+    method: 'POST', body: assessmentId ? { messageText, assessmentId } : { messageText },
+  })
+/** The tasks you can link in this conversation (a student with a teacher of theirs, or the other way round). */
+export const fetchLinkableTasks = (conversationId: number) =>
+  api<TaskLink[]>(`/api/messages/conversations/${conversationId}/tasks`)
+/** Your own message, within 15 minutes of sending it. */
+export const editMessage = (messageId: number, text: string) =>
+  api<Message>(`/api/messages/${messageId}`, { method: 'PUT', body: { text } })
+export const deleteMessage = (messageId: number) =>
+  api<Message>(`/api/messages/${messageId}`, { method: 'DELETE' })
+/** Someone else's message, to the admins; the reason is optional. */
+export const reportMessage = (messageId: number, reason: string) =>
+  api<Message>(`/api/messages/${messageId}/report`, { method: 'POST', body: { text: reason } })
 export const startConversation = (recipientId: number) =>
   api<Conversation>('/api/messages/conversations', { method: 'POST', body: { recipientId } })
 export const searchUsers = (query: string) =>

@@ -10,6 +10,10 @@ import com.educationalproject.studentlms.service.MessagingService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import com.educationalproject.studentlms.dto.TaskLinkView;
+import com.educationalproject.studentlms.dto.MessageTextRequest;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -64,5 +68,33 @@ public class MessagingController {
                                                        @RequestBody SendMessageRequest request,
                                                        Authentication authentication) {
         return ResponseEntity.ok(messagingService.sendMessage(authentication.getName(), conversationId, request));
+    }
+
+    /** The tasks you can link in this conversation (see MessagingService.linkableTasks). */
+    @GetMapping("/conversations/{conversationId}/tasks")
+    public ResponseEntity<List<TaskLinkView>> linkableTasks(@PathVariable Integer conversationId, Authentication authentication) {
+        return ResponseEntity.ok(messagingService.linkableTasks(authentication.getName(), conversationId));
+    }
+
+    /** Edits your own message; only within 15 minutes of sending it. */
+    @PutMapping("/{messageId}")
+    public ResponseEntity<MessageResponse> edit(@PathVariable Integer messageId, @RequestBody MessageTextRequest request,
+                                                Authentication authentication) {
+        return ResponseEntity.ok(messagingService.editMessage(authentication.getName(), messageId, request.text()));
+    }
+
+    /** Deletes your own message; only within 15 minutes of sending it. */
+    @DeleteMapping("/{messageId}")
+    public ResponseEntity<MessageResponse> delete(@PathVariable Integer messageId, Authentication authentication) {
+        return ResponseEntity.ok(messagingService.deleteMessage(authentication.getName(), messageId));
+    }
+
+    /** Reports someone else's message to the admins; text is the optional reason. */
+    @PostMapping("/{messageId}/report")
+    public ResponseEntity<MessageResponse> report(@PathVariable Integer messageId,
+                                                  @RequestBody(required = false) MessageTextRequest request,
+                                                  Authentication authentication) {
+        return ResponseEntity.ok(messagingService.reportMessage(authentication.getName(), messageId,
+                request == null ? null : request.text()));
     }
 }

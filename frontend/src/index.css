@@ -292,3 +292,14 @@ ul.changes { list-style: none; padding: 0; margin: 0; }
 .picker-results { list-style: none; margin: 0; padding: 0.25rem 0.5rem; border: 1px solid var(--border);
   border-radius: var(--radius); background: var(--surface); max-height: 16rem; overflow-y: auto; }
 .picker-results li { padding: 0.15rem 0; }
+
+/* Messages: linked tasks, the task picker, highlighted targets of a task link */
+button.secondary { background: var(--accent-soft); color: var(--accent); }
+.task-card { display: grid; gap: 0.2rem; justify-items: start; margin-top: 0.25rem; padding: 0.5rem 0.6rem; border-radius: 8px; border: 1px solid var(--border); background: var(--surface, var(--bg)); }
+.task-picker { position: relative; }
+.task-menu { position: absolute; bottom: 110%; left: 0; z-index: 5; min-width: 18rem; max-height: 16rem; overflow-y: auto; list-style: none; margin: 0; padding: 0.4rem; }
+.task-chip { margin: 0.5rem 0 0; }
+.highlight { outline: 3px solid var(--accent); outline-offset: 2px; }
+button.link.tiny { padding: 0 0.25rem; font-size: 0.75rem; }
+.word-list { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0; margin: 0.75rem 0 0; }
+.word-list li { background: var(--accent-soft); border-radius: 999px; padding: 0.1rem 0.25rem 0.1rem 0.7rem; font-size: 0.875rem; }

@@ -21,6 +21,7 @@ import { AdminTimetablePage } from './pages/admin/AdminTimetablePage'
 import { AuditPage } from './pages/admin/AuditPage'
 import { ImportPage } from './pages/admin/ImportPage'
 import { EmailPage } from './pages/admin/EmailPage'
+import { MessageReportsPage } from './pages/admin/MessageReportsPage'
 import { CoursesPage as AdminCoursesPage } from './pages/admin/CoursesPage'
 import { AdminStudentPage, AdminTeacherPage } from './pages/admin/PersonPages'
 import { RoomsPage } from './pages/admin/RoomsPage'
@@ -79,6 +80,7 @@ export default function App() {
         <Route path="admin/audit" element={adminOnly(<AuditPage />)} />
         <Route path="admin/import" element={adminOnly(<ImportPage />)} />
         <Route path="admin/email" element={adminOnly(<EmailPage />)} />
+        <Route path="admin/messages" element={adminOnly(<MessageReportsPage />)} />
         {/* everyone */}
         <Route path="messages" element={<MessagesPage />} />
         <Route path="messages/:conversationId" element={<MessagesPage />} />

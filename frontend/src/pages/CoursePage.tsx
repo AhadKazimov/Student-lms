@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { rateTeacher, submitWork } from '../api/endpoints'
 import { keys, useAssessments, useEnrollments, useGrade, useMaterials } from '../api/queries'
@@ -61,23 +61,30 @@ export function CoursePage() {
 
 function AssessmentsTab({ sectionId, canSubmit }: { sectionId: number; canSubmit: boolean }) {
   const query = useAssessments(sectionId)
+  // Opened from a task linked in a message: that assessment is marked and scrolled to.
+  const target = Number(useSearchParams()[0].get('assessment')) || null
   return (
     <QueryState query={query} empty={(d) => d.length === 0} emptyText="No assessments yet.">
       {(list) => (
         <div className="stack">
-          {list.map((a) => <AssessmentCard key={a.assessmentId} a={a} sectionId={sectionId} canSubmit={canSubmit} />)}
+          {list.map((a) => <AssessmentCard key={a.assessmentId} a={a} sectionId={sectionId} canSubmit={canSubmit}
+                                          highlight={a.assessmentId === target} />)}
         </div>
       )}
     </QueryState>
   )
 }
 
-function AssessmentCard({ a, sectionId, canSubmit }: { a: MyAssessment; sectionId: number; canSubmit: boolean }) {
+function AssessmentCard({ a, sectionId, canSubmit, highlight = false }:
+  { a: MyAssessment; sectionId: number; canSubmit: boolean; highlight?: boolean }) {
   const s = a.submission
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => { if (highlight) ref.current?.scrollIntoView?.({ block: 'center' }) }, [highlight])
   const now = useNow()
   const pastDue = a.dueDate != null && parseLocal(a.dueDate) < now
   return (
-    <article className="card" aria-label={a.title}>
+    <article ref={ref} className={highlight ? 'card highlight' : 'card'} aria-label={a.title}
+             aria-current={highlight ? 'true' : undefined}>
       <div className="row-between">
         <h3>{a.title} <span className="muted small">{label(a.type)}</span></h3>
         {s ? <span className={`status status-${s.status.toLowerCase()}`}>{label(s.status)}{s.late && ', late'}</span>

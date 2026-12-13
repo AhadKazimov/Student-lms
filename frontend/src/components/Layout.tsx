@@ -31,6 +31,7 @@ const ADMIN_MENU = [
   { to: '/admin/import', label: 'Import' },
   { to: '/admin/audit', label: 'Audit log' },
   { to: '/admin/email', label: 'Email' },
+  { to: '/admin/messages', label: 'Message reports' },
   { to: '/messages', label: 'Messages' },
 ]
 

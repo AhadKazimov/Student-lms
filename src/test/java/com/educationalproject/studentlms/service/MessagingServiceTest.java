@@ -20,7 +20,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Pageable;
@@ -50,7 +49,11 @@ class MessagingServiceTest {
     @Mock EntityManager entityManager;
 
     @Mock com.educationalproject.studentlms.mail.Notifications notifications;
-    @InjectMocks MessagingService service;
+    @Mock com.educationalproject.studentlms.repository.MessageReportRepository reports;
+    @Mock com.educationalproject.studentlms.repository.StudentRepository students;
+    @Mock com.educationalproject.studentlms.repository.TeacherRepository teachers;
+    @Mock com.educationalproject.studentlms.repository.BlockedWordRepository blockedWords;
+    MessagingService service;
 
     private User alice;
     private User bob;
@@ -58,6 +61,9 @@ class MessagingServiceTest {
 
     @BeforeEach
     void setUp() {
+        service = new MessagingService(conversationRepository, participantRepository, messageRepository, userRepository,
+                entityManager, notifications, new MessageFilter(blockedWords), reports, students, teachers,
+                java.time.Clock.systemDefaultZone(), 15);
         alice = user(1, "Alice", "Smith", "alice@uni.edu", User.Role.STUDENT);
         bob = user(2, "Bob", "Jones", "bob@uni.edu", User.Role.TEACHER);
         conversation = new Conversation();
@@ -168,7 +174,7 @@ class MessagingServiceTest {
 
         assertThatThrownBy(() -> service.sendMessage("alice@uni.edu", 10, sendRequest("   ", "")))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("needs text or a file URL");
+                .hasMessageContaining("needs text, a file URL or a task");
         verify(messageRepository, never()).saveAndFlush(any());
     }
 

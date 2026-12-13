@@ -332,7 +332,22 @@ Students can only act on sections they are enrolled in.
 | POST | `/api/messages/conversations` | `recipientId` | Starts a conversation, or returns the existing one |
 | GET | `/api/messages/conversations?page=&size=` | | Paged: your conversations, most recent activity first, with unread counts |
 | GET | `/api/messages/conversations/{id}?before=&size=` | | The newest 50 messages (or `size`), oldest of them first, and `hasOlder`. `before=<message id>` gives the ones just before it. Marks incoming ones read |
-| POST | `/api/messages/conversations/{id}` | `messageText` and/or `fileUrl` | |
+| POST | `/api/messages/conversations/{id}` | `messageText`, `fileUrl`, `assessmentId` (at least one) | `assessmentId` links a task: see "Messages" under Rules. A blocked word is refused (400) |
+| GET | `/api/messages/conversations/{id}/tasks` | | The tasks you can link in this conversation |
+| PUT | `/api/messages/{messageId}` | `text` | Edits your own message, only within 15 minutes of sending it (409 after) |
+| DELETE | `/api/messages/{messageId}` | | Deletes your own message within 15 minutes; it shows as "Message deleted" |
+| POST | `/api/messages/{messageId}/report` | `text`: the reason, optional | Reports someone else's message to the admins |
+
+Admin only:
+
+| Method | Path | Body / parameters | Notes |
+|---|---|---|---|
+| GET | `/api/admin/messages/reports?page=&size=` | | Paged: open reports, oldest first, with the message's text |
+| GET | `/api/admin/messages/reports/count` | | `{"open": n}` |
+| POST | `/api/admin/messages/{messageId}/remove` | `text`: the reason, required | Removes the message's content for good and closes its reports. Audited, without the text |
+| POST | `/api/admin/messages/{messageId}/dismiss` | | Closes its reports, leaves the message. Audited |
+| GET / POST | `/api/admin/messages/blocked-words` | POST: `text`, a word or phrase | The list of blocked words |
+| DELETE | `/api/admin/messages/blocked-words/{id}` | | |
 
 ---
 
@@ -354,6 +369,13 @@ Submissions after the due date are accepted. The response shows `submittedAt`, `
 
 ### Audit log
 Every change to grades (scores, feedback, final grades), attendance marks, assessments, enrollments (dropped, reinstated), accounts (created, activated, deactivated, password changed or reset) and admin records (section changes, teacher assignments, deletes, exam paper reviews) is recorded: when, who, what, the section, the student or teacher it was about, and the values before and after. Passwords are never recorded. An entry is saved in the same transaction as its change, so there is never one without the other, and saving the same values again records nothing. No endpoint edits or deletes entries. Admins read it on the **Audit log** screen, or from a section's **History** link.
+
+### Messages
+- **Editing and deleting.** You can edit or delete your own message for 15 minutes after sending it (`app.messages.edit-minutes`). The other person sees "edited", or "Message deleted" in its place, so nothing changes silently.
+- **Reports.** Anyone can report a message they received. Admins see open reports, with the message's text, on the **Message reports** screen, and either remove the message with a reason or dismiss the report. A removed message shows as "Message removed by an administrator". The audit log records who removed which message, whose it was and why, but not its text. Admins never see a message nobody reported.
+- **Blocked words.** A message (or an edit) containing a word or phrase from the admins' list is refused, with the word named, so its sender can rephrase it. Words match whole, so "ass" never blocks "class". A trailing `*` also blocks words starting with it. Case, accents, look-alike digits and symbols ("sh1t", "@sshole"), stretched letters ("fuuuck") and spaced-out letters ("f u c k") are seen through. The migration adds a starting list of English swear words and insults; admins add the Azerbaijani, Russian and other words to block on the same screen. A word list cannot judge meaning: an insult in ordinary words still gets through, which is what reports are for.
+- **Tasks in messages.** A student writing to a teacher of theirs, or a teacher writing to a student of theirs, can link one of the course's assessments with **Link a task**. The message then shows a card with the task and whether that student handed it in. **Open task** takes the teacher straight to that student's work on the grading page, shown and marked even if already graded. It takes the student to the task on their course page.
+- **Kept for 6 months.** Messages older than 6 months (`app.messages.retention-months`, 0 keeps them for good) are deleted two minutes after the app starts and then every 6 hours. A message with an open report waits until an admin has dealt with it. Conversations left empty go too.
 
 ### Deleting
 Deleting is refused (409) whenever something real depends on the record, and the message says what. This matters because the database deletes a section's enrollments, assessments, materials and exam papers along with the section (`ON DELETE CASCADE`). A section can only be deleted when it has no enrollments, assessments, materials, exam papers, feedback or class schedules. To stop a section that already has students, set its status to `CANCELLED`: it disappears from students' timetables, and its records are kept.
@@ -424,10 +446,10 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 551 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-two test classes need MySQL running with the settings above:
+Backend: 564 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-three test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
-- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.
+- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.
 - `HardeningFlowTest` runs the login and grade rules end to end over HTTP, through the real security filters: a new account's one-time code, the forced password change, old sessions ending, the login limit, and submitting, locking and reopening grades with the audit log. It also runs in a rolled-back transaction.
 
 Load test of enrollment at the start of a term: `powershell -ExecutionPolicy Bypass -File scripts\load-test.ps1`. It builds its own scratch database (`lms_load`), runs 2,000 students against 40 sections with Gatling, checks that no section went over capacity, and drops the database again. It is not part of `mvnw test`; results and findings are in [docs/load-test.md](docs/load-test.md).

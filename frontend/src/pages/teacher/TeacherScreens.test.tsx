@@ -316,6 +316,20 @@ describe('grading', () => {
     expect(within(screen.getByRole('article', { name: 'Nobody Here' })).getByText('Nothing submitted')).toBeInTheDocument()
   })
 
+  it('opened from a task in a message, shows and marks that student even when already graded', async () => {
+    teacherBackend({
+      'GET /api/teacher/assessments/1/submissions': () => ok(data([
+        row(1, 'Ali Valiyev', { submissionId: 10, status: 'GRADED', score: 40, submittedAt: '2026-09-10T10:00:00' }),
+        row(2, 'Leyla Mammadova', { submissionId: 11, status: 'GRADED', score: 30, submittedAt: '2026-09-10T10:00:00' }),
+      ])),
+    })
+    renderApp('/grading/1?student=1')
+
+    const ali = await screen.findByRole('article', { name: 'Ali Valiyev' })
+    expect(ali).toHaveClass('highlight')
+    expect(screen.queryByRole('article', { name: 'Leyla Mammadova' })).not.toBeInTheDocument()
+  })
+
   it('changes a grade again from the version its own save returned', async () => {
     const server = teacherBackend({
       'GET /api/teacher/assessments/1/submissions': () =>
