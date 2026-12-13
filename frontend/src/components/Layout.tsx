@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router'
+import { useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 
 const STUDENT_MENU = [
@@ -37,16 +38,33 @@ const ADMIN_MENU = [
 
 const MENUS = { STUDENT: STUDENT_MENU, TEACHER: TEACHER_MENU, ADMIN: ADMIN_MENU }
 
-/** Header with the user's name and logout, the menu for their role, and the current page. */
+/**
+ * The menu for the user's role down the left side, with their name and Log out at its foot, and the current page
+ * beside it. On a narrow screen the menu folds into a bar at the top, opened with the Menu button.
+ */
 export function Layout() {
   const { user, logout } = useAuth()
   const menu = MENUS[user?.role ?? 'STUDENT']
+  const [open, setOpen] = useState(false)
+  const { pathname } = useLocation()
+  // Going to another page closes the folded menu again.
+  const [shownFor, setShownFor] = useState(pathname)
+  if (shownFor !== pathname) {
+    setShownFor(pathname)
+    setOpen(false)
+  }
 
   return (
     <div className="shell">
-      <header className="topbar">
-        <span className="brand">Student LMS</span>
-        <nav aria-label="Main" className="menu">
+      <aside className={open ? 'sidebar open' : 'sidebar'}>
+        <div className="sidebar-head">
+          <span className="brand">Student LMS</span>
+          <button type="button" className="link menu-toggle" aria-expanded={open} aria-controls="main-menu"
+                  onClick={() => setOpen(!open)}>
+            {open ? 'Close' : 'Menu'}
+          </button>
+        </div>
+        <nav id="main-menu" aria-label="Main" className="menu">
           {menu.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end}>
               {item.label}
@@ -61,7 +79,7 @@ export function Layout() {
             Log out
           </button>
         </div>
-      </header>
+      </aside>
       <main className="page">
         <Outlet />
       </main>
