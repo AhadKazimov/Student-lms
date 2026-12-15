@@ -8,13 +8,14 @@ import { QueryState } from '../../components/QueryState'
 import { SimpleForm } from '../../components/SimpleForm'
 import { date, dateTime, dayName, label, num, time } from '../../lib/format'
 import { useIsAdmin } from '../../auth/useAuth'
+import { t, tn } from '../../i18n'
 
 export function AdminSectionPage() {
   const id = Number(useParams().sectionId)
   const section = useSection(Number.isInteger(id) ? id : null)
   return (
     <section>
-      <p><Link to="/admin/sections">← Sections</Link></p>
+      <p><Link to="/admin/sections">← {t('menu.sections')}</Link></p>
       <QueryState query={section}>
         {(s) => <SectionDetail s={s} />}
       </QueryState>
@@ -35,33 +36,33 @@ function SectionDetail({ s }: { s: Section }) {
   return (
     <>
       <div className="row-between">
-        <h1>{s.courseCode} section {s.sectionCode}</h1>
+        <h1>{s.courseCode} {t('common.sectionCode', { code: s.sectionCode })}</h1>
         <div className="row">
-          {isAdmin && <Link to={`/admin/audit?sectionId=${s.id}`}>History</Link>}
-          {editing === null && <button type="button" className="link" onClick={() => { save.reset(); setEditing(s.version) }}>Edit</button>}
-          <ConfirmButton label="Delete section" danger question="Delete this section?" confirmLabel="Delete" busy={remove.isPending}
+          {isAdmin && <Link to={`/admin/audit?sectionId=${s.id}`}>{t('asp.history')}</Link>}
+          {editing === null && <button type="button" className="link" onClick={() => { save.reset(); setEditing(s.version) }}>{t('common.edit')}</button>}
+          <ConfirmButton label={t('asp.delete')} danger question={t('asp.deleteQ')} confirmLabel={t('common.delete')} busy={remove.isPending}
                          onConfirm={() => remove.mutate(undefined, { onSuccess: () => navigate('/admin/sections') })} />
         </div>
       </div>
       <p className="muted">
-        {s.courseName} · {s.semester} · {s.enrolled}{s.capacity != null ? ` of ${s.capacity}` : ''} students · {label(s.status)}
+        {s.courseName} · {s.semester} · {s.capacity != null ? t('tsec.studentsOf', { n: s.enrolled, capacity: s.capacity }) : tn('common.students', s.enrolled)} · {label(s.status)}
       </p>
       {remove.isError && <p className="error" role="alert">{remove.error.message}</p>}
       <FinalGrades s={s} />
       {editing !== null && (
-        <SimpleForm title="Edit section" submitLabel="Save changes" busy={save.isPending}
+        <SimpleForm title={t('asp.edit')} submitLabel={t('common.saveChanges')} busy={save.isPending}
                     error={save.error} onReload={() => setEditing(s.version)}
                     initial={{ sectionCode: s.sectionCode, capacity: s.capacity == null ? '' : String(s.capacity), status: s.status ?? 'ACTIVE' }}
                     fields={[
-                      { name: 'sectionCode', label: 'Section code', required: true, maxLength: 10 },
-                      { name: 'capacity', label: 'Capacity', type: 'number', min: 1, placeholder: 'No limit' },
-                      { name: 'status', label: 'Status', type: 'select', required: true, options: [
-                        { value: 'ACTIVE', label: 'Active (open for enrollment)' },
-                        { value: 'CLOSED', label: 'Closed (no new enrollments)' },
-                        { value: 'CANCELLED', label: 'Cancelled' },
+                      { name: 'sectionCode', label: t('asec.code'), required: true, maxLength: 10 },
+                      { name: 'capacity', label: t('asec.capacity'), type: 'number', min: 1, placeholder: t('asec.noLimit') },
+                      { name: 'status', label: t('col.status'), type: 'select', required: true, options: [
+                        { value: 'ACTIVE', label: t('asp.active') },
+                        { value: 'CLOSED', label: t('asp.closed') },
+                        { value: 'CANCELLED', label: label('CANCELLED') },
                       ] },
                     ]}
-                    check={(v) => v.capacity !== '' && Number(v.capacity) < s.enrolled ? `Capacity cannot go below the ${s.enrolled} enrolled.` : null}
+                    check={(v) => v.capacity !== '' && Number(v.capacity) < s.enrolled ? t('asp.capacityBelow', { n: s.enrolled }) : null}
                     onSubmit={(v) => save.mutate(v, { onSuccess: () => setEditing(null) })}
                     onCancel={() => setEditing(null)} />
       )}
@@ -81,25 +82,25 @@ function FinalGrades({ s }: { s: Section }) {
   const reopen = useWrite((why: string) => ({ method: 'POST', path: admin(`/course-sections/${s.id}/reopen-grades`), body: { reason: why } }))
   const isAdmin = useIsAdmin()
 
-  if (!s.gradesSubmittedAt) return <p className="small">Final grades: <strong>not submitted yet</strong>.</p>
+  if (!s.gradesSubmittedAt) return <p className="small">{t('asp.finalGrades')} <strong>{t('asp.notSubmitted')}</strong>.</p>
   return (
     <div className="notice" role="note">
       <div className="row-between">
-        <span>Final grades submitted on {dateTime(s.gradesSubmittedAt)}. The section is locked.</span>
-        {isAdmin && !reopening && <button type="button" className="link" onClick={() => setReopening(true)}>Reopen grades…</button>}
+        <span>{t('asp.submittedOn', { when: dateTime(s.gradesSubmittedAt) })}</span>
+        {isAdmin && !reopening && <button type="button" className="link" onClick={() => setReopening(true)}>{t('asp.reopenGrades')}</button>}
       </div>
       {reopening && (
         <form className="stack" onSubmit={(e) => {
           e.preventDefault()
           reopen.mutate(reason.trim(), { onSuccess: () => { setReopening(false); setReason('') } })
         }}>
-          <label>Why are the grades being reopened?
+          <label>{t('asp.why')}
             <textarea rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
           </label>
-          <p className="muted small">The teacher can then change grades and must submit them again. Students' GPAs stop counting this section until then.</p>
+          <p className="muted small">{t('asp.reopenNote')}</p>
           <div className="row">
-            <button type="submit" disabled={!reason.trim() || reopen.isPending}>Reopen</button>
-            <button type="button" className="link" onClick={() => setReopening(false)}>Cancel</button>
+            <button type="submit" disabled={!reason.trim() || reopen.isPending}>{t('asp.reopen')}</button>
+            <button type="button" className="link" onClick={() => setReopening(false)}>{t('common.cancel')}</button>
           </div>
           {reopen.isError && <p className="error" role="alert">{reopen.error.message}</p>}
         </form>
@@ -113,28 +114,28 @@ function Teachers({ s }: { s: Section }) {
   const [pick, setPick] = useState('')
   const assign = useWrite((teacherId: number) => ({ method: 'POST', path: admin('/assign-teacher'), body: { teacherId, courseSectionId: s.id } }))
   const unassign = useWrite((teacherId: number) => ({ method: 'DELETE', path: admin(`/course-sections/${s.id}/teachers/${teacherId}`) }))
-  const free = (teachers.data ?? []).filter((t) => !s.teachers.some((x) => x.id === t.teacherId))
+  const free = (teachers.data ?? []).filter((x) => !s.teachers.some((y) => y.id === x.teacherId))
 
   return (
     <div className="card">
-      <h2>Teachers</h2>
-      {s.teachers.length === 0 ? <p className="notice small">No teacher yet.</p> : (
+      <h2>{t('tab.teachers')}</h2>
+      {s.teachers.length === 0 ? <p className="notice small">{t('asp.noTeacher')}</p> : (
         <ul className="list">
-          {s.teachers.map((t) => (
-            <li key={t.id}>
-              <Link to={`/admin/teachers/${t.id}`}>{t.name}</Link>{' '}
-              <ConfirmButton label="Unassign" danger question={`Take ${t.name} off this section?`} confirmLabel="Unassign"
-                             busy={unassign.isPending} onConfirm={() => unassign.mutate(t.id)} />
+          {s.teachers.map((x) => (
+            <li key={x.id}>
+              <Link to={`/admin/teachers/${x.id}`}>{x.name}</Link>{' '}
+              <ConfirmButton label={t('asp.unassign')} danger question={t('asp.unassignQ', { name: x.name })} confirmLabel={t('asp.unassign')}
+                             busy={unassign.isPending} onConfirm={() => unassign.mutate(x.id)} />
             </li>
           ))}
         </ul>
       )}
       <form className="row" onSubmit={(e) => { e.preventDefault(); assign.mutate(Number(pick), { onSuccess: () => setPick('') }) }}>
-        <select aria-label="Teacher to assign" value={pick} onChange={(e) => { assign.reset(); setPick(e.target.value) }}>
-          <option value="">Choose a teacher…</option>
-          {free.map((t) => <option key={t.teacherId} value={t.teacherId}>{t.firstName} {t.lastName}</option>)}
+        <select aria-label={t('asp.teacherToAssign')} value={pick} onChange={(e) => { assign.reset(); setPick(e.target.value) }}>
+          <option value="">{t('asp.chooseTeacher')}</option>
+          {free.map((x) => <option key={x.teacherId} value={x.teacherId}>{x.firstName} {x.lastName}</option>)}
         </select>
-        <button type="submit" disabled={!pick || assign.isPending}>Assign</button>
+        <button type="submit" disabled={!pick || assign.isPending}>{t('asp.assign')}</button>
       </form>
       {assign.isError && <p className="error" role="alert">{assign.error.message}</p>}
       {unassign.isError && <p className="error" role="alert">{unassign.error.message}</p>}
@@ -146,15 +147,15 @@ function ClassTimes({ sectionId }: { sectionId: number }) {
   const schedules = useSchedules(null, sectionId)
   return (
     <div className="card">
-      <h2>Class times</h2>
-      <QueryState query={schedules} empty={(d) => d.length === 0} emptyText="No class times yet.">
+      <h2>{t('asp.classTimes')}</h2>
+      <QueryState query={schedules} empty={(d) => d.length === 0} emptyText={t('enroll.noTimes')}>
         {(list) => (
           <ul className="list">
             {list.map((c) => <li key={c.id}>{dayName(c.dayOfWeek)} {time(c.startTime)}–{time(c.endTime)}, {c.building} {c.roomNumber}</li>)}
           </ul>
         )}
       </QueryState>
-      <p className="small"><Link to="/admin/timetable">Change them in the timetable</Link></p>
+      <p className="small"><Link to="/admin/timetable">{t('asp.changeInTimetable')}</Link></p>
     </div>
   )
 }
@@ -165,13 +166,13 @@ function Enrollments({ sectionId }: { sectionId: number }) {
   const change = useWrite((v: { id: number; action: 'drop' | 'reinstate' }) => ({ method: 'POST', path: admin(`/enrollments/${v.id}/${v.action}`) }))
   return (
     <>
-      <h2>Enrollments</h2>
+      <h2>{t('asp.enrollments')}</h2>
       {change.isError && <p className="error" role="alert">{change.error.message}</p>}
-      <QueryState query={list} empty={(d) => d.total === 0} emptyText="Nobody has enrolled yet.">
+      <QueryState query={list} empty={(d) => d.total === 0} emptyText={t('asp.nobody')}>
         {({ items: rows, total, size }) => (
           <>
           <table>
-            <thead><tr><th>Student</th><th>Email</th><th>Enrolled</th><th>Status</th><th>Final grade</th><th /></tr></thead>
+            <thead><tr><th>{t('col.student')}</th><th>{t('login.email')}</th><th>{t('asp.enrolledOn')}</th><th>{t('col.status')}</th><th>{t('col.finalGrade')}</th><th /></tr></thead>
             <tbody>
               {rows.map((e) => (
                 <tr key={e.id} className={e.status === 'ACTIVE' ? undefined : 'dim'}>
@@ -182,10 +183,10 @@ function Enrollments({ sectionId }: { sectionId: number }) {
                   <td>{e.finalGrade == null ? '–' : `${num(e.finalGrade)} ${e.letterGrade ?? ''}`}</td>
                   <td className="actions">
                     {e.status === 'ACTIVE' ? (
-                      <ConfirmButton label="Drop" danger question={`Drop ${e.studentName}?`} confirmLabel="Drop" busy={change.isPending}
+                      <ConfirmButton label={t('asp.drop')} danger question={t('asp.dropQ', { name: e.studentName })} confirmLabel={t('asp.drop')} busy={change.isPending}
                                      onConfirm={() => change.mutate({ id: e.id, action: 'drop' })} />
                     ) : e.status === 'DROPPED' ? (
-                      <ConfirmButton label="Reinstate" question={`Put ${e.studentName} back in the section?`} confirmLabel="Reinstate"
+                      <ConfirmButton label={t('asp.reinstate')} question={t('asp.reinstateQ', { name: e.studentName })} confirmLabel={t('asp.reinstate')}
                                      busy={change.isPending} onConfirm={() => change.mutate({ id: e.id, action: 'reinstate' })} />
                     ) : null}
                   </td>

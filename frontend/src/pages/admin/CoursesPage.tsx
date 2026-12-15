@@ -6,6 +6,7 @@ import { QueryState } from '../../components/QueryState'
 import { Pager } from '../../components/Pager'
 import { SimpleForm, type Values } from '../../components/SimpleForm'
 import { usePage } from '../../lib/usePage'
+import { t } from '../../i18n'
 
 export function CoursesPage() {
   const [search, setSearch] = useState('')
@@ -32,40 +33,40 @@ export function CoursesPage() {
   return (
     <section>
       <div className="row-between">
-        <h1>Courses</h1>
-        {editing === null && <button type="button" onClick={() => start('new')}>New course</button>}
+        <h1>{t('menu.courses')}</h1>
+        {editing === null && <button type="button" onClick={() => start('new')}>{t('acourses.new')}</button>}
       </div>
       {editing !== null && (
-        <SimpleForm key={editing === 'new' ? 'new' : editing.id} title={editing === 'new' ? 'New course' : `Edit ${editing.courseCode}`}
-                    initial={initial} submitLabel={editing === 'new' ? 'Create course' : 'Save changes'}
+        <SimpleForm key={editing === 'new' ? 'new' : editing.id} title={editing === 'new' ? t('acourses.new') : t('common.editName', { name: editing.courseCode })}
+                    initial={initial} submitLabel={editing === 'new' ? t('acourses.create') : t('common.saveChanges')}
                     busy={save.isPending} error={save.error}
                     onReload={editing === 'new' ? undefined
                       : () => setEditing(courses.data?.items.find((c) => c.id === editing.id) ?? editing)}
                     fields={[
-                      { name: 'courseCode', label: 'Code', required: true, maxLength: 20 },
-                      { name: 'departmentId', label: 'Department', type: 'select', required: true,
+                      { name: 'courseCode', label: t('field.code'), required: true, maxLength: 20 },
+                      { name: 'departmentId', label: t('field.department'), type: 'select', required: true,
                         options: (depts.data ?? []).map((d) => ({ value: String(d.id), label: `${d.name} (${d.code})` })) },
-                      { name: 'courseName', label: 'Name', required: true, wide: true, maxLength: 150 },
-                      { name: 'credits', label: 'Credits', type: 'number', min: 0 },
-                      { name: 'description', label: 'Description', type: 'textarea' },
+                      { name: 'courseName', label: t('field.name'), required: true, wide: true, maxLength: 150 },
+                      { name: 'credits', label: t('col.credits'), type: 'number', min: 0 },
+                      { name: 'description', label: t('field.description'), type: 'textarea' },
                     ]}
-                    check={(v) => v.credits !== '' && !(Number(v.credits) >= 0 && Number(v.credits) <= 30) ? 'Credits must be 0 to 30.' : null}
+                    check={(v) => v.credits !== '' && !(Number(v.credits) >= 0 && Number(v.credits) <= 30) ? t('acourses.creditsRange') : null}
                     onSubmit={(v) => save.mutate(v, { onSuccess: () => setEditing(null) })}
                     onCancel={() => setEditing(null)} />
       )}
       <div className="filters">
         <label>
-          Search
-          <input type="search" placeholder="Code or name" value={search}
+          {t('common.search')}
+          <input type="search" placeholder={t('acourses.searchPlaceholder')} value={search}
                  onChange={(e) => { setSearch(e.target.value); if (page !== 0) setPage(0) }} />
         </label>
       </div>
       {remove.isError && <p className="error" role="alert">{remove.error.message}</p>}
-      <QueryState query={courses} empty={(d) => d.total === 0} emptyText={q ? 'No courses match.' : 'No courses yet.'}>
+      <QueryState query={courses} empty={(d) => d.total === 0} emptyText={q ? t('acourses.noMatch') : t('acourses.none')}>
         {({ items: list, total, size }) => (
           <>
           <table>
-            <thead><tr><th>Code</th><th>Name</th><th>Department</th><th>Credits</th><th /></tr></thead>
+            <thead><tr><th>{t('field.code')}</th><th>{t('field.name')}</th><th>{t('field.department')}</th><th>{t('col.credits')}</th><th /></tr></thead>
             <tbody>
               {list.map((c) => (
                 <tr key={c.id}>
@@ -74,8 +75,8 @@ export function CoursesPage() {
                   <td>{c.departmentCode}</td>
                   <td>{c.credits ?? '–'}</td>
                   <td className="actions">
-                    <button type="button" className="link" onClick={() => start(c)}>Edit</button>
-                    <ConfirmButton label="Delete" danger question={`Delete ${c.courseCode}?`} confirmLabel="Delete"
+                    <button type="button" className="link" onClick={() => start(c)}>{t('common.edit')}</button>
+                    <ConfirmButton label={t('common.delete')} danger question={t('common.deletePlain', { name: c.courseCode })} confirmLabel={t('common.delete')}
                                    busy={remove.isPending} onConfirm={() => remove.mutate(c.id)} />
                   </td>
                 </tr>

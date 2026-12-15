@@ -7,6 +7,8 @@ import { Pager } from '../../components/Pager'
 import { QueryState } from '../../components/QueryState'
 import { dateTime, label } from '../../lib/format'
 import { usePage } from '../../lib/usePage'
+import { t } from '../../i18n'
+import { Rich } from '../../i18n/rich'
 
 /**
  * Messages people reported, to remove (with a reason, kept in the audit log) or dismiss; and the list of words
@@ -17,12 +19,9 @@ export function MessageReportsPage() {
   const reports = useReports(page)
   return (
     <section>
-      <h1>Message reports</h1>
-      <p className="muted">
-        People can report a message they received. Removing one replaces its text with &ldquo;Message removed by an
-        administrator&rdquo; for both people; your reason goes into the audit log, the text does not.
-      </p>
-      <QueryState query={reports} empty={(d) => d.total === 0} emptyText="No open reports.">
+      <h1>{t('menu.messageReports')}</h1>
+      <p className="muted">{t('reports.intro')}</p>
+      <QueryState query={reports} empty={(d) => d.total === 0} emptyText={t('reports.none')}>
         {({ items, total, size }) => (
           <>
             <div className="stack">{items.map((r) => <Report key={r.reportId} r={r} />)}</div>
@@ -43,32 +42,32 @@ function Report({ r }: { r: ReportRow }) {
 
   function onRemove(e: FormEvent) {
     e.preventDefault()
-    if (window.confirm('Remove this message for good? Both people will see that an administrator removed it.')) {
+    if (window.confirm(t('reports.confirmRemove'))) {
       remove.mutate({ messageId: r.messageId, reason: reason.trim() })
     }
   }
 
   return (
-    <article className="card" aria-label={`Report about a message from ${r.senderName}`}>
+    <article className="card" aria-label={t('reports.about', { name: r.senderName })}>
       <p className="small">
-        <strong>{r.senderName}</strong> <span className="muted">({label(r.senderRole)}) · sent {dateTime(r.sentAt)}</span>
+        <strong>{r.senderName}</strong> <span className="muted">({label(r.senderRole)}) · {t('reports.sent', { when: dateTime(r.sentAt) })}</span>
       </p>
       {r.messageText != null ? <blockquote className="pre">{r.messageText}</blockquote>
-        : <p className="muted"><em>The sender has already deleted this message.</em></p>}
-      {r.fileUrl && <p className="small">Attached link: {r.fileUrl}</p>}
-      {r.linkedTask && <p className="small">Linked task: {r.linkedTask}</p>}
+        : <p className="muted"><em>{t('reports.senderDeleted')}</em></p>}
+      {r.fileUrl && <p className="small">{t('msg.attachedLink')}: {r.fileUrl}</p>}
+      {r.linkedTask && <p className="small">{t('msg.linkedTask', { title: r.linkedTask })}</p>}
       <p className="small">
-        Reported by <strong>{r.reportedByName}</strong> on {dateTime(r.reportedAt)}
-        {r.reason ? <>: &ldquo;{r.reason}&rdquo;</> : ' (no reason given)'}
+        <Rich k="reports.reportedBy" values={{ name: <strong>{r.reportedByName}</strong>, when: dateTime(r.reportedAt) }} />
+        {r.reason ? <>: &ldquo;{r.reason}&rdquo;</> : ` ${t('reports.noReason')}`}
       </p>
       <form className="row" onSubmit={onRemove}>
         <label className="grow">
-          Reason for removing
+          {t('reports.reason')}
           <input value={reason} maxLength={300} onChange={(e) => { remove.reset(); setReason(e.target.value) }} />
         </label>
-        <button type="submit" disabled={!reason.trim() || remove.isPending}>Remove message</button>
+        <button type="submit" disabled={!reason.trim() || remove.isPending}>{t('reports.remove')}</button>
         <button type="button" className="secondary" disabled={dismiss.isPending} onClick={() => dismiss.mutate(r.messageId)}>
-          Dismiss
+          {t('reports.dismiss')}
         </button>
       </form>
       {error && <p className="error" role="alert">{error.message}</p>}
@@ -89,30 +88,24 @@ function BlockedWords() {
 
   return (
     <div className="card">
-      <h2>Blocked words</h2>
-      <p className="muted small">
-        A message containing one of these is refused, and its sender is asked to rephrase it. Whole words only, so
-        &ldquo;ass&rdquo; does not block &ldquo;class&rdquo;. A * at the end also blocks words that start with it
-        (&ldquo;idiot*&rdquo; blocks &ldquo;idiots&rdquo;). Letter case, accents, look-alike digits (&ldquo;sh1t&rdquo;),
-        stretched letters and spaced-out letters are seen through. Add the words to block in Azerbaijani, Russian or
-        any other language here.
-      </p>
+      <h2>{t('words.title')}</h2>
+      <p className="muted small">{t('words.intro')}</p>
       <form className="row" onSubmit={onAdd}>
         <label className="grow">
-          Word or phrase
+          {t('words.word')}
           <input value={word} maxLength={100} onChange={(e) => { add.reset(); setWord(e.target.value) }} />
         </label>
-        <button type="submit" disabled={!word.trim() || add.isPending}>Add</button>
+        <button type="submit" disabled={!word.trim() || add.isPending}>{t('common.add')}</button>
       </form>
       {add.isError && <p className="error" role="alert">{add.error.message}</p>}
       {remove.isError && <p className="error" role="alert">{remove.error.message}</p>}
-      <QueryState query={words} empty={(d) => d.length === 0} emptyText="The list is empty: nothing is blocked.">
+      <QueryState query={words} empty={(d) => d.length === 0} emptyText={t('words.empty')}>
         {(list) => (
           <ul className="word-list">
             {list.map((w) => (
               <li key={w.id}>
                 {w.word}
-                <button type="button" className="link tiny" aria-label={`Remove ${w.word}`} disabled={remove.isPending}
+                <button type="button" className="link tiny" aria-label={t('common.removeName', { name: w.word })} disabled={remove.isPending}
                         onClick={() => remove.mutate(w.id)}>✕</button>
               </li>
             ))}

@@ -7,6 +7,8 @@ import { ConfirmButton } from '../../components/ConfirmButton'
 import { QueryState } from '../../components/QueryState'
 import { dateTime, label, num } from '../../lib/format'
 import { AssessmentForm } from './AssessmentForm'
+import { t } from '../../i18n'
+import { Rich } from '../../i18n/rich'
 
 export function AssessmentsTab({ sectionId }: { sectionId: number }) {
   const queryClient = useQueryClient()
@@ -30,13 +32,13 @@ export function AssessmentsTab({ sectionId }: { sectionId: number }) {
           <>
             <div className="row-between">
               <p className={total === 100 ? 'muted small' : 'notice small'}>
-                Weights add up to {num(total)}%
-                {total !== 100 && ` · ${num(d.weightLeft)}% left. Final grades can only be calculated at exactly 100%.`}
+                {t('tasks.weights', { total: num(total) })}
+                {total !== 100 && ` · ${t('tasks.weightLeft', { left: num(d.weightLeft) })}`}
               </p>
               {editing === null && (
                 <button type="button" onClick={() => { save.reset(); setEditing('new') }} disabled={d.weightLeft <= 0}
-                        title={d.weightLeft <= 0 ? 'No weight left: lower another assessment first' : undefined}>
-                  New assessment
+                        title={d.weightLeft <= 0 ? t('tasks.noWeight') : undefined}>
+                  {t('tasks.new')}
                 </button>
               )}
             </div>
@@ -53,29 +55,29 @@ export function AssessmentsTab({ sectionId }: { sectionId: number }) {
                 onCancel={() => setEditing(null)} />
             )}
             {remove.isError && <p className="error" role="alert">{remove.error.message}</p>}
-            {d.assessments.length === 0 ? <p className="muted">No assessments yet.</p> : (
+            {d.assessments.length === 0 ? <p className="muted">{t('course.noAssessments')}</p> : (
               <div className="stack">
                 {d.assessments.map((a) => (
                   <article key={a.assessmentId} className="card" aria-label={a.title}>
                     <div className="row-between">
                       <h3>{a.title} <span className="muted small">{label(a.type)}</span></h3>
                       <span className="small">
-                        <strong>{a.submitted}</strong> of {d.activeStudents} submitted · <strong>{a.graded}</strong> graded
+                        <Rich k="tasks.progress" values={{ submitted: <strong>{a.submitted}</strong>, total: d.activeStudents, graded: <strong>{a.graded}</strong> }} />
                       </span>
                     </div>
                     {a.description && <p>{a.description}</p>}
                     <p className="muted small">
-                      {a.dueDate ? `Due ${dateTime(a.dueDate)}` : 'No due date'} · weight {num(a.weight)}% · out of {num(a.maxPoints)}
+                      {a.dueDate ? t('course.dueOn', { when: dateTime(a.dueDate) }) : t('course.noDueDate')} · {t('course.weight', { w: num(a.weight) })} · {t('course.outOf', { max: num(a.maxPoints) })}
                     </p>
                     <div className="row">
                       <Link to={`/grading/${a.assessmentId}`} className="btn-link">
-                        {a.submitted > a.graded ? `Grade (${a.submitted - a.graded} waiting)` : 'View work'}
+                        {a.submitted > a.graded ? t('tasks.grade', { n: a.submitted - a.graded }) : t('tasks.viewWork')}
                       </Link>
-                      <button type="button" className="link" onClick={() => { save.reset(); setEditing(a) }}>Edit</button>
+                      <button type="button" className="link" onClick={() => { save.reset(); setEditing(a) }}>{t('common.edit')}</button>
                       {a.submitted === 0 ? (
-                        <ConfirmButton label="Delete" danger question={`Delete “${a.title}”?`} confirmLabel="Delete"
+                        <ConfirmButton label={t('common.delete')} danger question={t('common.deleteQ', { name: a.title })} confirmLabel={t('common.delete')}
                                        busy={remove.isPending} onConfirm={() => remove.mutate(a.assessmentId)} />
-                      ) : <span className="muted small">Can't be deleted: work was submitted</span>}
+                      ) : <span className="muted small">{t('tasks.cantDelete')}</span>}
                     </div>
                   </article>
                 ))}

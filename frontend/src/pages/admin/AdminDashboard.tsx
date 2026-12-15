@@ -5,6 +5,7 @@ import { QueryState } from '../../components/QueryState'
 import { isoDate, label } from '../../lib/format'
 import { currentSemester } from '../../lib/semesters'
 import { useNow } from '../../lib/useNow'
+import { locale, t } from '../../i18n'
 
 export function AdminDashboard() {
   const today = isoDate(useNow())
@@ -17,54 +18,54 @@ export function AdminDashboard() {
   const d = dash.data
   const pending = (exams.data ?? []).filter((e) => e.status === 'PENDING')
   const more = (shown: number, all: number) => all > shown && (
-    <li className="muted small">and {all - shown} more · <Link to="/admin/sections">all sections</Link></li>
+    <li className="muted small">{t('adash.more', { n: all - shown })} · <Link to="/admin/sections">{t('adash.allSections')}</Link></li>
   )
 
   return (
     <section>
-      <h1>Dashboard</h1>
+      <h1>{t('menu.dashboard')}</h1>
       <div className="stats">
-        <div className="card stat"><span className="muted">Students</span><span className="big">{d ? d.activeStudents.toLocaleString() : '…'}</span></div>
-        <div className="card stat"><span className="muted">Teachers</span><span className="big">{d ? d.activeTeachers.toLocaleString() : '…'}</span></div>
+        <div className="card stat"><span className="muted">{t('tab.students')}</span><span className="big">{d ? d.activeStudents.toLocaleString(locale()) : '…'}</span></div>
+        <div className="card stat"><span className="muted">{t('tab.teachers')}</span><span className="big">{d ? d.activeTeachers.toLocaleString(locale()) : '…'}</span></div>
         <div className="card stat">
-          <span className="muted">Sections{current && ` in ${current.name}`}</span>
-          <span className="big">{d ? d.sections.toLocaleString() : '…'}</span>
+          <span className="muted">{current ? t('adash.sectionsIn', { name: current.name }) : t('menu.sections')}</span>
+          <span className="big">{d ? d.sections.toLocaleString(locale()) : '…'}</span>
         </div>
       </div>
       <div className="grid-2">
         {isAdmin && (
           <div className="card">
-            <h2>Exam papers to review</h2>
-            <QueryState query={exams} empty={() => pending.length === 0} emptyText="Nothing waiting.">
+            <h2>{t('adash.examsToReview')}</h2>
+            <QueryState query={exams} empty={() => pending.length === 0} emptyText={t('adash.nothingWaiting')}>
               {() => (
                 <ul className="list">
                   {pending.map((e) => <li key={e.examId}>{e.courseCode}: {label(e.examType)}</li>)}
-                  <li><Link to="/admin/exams">Review them</Link></li>
+                  <li><Link to="/admin/exams">{t('adash.reviewThem')}</Link></li>
                 </ul>
               )}
             </QueryState>
           </div>
         )}
         <div className="card">
-          <h2>Sections without a teacher</h2>
-          <QueryState query={dash} empty={(x) => x.withoutTeacherCount === 0} emptyText="Every section has a teacher.">
+          <h2>{t('adash.noTeacher')}</h2>
+          <QueryState query={dash} empty={(x) => x.withoutTeacherCount === 0} emptyText={t('adash.allHaveTeacher')}>
             {(x) => (
               <ul className="list">
-                {x.withoutTeacher.map((s) => <li key={s.id}><Link to={`/admin/sections/${s.id}`}>{s.courseCode} section {s.sectionCode}</Link></li>)}
+                {x.withoutTeacher.map((s) => <li key={s.id}><Link to={`/admin/sections/${s.id}`}>{s.courseCode} {t('common.sectionCode', { code: s.sectionCode })}</Link></li>)}
                 {more(x.withoutTeacher.length, x.withoutTeacherCount)}
               </ul>
             )}
           </QueryState>
         </div>
         <div className="card">
-          <h2>Full or nearly full</h2>
-          <QueryState query={dash} empty={(x) => x.nearlyFullCount === 0} emptyText="No section is above 90% of its capacity.">
+          <h2>{t('adash.nearlyFull')}</h2>
+          <QueryState query={dash} empty={(x) => x.nearlyFullCount === 0} emptyText={t('adash.noneFull')}>
             {(x) => (
               <ul className="list">
                 {x.nearlyFull.map((s) => (
                   <li key={s.id}>
-                    <Link to={`/admin/sections/${s.id}`}>{s.courseCode} section {s.sectionCode}</Link>{' '}
-                    <span className="muted">{s.enrolled} of {s.capacity}</span>
+                    <Link to={`/admin/sections/${s.id}`}>{s.courseCode} {t('common.sectionCode', { code: s.sectionCode })}</Link>{' '}
+                    <span className="muted">{t('adash.ofCapacity', { n: s.enrolled, capacity: s.capacity ?? '–' })}</span>
                   </li>
                 ))}
                 {more(x.nearlyFull.length, x.nearlyFullCount)}

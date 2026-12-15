@@ -2,7 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { calculateGrades, submitGrades, tkeys, useSectionStudents } from '../../api/teacherApi'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { QueryState } from '../../components/QueryState'
-import { label, num, plural } from '../../lib/format'
+import { label, num } from '../../lib/format'
+import { t, tn } from '../../i18n'
 
 export function StudentsTab({ sectionId, locked }: { sectionId: number; locked: boolean }) {
   const queryClient = useQueryClient()
@@ -20,28 +21,28 @@ export function StudentsTab({ sectionId, locked }: { sectionId: number; locked: 
   })
 
   return (
-    <QueryState query={students} empty={(d) => d.length === 0} emptyText="No students enrolled yet.">
+    <QueryState query={students} empty={(d) => d.length === 0} emptyText={t('students.empty')}>
       {(list) => (
         <>
           <div className="row-between">
-            <p className="muted small">{plural(list.filter((s) => s.status === 'ACTIVE').length, 'active student')}</p>
+            <p className="muted small">{tn('students.active', list.filter((s) => s.status === 'ACTIVE').length)}</p>
             {!locked && (
               <div className="row">
-                <ConfirmButton label="Calculate final grades" busy={calc.isPending}
-                               question="Work out and save the final grade of every active student now? Students do not see it until you submit."
-                               confirmLabel="Calculate" onConfirm={() => calc.mutate()} />
-                <ConfirmButton label="Submit final grades" busy={submit.isPending}
-                               question="Submit the final grades? They are calculated again, students see them on their transcripts, and the section is locked until an admin reopens it."
-                               confirmLabel="Submit" onConfirm={() => submit.mutate()} />
+                <ConfirmButton label={t('students.calc')} busy={calc.isPending}
+                               question={t('students.calcQuestion')}
+                               confirmLabel={t('students.calcConfirm')} onConfirm={() => calc.mutate()} />
+                <ConfirmButton label={t('students.submit')} busy={submit.isPending}
+                               question={t('students.submitQuestion')}
+                               confirmLabel={t('course.submit')} onConfirm={() => submit.mutate()} />
               </div>
             )}
           </div>
           {calc.isError && <p className="error" role="alert">{calc.error.message}</p>}
           {submit.isError && <p className="error" role="alert">{submit.error.message}</p>}
-          {submit.isSuccess && <p className="ok-text" role="status">Final grades submitted for {plural(submit.data.grades.length, 'student')}.</p>}
-          {calc.isSuccess && <p className="ok-text" role="status">Final grades saved for {plural(calc.data.length, 'student')}.</p>}
+          {submit.isSuccess && <p className="ok-text" role="status">{tn('students.submitted', submit.data.grades.length)}</p>}
+          {calc.isSuccess && <p className="ok-text" role="status">{tn('students.saved', calc.data.length)}</p>}
           <table>
-            <thead><tr><th>Student</th><th>Number</th><th>Email</th><th>Status</th><th>Final grade</th></tr></thead>
+            <thead><tr><th>{t('col.student')}</th><th>{t('col.number')}</th><th>{t('login.email')}</th><th>{t('col.status')}</th><th>{t('col.finalGrade')}</th></tr></thead>
             <tbody>
               {list.map((s) => (
                 <tr key={s.enrollmentId} className={s.status !== 'ACTIVE' ? 'dim' : undefined}>

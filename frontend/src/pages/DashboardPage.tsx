@@ -8,6 +8,7 @@ import { classesOn, latestGraded, overdue, upcomingDue, type DueItem } from '../
 import { dateTime, num } from '../lib/format'
 import { useNow } from '../lib/useNow'
 import { ClassCard } from './TimetablePage'
+import { t, tn } from '../i18n'
 
 export function DashboardPage() {
   const { user } = useAuth()
@@ -32,33 +33,33 @@ export function DashboardPage() {
 
   return (
     <section>
-      <h1>Welcome, {user?.firstName}</h1>
+      <h1>{t('dash.welcome', { name: user?.firstName ?? '' })}</h1>
 
       <div className="grid-2">
         <div className="card">
-          <h2>Today's classes</h2>
-          <QueryState query={schedule} empty={(d) => classesOn(d, now).length === 0} emptyText="No classes today.">
+          <h2>{t('dash.todaysClasses')}</h2>
+          <QueryState query={schedule} empty={(d) => classesOn(d, now).length === 0} emptyText={t('dash.noClassesToday')}>
             {(d) => <div className="stack">{classesOn(d, now).map((e) => <ClassCard key={e.scheduleId} entry={e} />)}</div>}
           </QueryState>
         </div>
 
         <div className="card">
-          <h2>Due soon</h2>
-          {workLoading ? <p className="muted" role="status">Loading…</p>
+          <h2>{t('dash.dueSoon')}</h2>
+          {workLoading ? <p className="muted" role="status">{t('common.loading')}</p>
             : workError ? <p className="error" role="alert">{workError.message}</p>
             : (
               <>
                 {late.length > 0 && (
                   <p className="notice">
-                    {late.length} past due and not submitted. You can still hand it in; it will be marked late.
+                    {tn('dash.pastDue', late.length)}
                   </p>
                 )}
-                {due.length === 0 ? <p className="muted">Nothing due.</p> : (
+                {due.length === 0 ? <p className="muted">{t('dash.nothingDue')}</p> : (
                   <ul className="list">
                     {due.map((i) => (
                       <li key={i.assessment.assessmentId}>
                         <Link to={`/courses/${i.courseSectionId}`}>{i.courseCode}: {i.assessment.title}</Link>
-                        <span className="muted"> due {dateTime(i.assessment.dueDate)}</span>
+                        <span className="muted"> {t('dash.due', { when: dateTime(i.assessment.dueDate) })}</span>
                       </li>
                     ))}
                   </ul>
@@ -68,9 +69,9 @@ export function DashboardPage() {
         </div>
 
         <div className="card">
-          <h2>Latest grades</h2>
-          {workLoading ? <p className="muted" role="status">Loading…</p>
-            : graded.length === 0 ? <p className="muted">No graded work yet.</p>
+          <h2>{t('dash.latestGrades')}</h2>
+          {workLoading ? <p className="muted" role="status">{t('common.loading')}</p>
+            : graded.length === 0 ? <p className="muted">{t('dash.noGraded')}</p>
             : (
               <ul className="list">
                 {graded.map((i) => (

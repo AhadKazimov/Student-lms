@@ -1,6 +1,8 @@
 // The one place the app talks to the backend: adds the token, turns error replies into ApiError,
 // and reports an expired or rejected session so the app can return to the login page.
 
+import { language, t } from '../i18n'
+
 const TOKEN_KEY = 'lms.token'
 
 /** The token lives in sessionStorage: it is cleared when the browser tab closes. */
@@ -39,8 +41,8 @@ async function errorOf(res: Response): Promise<{ message: string; code: string |
   } catch {
     // not JSON
   }
-  if (res.status >= 500) return { message: 'The server had a problem. Please try again.', code: null }
-  return { message: `Request failed (${res.status})`, code: null }
+  if (res.status >= 500) return { message: t('error.server'), code: null }
+  return { message: t('error.failed', { status: res.status }), code: null }
 }
 
 export interface RequestOptions {
@@ -51,7 +53,8 @@ export interface RequestOptions {
 
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const token = tokenStore.get()
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  // The server answers its messages in the chosen language.
+  const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': language() }
   // A file upload (FormData) sets its own multipart Content-Type; everything else is sent as JSON.
   const form = options.body instanceof FormData
   if (options.body !== undefined && !form) headers['Content-Type'] = 'application/json'
@@ -67,7 +70,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     })
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e
-    throw new ApiError(0, 'Cannot reach the server. Is the backend running?')
+    throw new ApiError(0, t('error.unreachable'))
   }
 
   if (!res.ok) {

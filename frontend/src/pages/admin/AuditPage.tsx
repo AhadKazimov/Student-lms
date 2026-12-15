@@ -6,6 +6,7 @@ import { QueryState } from '../../components/QueryState'
 import { SearchPicker } from '../../components/SearchPicker'
 import { dateTime, label } from '../../lib/format'
 import { usePage, withoutPage } from '../../lib/usePage'
+import { t } from '../../i18n'
 
 /** The actions the app records, for the filter. */
 const ACTIONS = [
@@ -47,33 +48,33 @@ export function AuditPage() {
 
   return (
     <section>
-      <h1>Audit log</h1>
-      <p className="muted">Every change to grades, attendance, assessments, enrollments, accounts and admin records. Entries cannot be edited or deleted.</p>
+      <h1>{t('menu.audit')}</h1>
+      <p className="muted">{t('audit.intro')}</p>
       <div className="filters">
-        <SearchPicker kind="section" label="Section" placeholder="All sections: type to choose one" value={filter.sectionId}
-                      selectedLabel={section.data && `${section.data.courseCode} section ${section.data.sectionCode} (${section.data.semester})`}
+        <SearchPicker kind="section" label={t('col.section')} placeholder={t('audit.sectionPlaceholder')} value={filter.sectionId}
+                      selectedLabel={section.data && `${section.data.courseCode} ${t('common.sectionCode', { code: section.data.sectionCode })} (${section.data.semester})`}
                       onChange={(o) => set('sectionId', o ? String(o.id) : '')} />
-        <SearchPicker kind="user" label="Person" placeholder="Anyone: type to choose someone" value={filter.userId}
+        <SearchPicker kind="user" label={t('audit.person')} placeholder={t('audit.personPlaceholder')} value={filter.userId}
                       selectedLabel={person.data && `${person.data.firstName} ${person.data.lastName} (${label(person.data.role)})`}
                       onChange={(o) => set('userId', o ? String(o.id) : '')} />
-        <label>Action
+        <label>{t('audit.action')}
           <select value={filter.action} onChange={(e) => set('action', e.target.value)}>
-            <option value="">Any action</option>
+            <option value="">{t('audit.anyAction')}</option>
             {ACTIONS.map((a) => <option key={a} value={a}>{label(a)}</option>)}
           </select>
         </label>
-        <label className="date">From <input type="date" value={filter.from} onChange={(e) => set('from', e.target.value)} /></label>
-        <label className="date">To <input type="date" value={filter.to} onChange={(e) => set('to', e.target.value)} /></label>
+        <label className="date">{t('audit.from')} <input type="date" value={filter.from} onChange={(e) => set('from', e.target.value)} /></label>
+        <label className="date">{t('audit.to')} <input type="date" value={filter.to} onChange={(e) => set('to', e.target.value)} /></label>
       </div>
       <QueryState query={audit}>
-        {(result) => result.items.length === 0 ? <p className="muted">No changes recorded{result.total > 0 ? ' on this page' : ''}.</p> : (
+        {(result) => result.items.length === 0 ? <p className="muted">{result.total > 0 ? t('audit.noneOnPage') : t('audit.none')}</p> : (
           <>
             <table>
-              <thead><tr><th>When</th><th>Who</th><th>What</th><th>Section</th><th>Change</th></tr></thead>
+              <thead><tr><th>{t('audit.when')}</th><th>{t('audit.who')}</th><th>{t('audit.what')}</th><th>{t('col.section')}</th><th>{t('audit.change')}</th></tr></thead>
               <tbody>{result.items.map((e) => <Row key={e.id} e={e} />)}</tbody>
             </table>
             <Pager page={result.page} size={result.size} total={result.total} shown={result.items.length}
-                   onPage={setPage} labels={['← Newer', 'Older →']} />
+                   onPage={setPage} labels={[t('audit.newer'), t('audit.older')]} />
           </>
         )}
       </QueryState>
@@ -85,15 +86,15 @@ function Row({ e }: { e: AuditEntry }) {
   return (
     <tr>
       <td className="nowrap">{dateTime(e.at)}</td>
-      <td>{e.actorEmail ?? <span className="muted">system</span>}{e.actorRole && <span className="muted small"> · {label(e.actorRole)}</span>}</td>
+      <td>{e.actorEmail ?? <span className="muted">{t('audit.system')}</span>}{e.actorRole && <span className="muted small"> · {label(e.actorRole)}</span>}</td>
       <td>
         {label(e.action)}
         {e.subjectName && <div className="small">{e.subjectName}</div>}
       </td>
-      <td>{e.section ?? (e.sectionId != null ? `Section ${e.sectionId}` : '–')}</td>
+      <td>{e.section ?? (e.sectionId != null ? t('common.sectionCap', { code: e.sectionId }) : '–')}</td>
       <td>
         <Change details={e.details} />
-        {e.reason && <div className="small">Reason: {e.reason}</div>}
+        {e.reason && <div className="small">{t('audit.reason', { text: e.reason })}</div>}
       </td>
     </tr>
   )

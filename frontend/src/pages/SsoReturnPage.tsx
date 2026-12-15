@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { exchangeSsoCode } from '../api/endpoints'
 import { useAuth } from '../auth/useAuth'
+import { t } from '../i18n'
 
 /**
  * Where Microsoft sign-in ends: /login/sso?code=…. The single-use code is traded for a login token once, and
@@ -24,11 +25,11 @@ export function SsoReturnPage() {
     exchangeSsoCode(code)
       .then((res) => signedIn(res.token))
       .then(() => navigate('/', { replace: true }))
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Signing in with Microsoft did not work.'))
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : t('login.sso.failed')))
   }, [code, signedIn, navigate])
 
 
-  const error = code ? failed : 'This sign-in link is incomplete. Sign in again.'
+  const error = code ? failed : t('sso.incompleteLink')
 
   return (
     <main className="login">
@@ -37,10 +38,10 @@ export function SsoReturnPage() {
         {error ? (
           <>
             <p className="error" role="alert">{error}</p>
-            <Link to="/login">Back to the login page</Link>
+            <Link to="/login">{t('sso.back')}</Link>
           </>
         ) : (
-          <p className="muted" role="status">Signing you in…</p>
+          <p className="muted" role="status">{t('sso.signingIn')}</p>
         )}
       </div>
     </main>

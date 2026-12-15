@@ -10,6 +10,7 @@ import type { Message, TaskLink } from '../api/types'
 import { QueryState } from '../components/QueryState'
 import { useAuth } from '../auth/useAuth'
 import { dateTime, label, parseLocal } from '../lib/format'
+import { t } from '../i18n'
 
 /** How often open screens check for new messages (no live connection; see the frontend plan). */
 const POLL_MS = 5000
@@ -28,15 +29,12 @@ export function MessagesPage() {
 
   return (
     <section>
-      <h1>Messages</h1>
-      <p className="muted small">
-        You can edit or delete a message for 15 minutes after sending it. Messages are deleted automatically after
-        6 months. Language that is not suitable for the university is blocked.
-      </p>
+      <h1>{t('menu.messages')}</h1>
+      <p className="muted small">{t('msg.rules')}</p>
       <div className={`messages${open ? ' has-open' : ''}`}>
         <aside className="card conv-list">
           <NewConversation />
-          <QueryState query={conversations} empty={(d) => d.pages[0].total === 0} emptyText="No conversations yet.">
+          <QueryState query={conversations} empty={(d) => d.pages[0].total === 0} emptyText={t('msg.noConversations')}>
             {(d) => (
               <>
               <ul>
@@ -45,7 +43,7 @@ export function MessagesPage() {
                     <Link to={`/messages/${c.conversationId}`} className={c.conversationId === open ? 'conv active' : 'conv'}>
                       <span className="row-between">
                         <strong>{c.otherUserName}</strong>
-                        {c.unreadCount > 0 && <span className="badge" aria-label={`${c.unreadCount} unread`}>{c.unreadCount}</span>}
+                        {c.unreadCount > 0 && <span className="badge" aria-label={t('msg.unread', { n: c.unreadCount })}>{c.unreadCount}</span>}
                       </span>
                       <span className="muted small">{label(c.otherUserRole)}{c.lastMessageAt && <> · {dateTime(c.lastMessageAt)}</>}</span>
                       {c.lastMessage && <span className="small ellipsis">{c.lastMessage}</span>}
@@ -56,7 +54,7 @@ export function MessagesPage() {
               {conversations.hasNextPage && (
                 <button type="button" className="link" disabled={conversations.isFetchingNextPage}
                         onClick={() => void conversations.fetchNextPage()}>
-                  {conversations.isFetchingNextPage ? 'Loading…' : 'Show more'}
+                  {conversations.isFetchingNextPage ? t('common.loading') : t('msg.showMore')}
                 </button>
               )}
               </>
@@ -64,7 +62,7 @@ export function MessagesPage() {
           </QueryState>
         </aside>
         <div className="card thread">
-          {open ? <Thread key={open} conversationId={open} /> : <p className="muted">Choose a conversation, or start a new one.</p>}
+          {open ? <Thread key={open} conversationId={open} /> : <p className="muted">{t('msg.choose')}</p>}
         </div>
       </div>
     </section>
@@ -89,11 +87,11 @@ function NewConversation() {
   return (
     <div className="new-conv">
       <label>
-        New message to
-        <input type="search" placeholder="Name or email (2+ letters)" value={query} onChange={(e) => setQuery(e.target.value)} />
+        {t('msg.newTo')}
+        <input type="search" placeholder={t('msg.searchPlaceholder')} value={query} onChange={(e) => setQuery(e.target.value)} />
       </label>
       {term.length >= 2 && (
-        <QueryState query={results} empty={(d) => d.length === 0} emptyText="Nobody found.">
+        <QueryState query={results} empty={(d) => d.length === 0} emptyText={t('msg.nobody')}>
           {(users) => (
             <ul className="list small">
               {users.map((u) => (
@@ -164,9 +162,9 @@ function Thread({ conversationId }: { conversationId: number }) {
 
   return (
     <>
-      <p className="back-link"><Link to="/messages">← All conversations</Link></p>
+      <p className="back-link"><Link to="/messages">← {t('msg.allConversations')}</Link></p>
       <div className="bubbles" aria-live="polite">
-        <QueryState query={messages} empty={(d) => d.items.length === 0} emptyText="No messages yet. Say hello!">
+        <QueryState query={messages} empty={(d) => d.items.length === 0} emptyText={t('msg.noMessages')}>
           {(slice) => {
             const known = new Set(older.map((m) => m.messageId))
             const list = [...older, ...slice.items.filter((m) => !known.has(m.messageId))]
@@ -177,7 +175,7 @@ function Thread({ conversationId }: { conversationId: number }) {
                 <p className="center">
                   <button type="button" className="link" disabled={loadOlder.isPending}
                           onClick={() => loadOlder.mutate(list[0].messageId)}>
-                    {loadOlder.isPending ? 'Loading…' : 'Show older messages'}
+                    {loadOlder.isPending ? t('common.loading') : t('msg.showOlder')}
                   </button>
                 </p>
               )}
@@ -192,17 +190,17 @@ function Thread({ conversationId }: { conversationId: number }) {
       {task && (
         <p className="task-chip small">
           Linked task: <strong>{task.title}</strong> · {task.courseCode}-{task.sectionCode}
-          <button type="button" className="link" aria-label="Remove the linked task" onClick={() => setTask(null)}>✕</button>
+          <button type="button" className="link" aria-label={t('msg.removeTask')} onClick={() => setTask(null)}>✕</button>
         </p>
       )}
       <form className="composer" onSubmit={onSubmit}>
         <TaskPicker conversationId={conversationId} onPick={setTask} />
-        <textarea rows={2} aria-label="Message" placeholder="Write a message" value={text}
+        <textarea rows={2} aria-label={t('msg.message')} placeholder={t('msg.write')} value={text}
                   onChange={(e) => { send.reset(); setText(e.target.value) }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (canSend) send.mutate() }
                   }} />
-        <button type="submit" disabled={!canSend}>Send</button>
+        <button type="submit" disabled={!canSend}>{t('msg.send')}</button>
       </form>
       {send.isError && <p className="error" role="alert">{send.error.message}</p>}
     </>
@@ -224,7 +222,7 @@ function Bubble({ m, mine, onChanged }: { m: Message; mine: boolean; onChanged: 
   const error = edit.error ?? remove.error ?? report.error
 
   function onReport() {
-    const reason = window.prompt('Report this message to the admins. Why? (optional)')
+    const reason = window.prompt(t('msg.reportPrompt'))
     if (reason !== null) report.mutate(reason)
   }
 
@@ -232,36 +230,36 @@ function Bubble({ m, mine, onChanged }: { m: Message; mine: boolean; onChanged: 
     <div className={mine ? 'bubble mine' : 'bubble'}>
       {!mine && <span className="small"><strong>{m.senderName}</strong></span>}
       {m.deleted ? (
-        <span className="muted small"><em>{m.removedByAdmin ? 'Message removed by an administrator' : 'Message deleted'}</em></span>
+        <span className="muted small"><em>{m.removedByAdmin ? t('msg.removedByAdmin') : t('msg.deleted')}</em></span>
       ) : editing ? (
         <form className="stack" onSubmit={(e) => { e.preventDefault(); edit.mutate() }}>
-          <textarea rows={2} aria-label="Edit message" value={draft} onChange={(e) => { edit.reset(); setDraft(e.target.value) }} />
+          <textarea rows={2} aria-label={t('msg.editMessage')} value={draft} onChange={(e) => { edit.reset(); setDraft(e.target.value) }} />
           <span>
-            <button type="submit" disabled={edit.isPending || (!draft.trim() && !m.task)}>Save</button>
-            <button type="button" className="link" onClick={() => { setEditing(false); setDraft(m.messageText ?? '') }}>Cancel</button>
+            <button type="submit" disabled={edit.isPending || (!draft.trim() && !m.task)}>{t('common.save')}</button>
+            <button type="button" className="link" onClick={() => { setEditing(false); setDraft(m.messageText ?? '') }}>{t('common.cancel')}</button>
           </span>
         </form>
       ) : (
         <>
           {m.messageText && <span className="pre">{m.messageText}</span>}
-          {m.fileUrl && <a href={m.fileUrl} target="_blank" rel="noreferrer">Attached link</a>}
+          {m.fileUrl && <a href={m.fileUrl} target="_blank" rel="noreferrer">{t('msg.attachedLink')}</a>}
           {m.task && <TaskCard t={m.task} />}
         </>
       )}
       <span className="muted tiny">
-        {dateTime(m.sentAt)}{m.editedAt && !m.deleted && ' · edited'}
+        {dateTime(m.sentAt)}{m.editedAt && !m.deleted && ` · ${t('msg.edited')}`}
         {canChange && !editing && (
           <>
-            {' · '}<button type="button" className="link tiny" onClick={() => setEditing(true)}>Edit</button>
+            {' · '}<button type="button" className="link tiny" onClick={() => setEditing(true)}>{t('common.edit')}</button>
             <button type="button" className="link tiny" disabled={remove.isPending}
-                    onClick={() => { if (window.confirm('Delete this message? The other person will see "Message deleted".')) remove.mutate() }}>
-              Delete
+                    onClick={() => { if (window.confirm(t('msg.confirmDelete'))) remove.mutate() }}>
+              {t('common.delete')}
             </button>
           </>
         )}
         {!mine && !m.deleted && (m.reportedByMe
-          ? <> · reported</>
-          : <>{' · '}<button type="button" className="link tiny" disabled={report.isPending} onClick={onReport}>Report</button></>)}
+          ? <> · {t('msg.reported')}</>
+          : <>{' · '}<button type="button" className="link tiny" disabled={report.isPending} onClick={onReport}>{t('msg.report')}</button></>)}
       </span>
       {error && <span className="error small" role="alert">{error.message}</span>}
     </div>
@@ -269,38 +267,38 @@ function Bubble({ m, mine, onChanged }: { m: Message; mine: boolean; onChanged: 
 }
 
 /** A linked assessment; "Open" goes to it (the teacher straight to that student's work). */
-function TaskCard({ t }: { t: TaskLink }) {
+function TaskCard({ t: task }: { t: TaskLink }) {
   const navigate = useNavigate()
-  const handedIn = t.submissionStatus == null ? 'nothing handed in'
-    : `${label(t.submissionStatus)}${t.submittedAt ? ` · handed in ${dateTime(t.submittedAt)}` : ''}`
+  const handedIn = task.submissionStatus == null ? t('msg.nothingHandedIn')
+    : `${label(task.submissionStatus)}${task.submittedAt ? ` · ${t('msg.handedIn', { when: dateTime(task.submittedAt) })}` : ''}`
   return (
-    <div className="task-card" aria-label={`Linked task ${t.title}`}>
-      <span className="small"><strong>{t.title}</strong> · {t.courseCode}-{t.sectionCode}</span>
+    <div className="task-card" aria-label={t('msg.linkedTask', { title: task.title })}>
+      <span className="small"><strong>{task.title}</strong> · {task.courseCode}-{task.sectionCode}</span>
       <span className="muted tiny">
-        {t.studentName && <>{t.studentName}: </>}{handedIn}{t.dueDate && <> · due {dateTime(t.dueDate)}</>}
+        {task.studentName && <>{task.studentName}: </>}{handedIn}{task.dueDate && <> · {t('dash.due', { when: dateTime(task.dueDate) })}</>}
       </span>
-      {t.openPath && <button type="button" className="small" onClick={() => navigate(t.openPath!)}>Open task</button>}
+      {task.openPath && <button type="button" className="small" onClick={() => navigate(task.openPath!)}>{t('msg.openTask')}</button>}
     </div>
   )
 }
 
 /** "Link a task": the assessments you share with the other person; hidden when there are none. */
-function TaskPicker({ conversationId, onPick }: { conversationId: number; onPick: (t: TaskLink) => void }) {
+function TaskPicker({ conversationId, onPick }: { conversationId: number; onPick: (task: TaskLink) => void }) {
   const [open, setOpen] = useState(false)
   const tasks = useQuery({ queryKey: ['linkable-tasks', conversationId], queryFn: () => fetchLinkableTasks(conversationId) })
   if (!tasks.data || tasks.data.length === 0) return null
   return (
     <div className="task-picker">
-      <button type="button" className="secondary small-btn" aria-expanded={open} onClick={() => setOpen(!open)} title="Link a task">
-        Link a task
+      <button type="button" className="secondary small-btn" aria-expanded={open} onClick={() => setOpen(!open)} title={t('msg.linkTask')}>
+        {t('msg.linkTask')}
       </button>
       {open && (
-        <ul className="card task-menu" aria-label="Tasks you can link">
-          {tasks.data.map((t) => (
-            <li key={t.assessmentId}>
-              <button type="button" className="link" onClick={() => { onPick(t); setOpen(false) }}>
-                {t.title} <span className="muted small">{t.courseCode}-{t.sectionCode}
-                  {' · '}{t.submissionStatus ? label(t.submissionStatus) : 'not handed in'}</span>
+        <ul className="card task-menu" aria-label={t('msg.tasksToLink')}>
+          {tasks.data.map((x) => (
+            <li key={x.assessmentId}>
+              <button type="button" className="link" onClick={() => { onPick(x); setOpen(false) }}>
+                {x.title} <span className="muted small">{x.courseCode}-{x.sectionCode}
+                  {' · '}{x.submissionStatus ? label(x.submissionStatus) : t('msg.notHandedIn')}</span>
               </button>
             </li>
           ))}

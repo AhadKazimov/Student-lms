@@ -7,6 +7,7 @@ import { ConfirmButton } from '../../components/ConfirmButton'
 import { QueryState } from '../../components/QueryState'
 import { FormError } from '../../components/FormError'
 import { label } from '../../lib/format'
+import { t } from '../../i18n'
 
 export function MaterialsTab({ sectionId }: { sectionId: number }) {
   const queryClient = useQueryClient()
@@ -24,8 +25,8 @@ export function MaterialsTab({ sectionId }: { sectionId: number }) {
   return (
     <>
       <div className="row-between">
-        <p className="muted small">Students of this section see these under Materials.</p>
-        {editing === null && <button type="button" onClick={() => { save.reset(); setEditing('new') }}>Post material</button>}
+        <p className="muted small">{t('mat.intro')}</p>
+        {editing === null && <button type="button" onClick={() => { save.reset(); setEditing('new') }}>{t('mat.post')}</button>}
       </div>
       {editing !== null && (
         <MaterialForm key={editing === 'new' ? 'new' : editing.materialId} initial={editing === 'new' ? undefined : editing}
@@ -35,7 +36,7 @@ export function MaterialsTab({ sectionId }: { sectionId: number }) {
                       onSubmit={(m) => save.mutate(m)} onCancel={() => setEditing(null)} />
       )}
       {remove.isError && <p className="error" role="alert">{remove.error.message}</p>}
-      <QueryState query={query} empty={(d) => d.length === 0} emptyText="Nothing posted yet.">
+      <QueryState query={query} empty={(d) => d.length === 0} emptyText={t('mat.empty')}>
         {(list) => (
           <ul className="list plain">
             {list.map((m) => (
@@ -47,8 +48,8 @@ export function MaterialsTab({ sectionId }: { sectionId: number }) {
                     {m.materialType && <span className="muted small"> {label(m.materialType)}</span>}
                   </span>
                   <span className="row">
-                    <button type="button" className="link" onClick={() => { save.reset(); setEditing(m) }}>Edit</button>
-                    <ConfirmButton label="Delete" danger question={`Delete “${m.title}”?`} confirmLabel="Delete"
+                    <button type="button" className="link" onClick={() => { save.reset(); setEditing(m) }}>{t('common.edit')}</button>
+                    <ConfirmButton label={t('common.delete')} danger question={t('common.deleteQ', { name: m.title })} confirmLabel={t('common.delete')}
                                    busy={remove.isPending} onConfirm={() => remove.mutate(m.materialId)} />
                   </span>
                 </div>
@@ -82,19 +83,19 @@ function MaterialForm({ initial, busy, error, onSubmit, onCancel, onReload }: {
   }
 
   return (
-    <form className="card form-grid" onSubmit={submit} aria-label={initial ? 'Edit material' : 'New material'}>
-      <label className="span-2">Title<input value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} /></label>
-      <label>Link<input type="url" placeholder="https://…" value={fileUrl} onChange={(e) => setFileUrl(e.target.value)} /></label>
-      <label>Kind (optional)<input placeholder="Slides, reading, video…" value={materialType} maxLength={50}
+    <form className="card form-grid" onSubmit={submit} aria-label={initial ? t('mat.edit') : t('mat.newTitle')}>
+      <label className="span-2">{t('field.title')}<input value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} /></label>
+      <label>{t('field.link')}<input type="url" placeholder="https://…" value={fileUrl} onChange={(e) => setFileUrl(e.target.value)} /></label>
+      <label>{t('mat.kind')}<input placeholder={t('mat.kindPlaceholder')} value={materialType} maxLength={50}
                                    onChange={(e) => setMaterialType(e.target.value)} /></label>
-      <label className="span-2">Description (optional)
+      <label className="span-2">{t('field.descriptionOpt')}
         <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
       </label>
-      {badLink && <p className="error span-2">The link must start with http:// or https://</p>}
+      {badLink && <p className="error span-2">{t('course.linkInvalid')}</p>}
       <FormError error={error} onReload={onReload} className="span-2" />
       <div className="row span-2">
-        <button type="submit" disabled={busy || !title.trim() || badLink}>{busy ? 'Saving…' : initial ? 'Save changes' : 'Post'}</button>
-        <button type="button" className="link" onClick={onCancel}>Cancel</button>
+        <button type="submit" disabled={busy || !title.trim() || badLink}>{busy ? t('form.saving') : initial ? t('common.saveChanges') : t('mat.postShort')}</button>
+        <button type="button" className="link" onClick={onCancel}>{t('common.cancel')}</button>
       </div>
     </form>
   )

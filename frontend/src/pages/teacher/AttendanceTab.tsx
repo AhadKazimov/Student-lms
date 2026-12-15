@@ -4,15 +4,16 @@ import { useSearchParams } from 'react-router'
 import { markAttendance, tkeys, useClassMeeting } from '../../api/teacherApi'
 import type { ClassMeeting, TeacherSection } from '../../api/teacherTypes'
 import { QueryState } from '../../components/QueryState'
-import { date as fmtDate, dayName, meetingDates, time } from '../../lib/format'
+import { date as fmtDate, dayName, label, meetingDates, time } from '../../lib/format'
 import { useNow } from '../../lib/useNow'
+import { t, tn } from '../../i18n'
 
 const STATUSES = ['PRESENT', 'LATE', 'EXCUSED', 'ABSENT'] as const
 
 export function AttendanceTab({ section }: { section: TeacherSection }) {
   const now = useNow()
   const [params, setParams] = useSearchParams()
-  if (section.classes.length === 0) return <p className="muted">This section has no class times yet.</p>
+  if (section.classes.length === 0) return <p className="muted">{t('att.noTimes')}</p>
 
   const scheduleId = Number(params.get('schedule')) || section.classes[0].scheduleId
   const slot = section.classes.find((c) => c.scheduleId === scheduleId) ?? section.classes[0]
@@ -28,7 +29,7 @@ export function AttendanceTab({ section }: { section: TeacherSection }) {
       <div className="filters">
         {section.classes.length > 1 && (
           <label>
-            Class
+            {t('col.class')}
             <select value={slot.scheduleId} onChange={(e) => choose({ schedule: Number(e.target.value), date: '' })}>
               {section.classes.map((c) => (
                 <option key={c.scheduleId} value={c.scheduleId}>{dayName(c.dayOfWeek)} {time(c.startTime)}–{time(c.endTime)}</option>
@@ -38,7 +39,7 @@ export function AttendanceTab({ section }: { section: TeacherSection }) {
         )}
         {dates.length > 0 && (
           <label>
-            Date
+            {t('col.date')}
             <select value={date ?? ''} onChange={(e) => choose({ date: e.target.value })}>
               {dates.map((d) => <option key={d} value={d}>{dayName(slot.dayOfWeek)} {fmtDate(d)}</option>)}
             </select>
@@ -46,7 +47,7 @@ export function AttendanceTab({ section }: { section: TeacherSection }) {
         )}
       </div>
       {date === null
-        ? <p className="muted">No {dayName(slot.dayOfWeek)} class has taken place yet this semester.</p>
+        ? <p className="muted">{t('att.noneYet', { day: dayName(slot.dayOfWeek) })}</p>
         : <MeetingList key={`${slot.scheduleId}-${date}`} scheduleId={slot.scheduleId} date={date} />}
     </>
   )
@@ -55,7 +56,7 @@ export function AttendanceTab({ section }: { section: TeacherSection }) {
 function MeetingList({ scheduleId, date }: { scheduleId: number; date: string }) {
   const query = useClassMeeting(scheduleId, date)
   return (
-    <QueryState query={query} empty={(d) => d.students.length === 0} emptyText="No active students in this section.">
+    <QueryState query={query} empty={(d) => d.students.length === 0} emptyText={t('att.noStudents')}>
       {(m) => <Editor meeting={m} />}
     </QueryState>
   )
@@ -92,7 +93,7 @@ function Editor({ meeting }: { meeting: ClassMeeting }) {
       try {
         await markAttendance(meeting.scheduleId, s.studentId, meeting.date, e.status!, e.note)
       } catch (err) {
-        failed.push(`${s.studentName}: ${err instanceof Error ? err.message : 'failed'}`)
+        failed.push(`${s.studentName}: ${err instanceof Error ? err.message : t('att.failed')}`)
       }
     }
     setSaving(false)
@@ -104,15 +105,15 @@ function Editor({ meeting }: { meeting: ClassMeeting }) {
   return (
     <div className="card">
       <div className="row-between">
-        <h3>{meeting.courseCode} section {meeting.sectionCode}: {dayName(meeting.dayOfWeek)} {fmtDate(meeting.date)}, {time(meeting.startTime)}–{time(meeting.endTime)}</h3>
+        <h3>{meeting.courseCode} {t('common.sectionCode', { code: meeting.sectionCode })}: {dayName(meeting.dayOfWeek)} {fmtDate(meeting.date)}, {time(meeting.startTime)}–{time(meeting.endTime)}</h3>
         <button type="button" className="link" disabled={unmarked === 0}
                 onClick={() => setEdits((prev) => Object.fromEntries(Object.entries(prev).map(([k, v]) =>
                   [k, v.status === null ? { ...v, status: 'PRESENT' } : v]))) }>
-          Mark unmarked as present
+          {t('att.markRest')}
         </button>
       </div>
       <table className="register">
-        <thead><tr><th>Student</th><th>Status</th><th>Note</th></tr></thead>
+        <thead><tr><th>{t('col.student')}</th><th>{t('col.status')}</th><th>{t('col.note')}</th></tr></thead>
         <tbody>
           {meeting.students.map((s) => {
             const e = edits[s.studentId]
@@ -120,18 +121,18 @@ function Editor({ meeting }: { meeting: ClassMeeting }) {
               <tr key={s.studentId}>
                 <td>{s.studentName}<br /><span className="muted small">{s.universityNumber}</span></td>
                 <td>
-                  <div className="segmented" role="radiogroup" aria-label={`Status of ${s.studentName}`}>
+                  <div className="segmented" role="radiogroup" aria-label={t('att.statusOf', { name: s.studentName })}>
                     {STATUSES.map((st) => (
                       <button key={st} type="button" role="radio" aria-checked={e.status === st}
                               className={e.status === st ? `seg on seg-${st.toLowerCase()}` : 'seg'}
                               onClick={() => set(s.studentId, { status: st })}>
-                        {st.charAt(0) + st.slice(1).toLowerCase()}
+                        {label(st)}
                       </button>
                     ))}
                   </div>
                 </td>
                 <td>
-                  <input aria-label={`Note for ${s.studentName}`} value={e.note} maxLength={1000}
+                  <input aria-label={t('att.noteFor', { name: s.studentName })} value={e.note} maxLength={1000}
                          onChange={(ev) => set(s.studentId, { note: ev.target.value })} />
                 </td>
               </tr>
@@ -141,14 +142,14 @@ function Editor({ meeting }: { meeting: ClassMeeting }) {
       </table>
       <div className="row" style={{ marginTop: '0.75rem' }}>
         <button type="button" disabled={saving || changed.length === 0} onClick={() => void save()}>
-          {saving ? 'Saving…' : changed.length === 0 ? 'Nothing to save' : `Save ${changed.length} change${changed.length === 1 ? '' : 's'}`}
+          {saving ? t('form.saving') : changed.length === 0 ? t('att.nothingToSave') : tn('att.saveN', changed.length)}
         </button>
-        {unmarked > 0 && <span className="muted small">{unmarked} not marked yet</span>}
-        {done !== null && done > 0 && errors.length === 0 && <span className="ok-text" role="status">Saved.</span>}
+        {unmarked > 0 && <span className="muted small">{t('att.unmarked', { n: unmarked })}</span>}
+        {done !== null && done > 0 && errors.length === 0 && <span className="ok-text" role="status">{t('common.saved')}</span>}
       </div>
       {errors.length > 0 && (
         <div className="error" role="alert">
-          {errors.length} could not be saved:
+          {t('att.notSaved', { n: errors.length })}
           <ul className="list">{errors.map((x) => <li key={x}>{x}</li>)}</ul>
         </div>
       )}

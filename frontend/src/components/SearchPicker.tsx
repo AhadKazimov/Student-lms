@@ -1,5 +1,6 @@
 import { useDeferredValue, useId, useState } from 'react'
 import { useOptions, type Option } from '../api/adminApi'
+import { t } from '../i18n'
 
 /**
  * Choose one person, course or section by typing part of its name: shows up to 10 matches from the server,
@@ -30,8 +31,8 @@ export function SearchPicker({ kind, label, value, selectedLabel, onChange, seme
         <span className="picker-label">{label}</span>
         <span className="picker-chosen">
           <strong>{shown}</strong>{' '}
-          <button type="button" className="link" aria-label={`Change ${label.toLowerCase()}`}
-                  onClick={() => { setText(''); setPicked(null); onChange(null) }}>Change</button>
+          <button type="button" className="link" aria-label={t('picker.changeLabel', { label: label.toLowerCase() })}
+                  onClick={() => { setText(''); setPicked(null); onChange(null) }}>{t('picker.change')}</button>
         </span>
       </div>
     )
@@ -42,12 +43,12 @@ export function SearchPicker({ kind, label, value, selectedLabel, onChange, seme
     <div className="picker">
       <label htmlFor={inputId} className="picker-label">{label}</label>
       <input id={inputId} type="search" value={text} required={required} autoComplete="off"
-             placeholder={placeholder ?? 'Type to search'} onChange={(e) => setText(e.target.value)} />
+             placeholder={placeholder ?? t('picker.typeToSearch')} onChange={(e) => setText(e.target.value)} />
       {q && (
-        <ul className="picker-results" aria-label={`${label} matches`}>
-          {options.isPending ? <li className="muted small">Searching…</li>
+        <ul className="picker-results" aria-label={t('picker.matches', { label })}>
+          {options.isPending ? <li className="muted small">{t('picker.searching')}</li>
             : options.isError ? <li className="error small">{options.error.message}</li>
-            : list.length === 0 ? <li className="muted small">No matches.</li>
+            : list.length === 0 ? <li className="muted small">{t('picker.noMatches')}</li>
             : list.map((o) => (
               <li key={o.id}>
                 <button type="button" className="link" onClick={() => { setPicked(o); onChange(o) }}>

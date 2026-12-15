@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
+import { t } from '../i18n'
 
 /** A button that asks "Are you sure?" inline before running the action. */
-export function ConfirmButton({ label, question, confirmLabel = 'Yes', onConfirm, disabled, danger, busy }: {
+export function ConfirmButton({ label, question, confirmLabel = t('common.yes'), onConfirm, disabled, danger, busy }: {
   label: ReactNode
   question: ReactNode
   confirmLabel?: string
@@ -24,7 +25,7 @@ export function ConfirmButton({ label, question, confirmLabel = 'Yes', onConfirm
       <span className="small">{question}</span>
       <button type="button" className={danger ? 'small-btn danger-btn' : 'small-btn'}
               onClick={() => { setAsking(false); onConfirm() }}>{confirmLabel}</button>
-      <button type="button" className="link" onClick={() => setAsking(false)}>Cancel</button>
+      <button type="button" className="link" onClick={() => setAsking(false)}>{t('common.cancel')}</button>
     </span>
   )
 }

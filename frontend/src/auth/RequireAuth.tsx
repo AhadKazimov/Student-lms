@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router'
 import type { Role } from '../api/types'
 import { ChoosePasswordPage } from '../pages/ChoosePasswordPage'
 import { useAuth } from './useAuth'
+import { t } from '../i18n'
 
 /** Shows its children only to a logged-in user with one of the given roles. */
 export function RequireAuth({ roles, children }: { roles?: Role[]; children: ReactNode }) {
@@ -10,13 +11,13 @@ export function RequireAuth({ roles, children }: { roles?: Role[]; children: Rea
   const location = useLocation()
 
   if (loading) {
-    return <p className="center muted" role="status">Loading…</p>
+    return <p className="center muted" role="status">{t('common.loading')}</p>
   }
   if (error) {
     return (
       <div className="center">
         <p className="error" role="alert">{error}</p>
-        <button type="button" onClick={retry}>Try again</button>
+        <button type="button" onClick={retry}>{t('common.tryAgain')}</button>
       </div>
     )
   }

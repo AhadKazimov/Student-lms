@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import type { AssessmentInput, AssessmentSummary } from '../../api/teacherTypes'
 import { FormError } from '../../components/FormError'
-import { num } from '../../lib/format'
+import { label, num } from '../../lib/format'
+import { t } from '../../i18n'
 
 const ASSESSMENT_TYPES = ['HOMEWORK', 'QUIZ', 'MIDTERM', 'FINAL', 'PROJECT', 'PRESENTATION']
 
@@ -25,9 +26,9 @@ export function AssessmentForm({ initial, maxWeight, busy, error, onSubmit, onCa
   const points = Number(maxPoints)
   const w = Number(weight)
   const problem = !title.trim() ? null
-    : !(points > 0) ? 'Max points must be above 0.'
-    : weight !== '' && !(w > 0) ? 'Weight must be above 0.'
-    : w > maxWeight ? `Only ${num(maxWeight)}% of the weight is left.`
+    : !(points > 0) ? t('af.pointsPositive')
+    : weight !== '' && !(w > 0) ? t('af.weightPositive')
+    : w > maxWeight ? t('af.weightLeftOnly', { w: num(maxWeight) })
     : null
 
   function submit(e: FormEvent) {
@@ -36,30 +37,30 @@ export function AssessmentForm({ initial, maxWeight, busy, error, onSubmit, onCa
   }
 
   return (
-    <form className="card form-grid" onSubmit={submit} aria-label={initial ? 'Edit assessment' : 'New assessment'}>
-      <label className="span-2">Title<input value={title} maxLength={150} onChange={(e) => setTitle(e.target.value)} /></label>
+    <form className="card form-grid" onSubmit={submit} aria-label={initial ? t('af.edit') : t('tasks.new')}>
+      <label className="span-2">{t('field.title')}<input value={title} maxLength={150} onChange={(e) => setTitle(e.target.value)} /></label>
       <label>
-        Type
+        {t('field.type')}
         <select value={type} onChange={(e) => setType(e.target.value)}>
-          {ASSESSMENT_TYPES.map((t) => <option key={t} value={t}>{t.charAt(0) + t.slice(1).toLowerCase()}</option>)}
+          {ASSESSMENT_TYPES.map((x) => <option key={x} value={x}>{label(x)}</option>)}
         </select>
       </label>
-      <label>Due (optional)<input type="datetime-local" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></label>
-      <label>Max points<input type="number" min="0" step="any" value={maxPoints} onChange={(e) => setMaxPoints(e.target.value)} /></label>
+      <label>{t('af.due')}<input type="datetime-local" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></label>
+      <label>{t('af.maxPoints')}<input type="number" min="0" step="any" value={maxPoints} onChange={(e) => setMaxPoints(e.target.value)} /></label>
       <label>
-        Weight (%) <span className="muted small">up to {num(maxWeight)}</span>
+        {t('af.weight')} <span className="muted small">{t('af.upTo', { w: num(maxWeight) })}</span>
         <input type="number" min="0" step="any" value={weight} onChange={(e) => setWeight(e.target.value)} />
       </label>
-      <label className="span-2">Description (optional)
+      <label className="span-2">{t('field.descriptionOpt')}
         <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
       </label>
       {problem && <p className="error span-2">{problem}</p>}
       <FormError error={error} onReload={onReload} className="span-2" />
       <div className="row span-2">
         <button type="submit" disabled={busy || !title.trim() || weight === '' || problem !== null}>
-          {busy ? 'Saving…' : initial ? 'Save changes' : 'Create assessment'}
+          {busy ? t('form.saving') : initial ? t('common.saveChanges') : t('af.create')}
         </button>
-        <button type="button" className="link" onClick={onCancel}>Cancel</button>
+        <button type="button" className="link" onClick={onCancel}>{t('common.cancel')}</button>
       </div>
     </form>
   )

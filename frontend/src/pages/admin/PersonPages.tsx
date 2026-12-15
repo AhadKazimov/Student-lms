@@ -5,6 +5,8 @@ import { Pager } from '../../components/Pager'
 import { QueryState } from '../../components/QueryState'
 import { label, num } from '../../lib/format'
 import { useIsAdmin } from '../../auth/useAuth'
+import { t } from '../../i18n'
+import { Rich } from '../../i18n/rich'
 
 export function AdminStudentPage() {
   const id = Number(useParams().studentId)
@@ -12,31 +14,31 @@ export function AdminStudentPage() {
   const transcript = useStudentTranscript(id)
   return (
     <section>
-      <p><Link to="/admin/users?role=STUDENT">← Users</Link></p>
+      <p><Link to="/admin/users?role=STUDENT">← {t('menu.users')}</Link></p>
       <QueryState query={student}>
         {(s) => (
           <>
             <h1>{s.firstName} {s.lastName}</h1>
             <dl className="card facts">
-              <dt>Email</dt><dd><a href={`mailto:${s.email}`}>{s.email}</a></dd>
-              <dt>University number</dt><dd>{s.universityNumber ?? '–'}</dd>
-              <dt>Specialization</dt><dd>{s.specializationName ?? '–'}{s.departmentName && `, ${s.departmentName}`}</dd>
-              <dt>Admitted</dt><dd>{s.admissionYear ?? '–'}{s.yearLevel != null && ` · year ${s.yearLevel}`}</dd>
-              <dt>Status</dt><dd>{label(s.status)}</dd>
+              <dt>{t('login.email')}</dt><dd><a href={`mailto:${s.email}`}>{s.email}</a></dd>
+              <dt>{t('person.uniNumber')}</dt><dd>{s.universityNumber ?? '–'}</dd>
+              <dt>{t('person.specialization')}</dt><dd>{s.specializationName ?? '–'}{s.departmentName && `, ${s.departmentName}`}</dd>
+              <dt>{t('person.admitted')}</dt><dd>{s.admissionYear ?? '–'}{s.yearLevel != null && ` · ${t('person.year', { n: s.yearLevel })}`}</dd>
+              <dt>{t('col.status')}</dt><dd>{label(s.status)}</dd>
             </dl>
           </>
         )}
       </QueryState>
-      <h2>Transcript</h2>
+      <h2>{t('menu.transcript')}</h2>
       <QueryState query={transcript}>
-        {(t) => (
+        {(tr) => (
           <>
-            <p>GPA <strong>{num(t.cumulativeGpa)}</strong> · {t.totalCreditsCompleted ?? 0} graded credits</p>
-            {t.courses.length === 0 ? <p className="muted">No graded courses yet.</p> : (
+            <p>GPA <strong>{num(tr.cumulativeGpa)}</strong> · {t('person.gradedCredits', { n: tr.totalCreditsCompleted ?? 0 })}</p>
+            {tr.courses.length === 0 ? <p className="muted">{t('transcript.empty')}</p> : (
               <table>
-                <thead><tr><th>Course</th><th>Section</th><th>Credits</th><th>Grade</th><th>Letter</th></tr></thead>
+                <thead><tr><th>{t('col.course')}</th><th>{t('col.section')}</th><th>{t('col.credits')}</th><th>{t('col.grade')}</th><th>{t('col.letter')}</th></tr></thead>
                 <tbody>
-                  {t.courses.map((c) => (
+                  {tr.courses.map((c) => (
                     <tr key={`${c.courseCode}-${c.sectionCode}`}>
                       <td><strong>{c.courseCode}</strong> {c.courseName}</td><td>{c.sectionCode}</td>
                       <td>{c.credits ?? '–'}</td><td>{num(c.finalGrade)}</td><td><strong>{c.letterGrade ?? '–'}</strong></td>
@@ -59,48 +61,48 @@ export function AdminTeacherPage() {
   const sections = useSections({ teacherId: id, page })
   const isAdmin = useIsAdmin()
   const ratings = useTeacherRatings(id, isAdmin)
-  const t = teachers.data?.find((x) => x.teacherId === id)
+  const teacher = teachers.data?.find((x) => x.teacherId === id)
   const average = ratings.data?.length ? ratings.data.reduce((a, r) => a + r.rating, 0) / ratings.data.length : null
 
   return (
     <section>
-      <p><Link to="/admin/users?role=TEACHER">← Users</Link></p>
+      <p><Link to="/admin/users?role=TEACHER">← {t('menu.users')}</Link></p>
       <QueryState query={teachers}>
-        {() => !t ? <p className="error" role="alert">Teacher not found.</p> : (
+        {() => !teacher ? <p className="error" role="alert">{t('person.teacherNotFound')}</p> : (
           <>
-            <h1>{t.academicTitle && `${t.academicTitle} `}{t.firstName} {t.lastName}</h1>
+            <h1>{teacher.academicTitle && `${teacher.academicTitle} `}{teacher.firstName} {teacher.lastName}</h1>
             <dl className="card facts">
-              <dt>Email</dt><dd><a href={`mailto:${t.email}`}>{t.email}</a></dd>
-              <dt>Department</dt><dd>{t.departmentName ?? '–'}</dd>
-              <dt>Specialization</dt><dd>{t.specializationName ?? '–'}</dd>
-              <dt>Office</dt><dd>{t.officeNumber ?? '–'}</dd>
+              <dt>{t('login.email')}</dt><dd><a href={`mailto:${teacher.email}`}>{teacher.email}</a></dd>
+              <dt>{t('field.department')}</dt><dd>{teacher.departmentName ?? '–'}</dd>
+              <dt>{t('person.specialization')}</dt><dd>{teacher.specializationName ?? '–'}</dd>
+              <dt>{t('person.office')}</dt><dd>{teacher.officeNumber ?? '–'}</dd>
             </dl>
           </>
         )}
       </QueryState>
-      <h2>Sections</h2>
-      <QueryState query={sections} empty={(d) => d.total === 0} emptyText="Not assigned to any section.">
+      <h2>{t('menu.sections')}</h2>
+      <QueryState query={sections} empty={(d) => d.total === 0} emptyText={t('person.noSections')}>
         {({ items: taught, total, size }) => (
           <>
             <ul className="list">
               {taught.map((s) => (
-                <li key={s.id}><Link to={`/admin/sections/${s.id}`}>{s.courseCode} section {s.sectionCode}</Link> <span className="muted">{s.semester}</span></li>
+                <li key={s.id}><Link to={`/admin/sections/${s.id}`}>{s.courseCode} {t('common.sectionCode', { code: s.sectionCode })}</Link> <span className="muted">{s.semester}</span></li>
               ))}
             </ul>
             <Pager page={page} size={size} total={total} shown={taught.length} onPage={setPage} />
           </>
         )}
       </QueryState>
-      {isAdmin && <h2>Ratings</h2>}
-      {isAdmin && <QueryState query={ratings} empty={(d) => d.length === 0} emptyText="No ratings yet.">
+      {isAdmin && <h2>{t('ratings.count')}</h2>}
+      {isAdmin && <QueryState query={ratings} empty={(d) => d.length === 0} emptyText={t('ratings.empty')}>
         {(list) => (
           <>
-            <p>Average <strong>{num(average)} / 5</strong> from {list.length}</p>
+            <p><Rich k="person.average" values={{ avg: <strong>{num(average)} / 5</strong>, n: list.length }} /></p>
             <ul className="list">
               {list.map((r) => (
                 <li key={r.feedbackId}>
-                  <span className="rating-stars" aria-label={`${r.rating} of 5`}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span>{' '}
-                  {r.comment ?? <span className="muted">No comment</span>}{r.sectionCode && <span className="muted small"> · section {r.sectionCode}</span>}
+                  <span className="rating-stars" aria-label={t('course.ofFive', { n: r.rating })}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span>{' '}
+                  {r.comment ?? <span className="muted">{t('ratings.noComment')}</span>}{r.sectionCode && <span className="muted small"> · {t('common.sectionCode', { code: r.sectionCode })}</span>}
                 </li>
               ))}
             </ul>

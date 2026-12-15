@@ -1,34 +1,35 @@
 import { useAttendance } from '../api/queries'
 import { QueryState } from '../components/QueryState'
 import { date, dayName, label, num, time } from '../lib/format'
+import { t } from '../i18n'
 
 export function AttendancePage() {
   const query = useAttendance()
   return (
     <section>
-      <h1>Attendance</h1>
-      <p className="muted">Rate = (present + late) ÷ marked classes. Excused classes count as not attended.</p>
-      <QueryState query={query} empty={(d) => d.length === 0} emptyText="You have no active courses.">
+      <h1>{t('menu.attendance')}</h1>
+      <p className="muted">{t('attendance.rateNote')}</p>
+      <QueryState query={query} empty={(d) => d.length === 0} emptyText={t('attendance.empty')}>
         {(sections) => (
           <div className="stack">
             {sections.map((s) => (
               <div key={s.courseSectionId} className="card">
                 <div className="row-between">
-                  <h2>{s.courseCode} <span className="muted">section {s.sectionCode}</span></h2>
+                  <h2>{s.courseCode} <span className="muted">{t('common.sectionCode', { code: s.sectionCode })}</span></h2>
                   <span className="big">{s.attendanceRate === null ? '–' : `${num(s.attendanceRate)}%`}</span>
                 </div>
                 <p className="muted">{s.courseName}</p>
                 <p className="chips">
-                  <span className="chip ok">{s.present} present</span>
-                  <span className="chip warn">{s.late} late</span>
-                  <span className="chip">{s.excused} excused</span>
-                  <span className="chip bad">{s.absent} absent</span>
+                  <span className="chip ok">{t('attendance.present', { n: s.present })}</span>
+                  <span className="chip warn">{t('attendance.late', { n: s.late })}</span>
+                  <span className="chip">{t('attendance.excused', { n: s.excused })}</span>
+                  <span className="chip bad">{t('attendance.absent', { n: s.absent })}</span>
                 </p>
-                {s.total === 0 ? <p className="muted">No classes marked yet.</p> : (
+                {s.total === 0 ? <p className="muted">{t('attendance.noneMarked')}</p> : (
                   <details>
-                    <summary>All {s.total} marked classes</summary>
+                    <summary>{t('attendance.allMarked', { n: s.total })}</summary>
                     <table>
-                      <thead><tr><th>Date</th><th>Class</th><th>Status</th><th>Note</th></tr></thead>
+                      <thead><tr><th>{t('col.date')}</th><th>{t('col.class')}</th><th>{t('col.status')}</th><th>{t('col.note')}</th></tr></thead>
                       <tbody>
                         {s.records.map((r, i) => (
                           <tr key={i}>

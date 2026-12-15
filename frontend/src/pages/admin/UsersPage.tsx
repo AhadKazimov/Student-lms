@@ -10,6 +10,7 @@ import { SimpleForm, type Field, type Values } from '../../components/SimpleForm
 import { Pager } from '../../components/Pager'
 import { dateTime, label } from '../../lib/format'
 import { usePage } from '../../lib/usePage'
+import { t, tAny } from '../../i18n'
 
 /** The server accepts admission years from 1950 to next year. */
 const LATEST_ADMISSION_YEAR = new Date().getFullYear() + 1
@@ -23,10 +24,9 @@ function CodeNotice({ who, reply }: { who: string; reply: WithCode }) {
   const until = reply.codeExpiresAt ?? reply.expiresAt
   return (
     <span>
-      One-time login code for {who}: <strong className="code">{code}</strong>
-      {until && <> (works once, until {dateTime(until)})</>}. Give it to them now: it is not shown again. They log in
-      with it as their password and then choose their own.
-      {(reply.emailed || reply.codeEmailed) && <> It is also being emailed to them.</>}
+      {t('users.codeFor', { name: who })} <strong className="code">{code}</strong>
+      {until && <> {t('users.codeUntil', { when: dateTime(until) })}</>}. {t('users.codeGive')}
+      {(reply.emailed || reply.codeEmailed) && <> {t('users.codeEmailed')}</>}
     </span>
   )
 }
@@ -44,28 +44,28 @@ export function UsersPage() {
 
   return (
     <section>
-      <h1>Users</h1>
+      <h1>{t('menu.users')}</h1>
       <div className="row-between">
         <div className="filters">
           <label>
-            Role
+            {t('users.role')}
             <select value={role} onChange={(e) => { setRole(e.target.value); restart() }}>
-              <option value="">Everyone</option>
-              <option value="STUDENT">Students</option>
-              <option value="TEACHER">Teachers</option>
-              <option value="REGISTRAR">Registrars</option>
-              <option value="ADMIN">Admins</option>
+              <option value="">{t('users.everyone')}</option>
+              <option value="STUDENT">{t('enum.STUDENTS')}</option>
+              <option value="TEACHER">{t('enum.TEACHERS')}</option>
+              <option value="REGISTRAR">{t('users.registrars')}</option>
+              <option value="ADMIN">{t('users.admins')}</option>
             </select>
           </label>
           <label>
-            Search
-            <input type="search" placeholder="Name, email or number" value={search} onChange={(e) => { setSearch(e.target.value); restart() }} />
+            {t('common.search')}
+            <input type="search" placeholder={t('users.searchPlaceholder')} value={search} onChange={(e) => { setSearch(e.target.value); restart() }} />
           </label>
         </div>
         {creating === null && (
           <div className="row">
-            <button type="button" onClick={() => { setDone(null); setCreating('STUDENT') }}>New student</button>
-            <button type="button" onClick={() => { setDone(null); setCreating('TEACHER') }}>New teacher</button>
+            <button type="button" onClick={() => { setDone(null); setCreating('STUDENT') }}>{t('users.newStudent')}</button>
+            <button type="button" onClick={() => { setDone(null); setCreating('TEACHER') }}>{t('users.newTeacher')}</button>
           </div>
         )}
       </div>
@@ -73,11 +73,11 @@ export function UsersPage() {
         <CreateUser role={creating} onDone={(msg) => { setCreating(null); setDone(msg) }} onCancel={() => setCreating(null)} />
       )}
       {done && <p className="ok-text" role="status">{done}</p>}
-      <QueryState query={users} empty={(d) => d.total === 0} emptyText="Nobody matches.">
+      <QueryState query={users} empty={(d) => d.total === 0} emptyText={t('users.nobody')}>
         {({ items: list, total, size }) => (
           <>
           <table>
-            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Number</th><th>Account</th><th /></tr></thead>
+            <thead><tr><th>{t('field.name')}</th><th>{t('login.email')}</th><th>{t('users.role')}</th><th>{t('col.number')}</th><th>{t('account.title')}</th><th /></tr></thead>
             <tbody>{list.map((u) => <UserRow key={u.id} u={u} />)}</tbody>
           </table>
           <Pager page={page} size={size} total={total} shown={list.length} onPage={setPage} />
@@ -110,26 +110,26 @@ function UserRow({ u }: { u: AdminUser }) {
         <td>{u.email}</td>
         <td>{label(u.role)}</td>
         <td>{u.universityNumber ?? '–'}</td>
-        <td>{u.active ? 'Active' : <strong>Deactivated</strong>}</td>
+        <td>{u.active ? t('users.active') : <strong>{t('users.deactivated')}</strong>}</td>
         <td className="actions">
           {mayManage && (
-            <ConfirmButton label={u.active ? 'Deactivate' : 'Activate'} danger={u.active} busy={toggle.isPending}
-                           question={u.active ? `Deactivate ${name}? They can no longer log in.` : `Let ${name} log in again?`}
-                           confirmLabel={u.active ? 'Deactivate' : 'Activate'} onConfirm={() => toggle.mutate(undefined)} />
+            <ConfirmButton label={u.active ? t('users.deactivate') : t('users.activate')} danger={u.active} busy={toggle.isPending}
+                           question={u.active ? t('users.deactivateQ', { name }) : t('users.activateQ', { name })}
+                           confirmLabel={u.active ? t('users.deactivate') : t('users.activate')} onConfirm={() => toggle.mutate(undefined)} />
           )}
           {mayManage && (
-            <ConfirmButton label="Issue login code" busy={issue.isPending} confirmLabel="Issue code"
-                           question={`Give ${name} a one-time login code? Their current password stops working and they are logged out everywhere.`}
+            <ConfirmButton label={t('users.issueCode')} busy={issue.isPending} confirmLabel={t('users.issue')}
+                           question={t('users.issueQ', { name })}
                            onConfirm={() => issue.mutate(false)} />
           )}
           {isAdmin && u.id !== me?.id && !changingRole && (
             <button type="button" className="link" onClick={() => { setRoleChanged(null); setChangingRole(true) }}>
-              Change role…
+              {t('users.changeRole')}
             </button>
           )}
           {mayManage && emailOn && (
-            <ConfirmButton label="Email login code" busy={issue.isPending} confirmLabel="Issue and email"
-                           question={`Email ${name} a one-time login code at ${u.email}? Their current password stops working and they are logged out everywhere.`}
+            <ConfirmButton label={t('users.emailCode')} busy={issue.isPending} confirmLabel={t('users.issueEmail')}
+                           question={t('users.emailCodeQ', { name, email: u.email })}
                            onConfirm={() => issue.mutate(true)} />
           )}
         </td>
@@ -152,12 +152,8 @@ function UserRow({ u }: { u: AdminUser }) {
   )
 }
 
-const ROLES = [
-  { value: 'STUDENT', label: 'Student' },
-  { value: 'TEACHER', label: 'Teacher' },
-  { value: 'REGISTRAR', label: 'Registrar' },
-  { value: 'ADMIN', label: 'Admin' },
-]
+/** Texts per role: users.makeAs.<ROLE>, users.nowRole.<ROLE> and users.never.<ROLE>, so each language can decline the role name. */
+const ROLES = ['STUDENT', 'TEACHER', 'REGISTRAR', 'ADMIN']
 
 /**
  * Moves an account to another role. Records they already have (as a former student or teacher) are reused, so
@@ -165,8 +161,8 @@ const ROLES = [
  * section whose grades are not submitted.
  */
 function ChangeRole({ u, onDone, onCancel }: { u: AdminUser; onDone: (msg: string) => void; onCancel: () => void }) {
-  const choices = ROLES.filter((r) => r.value !== u.role)
-  const [role, setRole] = useState(choices[0].value)
+  const choices = ROLES.filter((r) => r !== u.role)
+  const [role, setRole] = useState(choices[0])
   const specs = useSpecializations()
   const depts = useDepartments()
   const change = useWrite((v: Values) => ({ method: 'POST', path: admin(`/users/${u.id}/role`), body: {
@@ -179,36 +175,33 @@ function ChangeRole({ u, onDone, onCancel }: { u: AdminUser; onDone: (msg: strin
   const newRecord = (role === 'STUDENT' && !u.studentId) || (role === 'TEACHER' && !u.teacherId)
 
   const fields: Field[] = role === 'STUDENT' && !u.studentId ? [
-    ...(u.universityNumber ? [] : [{ name: 'universityNumber', label: 'University number', required: true, maxLength: 50 }]),
-    { name: 'specializationId', label: 'Specialization', type: 'select', required: true,
+    ...(u.universityNumber ? [] : [{ name: 'universityNumber', label: t('person.uniNumber'), required: true, maxLength: 50 }]),
+    { name: 'specializationId', label: t('person.specialization'), type: 'select', required: true,
       options: (specs.data ?? []).map((s) => ({ value: String(s.id), label: `${s.name} (${s.departmentCode})` })) },
-    { name: 'admissionYear', label: 'Admission year', type: 'number', required: true, min: 1950, max: LATEST_ADMISSION_YEAR },
+    { name: 'admissionYear', label: t('users.admissionYear'), type: 'number', required: true, min: 1950, max: LATEST_ADMISSION_YEAR },
   ] : role === 'TEACHER' && !u.teacherId ? [
-    { name: 'departmentId', label: 'Department', type: 'select', required: true,
+    { name: 'departmentId', label: t('field.department'), type: 'select', required: true,
       options: (depts.data ?? []).map((d) => ({ value: String(d.id), label: `${d.name} (${d.code})` })) },
-    { name: 'academicTitle', label: 'Academic title', maxLength: 100 },
-    { name: 'officeNumber', label: 'Office', maxLength: 50 },
+    { name: 'academicTitle', label: t('users.academicTitle'), maxLength: 100 },
+    { name: 'officeNumber', label: t('person.office'), maxLength: 50 },
   ] : []
-  const roleName = (ROLES.find((r) => r.value === role)?.label ?? role).toLowerCase()
 
   return (
     <div className="card">
       <label>
-        Change {name} from {label(u.role).toLowerCase()} to
+        {t('users.changeFrom', { name, role: label(u.role).toLowerCase() })}
         <select value={role} onChange={(e) => { setRole(e.target.value); change.reset() }}>
-          {choices.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+          {choices.map((r) => <option key={r} value={r}>{label(r)}</option>)}
         </select>
       </label>
       <p className="muted">
-        {newRecord ? `They have never been a ${roleName}, so their ${roleName} details are needed. ` : ''}
-        Their grades, sections and history stay as they are. They are logged out everywhere and see the {roleName} menu
-        at their next login. This is refused while they still study or teach in a section whose grades are not
-        submitted.
+        {newRecord ? `${tAny(`users.never.${role}`)} ` : ''}
+        {t('users.changeNote')}
       </p>
-      <SimpleForm key={role} title={`Make ${name} ${role === 'ADMIN' ? 'an' : 'a'} ${roleName}`} fields={fields}
-                  submitLabel="Change role" busy={change.isPending}
+      <SimpleForm key={role} title={tAny(`users.makeAs.${role}`, { name })} fields={fields}
+                  submitLabel={t('users.changeRoleBtn')} busy={change.isPending}
                   error={change.isError ? change.error.message : null}
-                  onSubmit={(v) => change.mutate(v, { onSuccess: () => onDone(`${name} is now ${role === 'ADMIN' ? 'an' : 'a'} ${roleName}.`) })}
+                  onSubmit={(v) => change.mutate(v, { onSuccess: () => onDone(tAny(`users.nowRole.${role}`, { name })) })}
                   onCancel={onCancel} />
     </div>
   )
@@ -226,34 +219,34 @@ function CreateUser({ role, onDone, onCancel }: { role: 'STUDENT' | 'TEACHER'; o
         ...person(v), departmentId: Number(v.departmentId), specializationId: optNum(v.specializationId),
         academicTitle: opt(v.academicTitle), officeNumber: opt(v.officeNumber), ...emailCode(v) } })
   // Empty ("—") shows the code only; the code is always shown here once.
-  const emailField: Field[] = emailOn ? [{ name: 'emailCode', label: 'Also email the login code to them?', type: 'select',
-    options: [{ value: 'yes', label: 'Yes, email it' }] }] : []
+  const emailField: Field[] = emailOn ? [{ name: 'emailCode', label: t('users.alsoEmail'), type: 'select',
+    options: [{ value: 'yes', label: t('users.yesEmail') }] }] : []
 
   const base: Field[] = [
-    { name: 'firstName', label: 'First name', required: true, maxLength: 50 },
-    { name: 'lastName', label: 'Last name', required: true, maxLength: 50 },
-    { name: 'email', label: 'Email', type: 'email', required: true, maxLength: 150 },
+    { name: 'firstName', label: t('users.firstName'), required: true, maxLength: 50 },
+    { name: 'lastName', label: t('users.lastName'), required: true, maxLength: 50 },
+    { name: 'email', label: t('login.email'), type: 'email', required: true, maxLength: 150 },
   ]
   const specOptions = (specs.data ?? []).map((s) => ({ value: String(s.id), label: `${s.name} (${s.departmentCode})` }))
   const fields: Field[] = role === 'STUDENT' ? [...base,
-    { name: 'universityNumber', label: 'University number', required: true, maxLength: 50 },
-    { name: 'specializationId', label: 'Specialization', type: 'select', required: true, options: specOptions },
-    { name: 'admissionYear', label: 'Admission year', type: 'number', required: true, min: 1950, max: LATEST_ADMISSION_YEAR },
+    { name: 'universityNumber', label: t('person.uniNumber'), required: true, maxLength: 50 },
+    { name: 'specializationId', label: t('person.specialization'), type: 'select', required: true, options: specOptions },
+    { name: 'admissionYear', label: t('users.admissionYear'), type: 'number', required: true, min: 1950, max: LATEST_ADMISSION_YEAR },
   ] : [...base,
-    { name: 'departmentId', label: 'Department', type: 'select', required: true,
+    { name: 'departmentId', label: t('field.department'), type: 'select', required: true,
       options: (depts.data ?? []).map((d) => ({ value: String(d.id), label: `${d.name} (${d.code})` })) },
-    { name: 'specializationId', label: 'Specialization', type: 'select', options: specOptions },
-    { name: 'academicTitle', label: 'Academic title', maxLength: 100 },
-    { name: 'officeNumber', label: 'Office', maxLength: 50 },
+    { name: 'specializationId', label: t('person.specialization'), type: 'select', options: specOptions },
+    { name: 'academicTitle', label: t('users.academicTitle'), maxLength: 100 },
+    { name: 'officeNumber', label: t('person.office'), maxLength: 50 },
   ]
   fields.push(...emailField)
 
   return (
     <>
-      <SimpleForm title={role === 'STUDENT' ? 'New student' : 'New teacher'} fields={fields} submitLabel="Create account"
+      <SimpleForm title={role === 'STUDENT' ? t('users.newStudent') : t('users.newTeacher')} fields={fields} submitLabel={t('users.createAccount')}
                   busy={create.isPending} error={create.isError ? create.error.message : null}
                   onSubmit={(v) => create.mutate(v, {
-                    onSuccess: (reply) => onDone(<>Account created. <CodeNotice who={`${v.firstName.trim()} ${v.lastName.trim()}`} reply={reply as WithCode} /></>),
+                    onSuccess: (reply) => onDone(<>{t('users.created')} <CodeNotice who={`${v.firstName.trim()} ${v.lastName.trim()}`} reply={reply as WithCode} /></>),
                   })}
                   onCancel={onCancel} />
     </>

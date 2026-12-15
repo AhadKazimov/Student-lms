@@ -7,9 +7,11 @@ import App from './App.tsx'
 import { AuthProvider } from './auth/AuthContext'
 import './index.css'
 import { applyTheme, storedTheme } from './theme'
+import { applyLanguage } from './i18n'
 
 // Before the first paint, so a dark pick does not flash light.
 applyTheme(storedTheme())
+applyLanguage()
 
 const queryClient = new QueryClient({
   defaultOptions: {

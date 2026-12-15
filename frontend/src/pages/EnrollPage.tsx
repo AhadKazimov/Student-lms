@@ -6,8 +6,9 @@ import { keys, useOpenSections, useSchedule } from '../api/queries'
 import type { OpenSection, TimetableEntry } from '../api/types'
 import { Pager } from '../components/Pager'
 import { QueryState } from '../components/QueryState'
-import { clashesWith, dayName, time } from '../lib/format'
+import { clashesWith, dayName, label, time } from '../lib/format'
 import { usePage } from '../lib/usePage'
+import { t, tn } from '../i18n'
 
 export function EnrollPage() {
   const [search, setSearch] = useState('')
@@ -19,16 +20,16 @@ export function EnrollPage() {
 
   return (
     <section>
-      <h1>Enroll</h1>
+      <h1>{t('menu.enroll')}</h1>
       <div className="filters">
         <label>
-          Search
-          <input type="search" placeholder="Course code or name" value={search}
+          {t('common.search')}
+          <input type="search" placeholder={t('enroll.searchPlaceholder')} value={search}
                  onChange={(e) => { setSearch(e.target.value); if (page !== 0) setPage(0) }} />
         </label>
       </div>
       <QueryState query={sections} empty={(d) => d.total === 0}
-                  emptyText={q ? 'No sections match.' : 'No sections are open for enrollment right now.'}>
+                  emptyText={q ? t('enroll.noMatch') : t('enroll.noneOpen')}>
         {({ items, total, size }) => (
           <>
             <div className="stack">
@@ -58,44 +59,44 @@ function SectionCard({ s, schedule }: { s: OpenSection; schedule: TimetableEntry
 
   let action
   if (s.myEnrollmentStatus === 'ACTIVE') {
-    action = <span className="status status-active">Enrolled · <Link to={`/courses/${s.courseSectionId}`}>open</Link></span>
+    action = <span className="status status-active">{t('enroll.enrolled')} · <Link to={`/courses/${s.courseSectionId}`}>{t('enroll.open')}</Link></span>
   } else if (s.myEnrollmentStatus) {
-    action = <span className="muted small">You were enrolled before ({s.myEnrollmentStatus.toLowerCase()}). Ask an admin to reinstate you.</span>
+    action = <span className="muted small">{t('enroll.before', { status: label(s.myEnrollmentStatus).toLowerCase() })}</span>
   } else if (full) {
-    action = <span className="status status-absent">Full</span>
+    action = <span className="status status-absent">{t('enroll.full')}</span>
   } else {
     action = (
       <button type="button" disabled={mutation.isPending} onClick={() => mutation.mutate()}>
-        {mutation.isPending ? 'Enrolling…' : 'Enroll'}
+        {mutation.isPending ? t('enroll.enrolling') : t('enroll.enroll')}
       </button>
     )
   }
 
   return (
-    <article className="card" aria-label={`${s.courseCode} section ${s.sectionCode}`}>
+    <article className="card" aria-label={`${s.courseCode} ${t('common.sectionCode', { code: s.sectionCode })}`}>
       <div className="row-between">
         <div>
-          <h3>{s.courseCode} <span className="muted">section {s.sectionCode}</span></h3>
+          <h3>{s.courseCode} <span className="muted">{t('common.sectionCode', { code: s.sectionCode })}</span></h3>
           <p>{s.courseName}</p>
         </div>
         {action}
       </div>
       {s.description && <p className="muted">{s.description}</p>}
       <p className="small">
-        {s.semester}{s.credits != null && <> · {s.credits} credits</>}
-        {' · '}{s.seatsLeft === null ? `${s.enrolled} enrolled, no seat limit` : `${s.seatsLeft} of ${s.capacity} seats left`}
-        {s.teachers.length > 0 && <> · {s.teachers.map((t) => t.name).join(', ')}</>}
+        {s.semester}{s.credits != null && <> · {tn('common.credits', s.credits)}</>}
+        {' · '}{s.seatsLeft === null ? t('enroll.noLimit', { n: s.enrolled }) : t('enroll.seatsLeft', { left: s.seatsLeft, capacity: s.capacity ?? '' })}
+        {s.teachers.length > 0 && <> · {s.teachers.map((x) => x.name).join(', ')}</>}
       </p>
-      {s.classes.length === 0 ? <p className="muted small">No class times yet.</p> : (
+      {s.classes.length === 0 ? <p className="muted small">{t('enroll.noTimes')}</p> : (
         <ul className="list small">
           {s.classes.map((c, i) => (
-            <li key={i}>{dayName(c.dayOfWeek)} {time(c.startTime)}–{time(c.endTime)}, room {c.roomNumber}, {c.building}</li>
+            <li key={i}>{dayName(c.dayOfWeek)} {time(c.startTime)}–{time(c.endTime)}, {t('common.roomIn', { room: c.roomNumber, building: c.building })}</li>
           ))}
         </ul>
       )}
       {clashes.length > 0 && (
         <p className="notice">
-          Time clash with {clashes.map((c) => `${c.courseCode} (${dayName(c.dayOfWeek)} ${time(c.startTime)}–${time(c.endTime)})`).join(', ')}.
+          {t('enroll.clash', { list: clashes.map((c) => `${c.courseCode} (${dayName(c.dayOfWeek)} ${time(c.startTime)}–${time(c.endTime)})`).join(', ') })}
         </p>
       )}
       {mutation.isError && <p className="error" role="alert">{mutation.error.message}</p>}

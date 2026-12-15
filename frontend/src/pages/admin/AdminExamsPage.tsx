@@ -4,27 +4,28 @@ import type { ExamPaper } from '../../api/teacherTypes'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { QueryState } from '../../components/QueryState'
 import { label } from '../../lib/format'
+import { t } from '../../i18n'
 
 export function AdminExamsPage() {
   const exams = useAdminExams()
   const teachers = useTeachers()
   const [all, setAll] = useState(false)
   const name = (id: number) => {
-    const t = teachers.data?.find((x) => x.teacherId === id)
-    return t ? `${t.firstName} ${t.lastName}` : `Teacher ${id}`
+    const found = teachers.data?.find((x) => x.teacherId === id)
+    return found ? `${found.firstName} ${found.lastName}` : t('aexams.teacherN', { id })
   }
 
   return (
     <section>
-      <h1>Exam papers</h1>
+      <h1>{t('menu.examPapers')}</h1>
       <div className="filters">
-        <label className="inline"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Show reviewed papers too</label>
+        <label className="inline"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> {t('aexams.showReviewed')}</label>
       </div>
       <QueryState query={exams}>
         {(list) => {
           const shown = [...list].filter((e) => all || e.status === 'PENDING')
             .sort((a, b) => Number(b.status === 'PENDING') - Number(a.status === 'PENDING') || b.examId - a.examId)
-          return shown.length === 0 ? <p className="muted">{all ? 'No exam papers yet.' : 'Nothing waiting for review.'}</p> : (
+          return shown.length === 0 ? <p className="muted">{all ? t('aexams.none') : t('aexams.nothingWaiting')}</p> : (
             <div className="stack">{shown.map((e) => <Paper key={e.examId} e={e} teacher={name(e.teacherId)} />)}</div>
           )
         }}
@@ -42,26 +43,26 @@ function Paper({ e, teacher }: { e: ExamPaper; teacher: string }) {
   return (
     <article className="card" aria-label={`${e.courseCode} ${label(e.examType)}`}>
       <div className="row-between">
-        <h3>{e.courseCode}: {label(e.examType)} <span className="muted small">from {teacher}</span></h3>
+        <h3>{e.courseCode}: {label(e.examType)} <span className="muted small">{t('aexams.from', { name: teacher })}</span></h3>
         <span className={`status exam-${e.status.toLowerCase()}`}>{label(e.status)}</span>
       </div>
-      <p><a href={e.fileUrl} target="_blank" rel="noreferrer">Open the paper</a></p>
-      {e.adminComment && <p className="muted">Comment: {e.adminComment}</p>}
+      <p><a href={e.fileUrl} target="_blank" rel="noreferrer">{t('aexams.openPaper')}</a></p>
+      {e.adminComment && <p className="muted">{t('aexams.comment', { text: e.adminComment })}</p>}
       {e.status === 'PENDING' && (
         <>
           <div className="row">
-            <ConfirmButton label="Approve" question="Approve this paper? This cannot be changed later." confirmLabel="Approve"
+            <ConfirmButton label={t('aexams.approve')} question={t('aexams.approveQ')} confirmLabel={t('aexams.approve')}
                            busy={review.isPending} onConfirm={() => review.mutate({ decision: 'APPROVED', comment: null })} />
-            {!rejecting && <button type="button" className="link danger" onClick={() => setRejecting(true)}>Reject…</button>}
+            {!rejecting && <button type="button" className="link danger" onClick={() => setRejecting(true)}>{t('aexams.reject')}</button>}
           </div>
           {rejecting && (
             <form className="stack" onSubmit={(ev) => { ev.preventDefault(); review.mutate({ decision: 'REJECTED', comment: comment.trim() }) }}>
-              <label>What should the teacher change?
+              <label>{t('aexams.whatChange')}
                 <textarea rows={2} value={comment} onChange={(ev) => setComment(ev.target.value)} />
               </label>
               <div className="row">
-                <button type="submit" className="danger-btn" disabled={!comment.trim() || review.isPending}>Reject with this comment</button>
-                <button type="button" className="link" onClick={() => setRejecting(false)}>Cancel</button>
+                <button type="submit" className="danger-btn" disabled={!comment.trim() || review.isPending}>{t('aexams.rejectWith')}</button>
+                <button type="button" className="link" onClick={() => setRejecting(false)}>{t('common.cancel')}</button>
               </div>
             </form>
           )}

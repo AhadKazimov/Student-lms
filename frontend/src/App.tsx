@@ -1,3 +1,4 @@
+import { useLanguage } from './i18n'
 import type { ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { RequireAuth } from './auth/RequireAuth'
@@ -49,8 +50,10 @@ function Home() {
 }
 
 export default function App() {
+  // A new language redraws every screen (keeping the login), so all texts change at once.
+  const lang = useLanguage()
   return (
-    <Routes>
+    <Routes key={lang}>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/login/sso" element={<SsoReturnPage />} />
       <Route element={<RequireAuth><Layout /></RequireAuth>}>

@@ -1,24 +1,25 @@
 import { useTranscript } from '../api/queries'
 import { QueryState } from '../components/QueryState'
 import { num } from '../lib/format'
+import { t } from '../i18n'
 
 export function TranscriptPage() {
   const query = useTranscript()
   return (
     <section>
-      <h1>Transcript</h1>
+      <h1>{t('menu.transcript')}</h1>
       <QueryState query={query}>
-        {(t) => (
+        {(tr) => (
           <>
             <div className="stats">
-              <div className="card stat"><span className="muted">Cumulative GPA</span><span className="big">{num(t.cumulativeGpa)}</span></div>
-              <div className="card stat"><span className="muted">Graded credits</span><span className="big">{t.totalCreditsCompleted ?? 0}</span><span className="muted small">all graded courses, failed ones too</span></div>
+              <div className="card stat"><span className="muted">{t('transcript.gpa')}</span><span className="big">{num(tr.cumulativeGpa)}</span></div>
+              <div className="card stat"><span className="muted">{t('transcript.credits')}</span><span className="big">{tr.totalCreditsCompleted ?? 0}</span><span className="muted small">{t('transcript.creditsNote')}</span></div>
             </div>
-            {t.courses.length === 0 ? <p className="muted">No graded courses yet.</p> : (
+            {tr.courses.length === 0 ? <p className="muted">{t('transcript.empty')}</p> : (
               <table>
-                <thead><tr><th>Course</th><th>Section</th><th>Credits</th><th>Grade</th><th>Letter</th></tr></thead>
+                <thead><tr><th>{t('col.course')}</th><th>{t('col.section')}</th><th>{t('col.credits')}</th><th>{t('col.grade')}</th><th>{t('col.letter')}</th></tr></thead>
                 <tbody>
-                  {t.courses.map((c) => (
+                  {tr.courses.map((c) => (
                     <tr key={`${c.courseCode}-${c.sectionCode}`}>
                       <td><strong>{c.courseCode}</strong> {c.courseName}</td>
                       <td>{c.sectionCode}</td>

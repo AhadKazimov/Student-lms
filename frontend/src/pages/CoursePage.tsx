@@ -7,40 +7,41 @@ import type { MyAssessment, MyEnrollment, TeacherRef } from '../api/types'
 import { QueryState } from '../components/QueryState'
 import { dateTime, gradedSoFar, label, num, parseLocal } from '../lib/format'
 import { useNow } from '../lib/useNow'
+import { t } from '../i18n'
 
 const TABS = [
-  { id: 'assessments', label: 'Assessments' },
-  { id: 'materials', label: 'Materials' },
-  { id: 'grade', label: 'Grade' },
-  { id: 'teachers', label: 'Teachers' },
+  { id: 'assessments', label: 'tab.assessments' },
+  { id: 'materials', label: 'tab.materials' },
+  { id: 'grade', label: 'tab.grade' },
+  { id: 'teachers', label: 'tab.teachers' },
 ] as const
 
 export function CoursePage() {
   const sectionId = Number(useParams().sectionId)
   const [params, setParams] = useSearchParams()
-  const tab = TABS.find((t) => t.id === params.get('tab'))?.id ?? 'assessments'
+  const tab = TABS.find((x) => x.id === params.get('tab'))?.id ?? 'assessments'
   const enrollments = useEnrollments()
   const enrollment = enrollments.data?.find((e) => e.courseSectionId === sectionId)
 
-  if (!Number.isInteger(sectionId)) return <p className="error">Unknown course.</p>
+  if (!Number.isInteger(sectionId)) return <p className="error">{t('course.unknown')}</p>
 
   return (
     <section>
-      <p><Link to="/courses">← My courses</Link></p>
+      <p><Link to="/courses">← {t('menu.myCourses')}</Link></p>
       <QueryState query={enrollments}>
-        {() => !enrollment ? <p className="error" role="alert">You are not enrolled in this course section.</p> : (
+        {() => !enrollment ? <p className="error" role="alert">{t('course.notEnrolled')}</p> : (
           <>
             <h1>{enrollment.courseCode}: {enrollment.courseName}</h1>
             <p className="muted">
-              Section {enrollment.sectionCode} · {enrollment.semester}
+              {t('common.sectionCap', { code: enrollment.sectionCode })} · {enrollment.semester}
               {enrollment.status !== 'ACTIVE' && <> · <strong>{label(enrollment.status)}</strong></>}
             </p>
             <div role="tablist" className="tabs">
-              {TABS.map((t) => (
-                <button key={t.id} type="button" role="tab" aria-selected={tab === t.id}
-                        className={tab === t.id ? 'tab active' : 'tab'}
-                        onClick={() => setParams({ tab: t.id }, { replace: true })}>
-                  {t.label}
+              {TABS.map((x) => (
+                <button key={x.id} type="button" role="tab" aria-selected={tab === x.id}
+                        className={tab === x.id ? 'tab active' : 'tab'}
+                        onClick={() => setParams({ tab: x.id }, { replace: true })}>
+                  {t(x.label)}
                 </button>
               ))}
             </div>
@@ -64,7 +65,7 @@ function AssessmentsTab({ sectionId, canSubmit }: { sectionId: number; canSubmit
   // Opened from a task linked in a message: that assessment is marked and scrolled to.
   const target = Number(useSearchParams()[0].get('assessment')) || null
   return (
-    <QueryState query={query} empty={(d) => d.length === 0} emptyText="No assessments yet.">
+    <QueryState query={query} empty={(d) => d.length === 0} emptyText={t('course.noAssessments')}>
       {(list) => (
         <div className="stack">
           {list.map((a) => <AssessmentCard key={a.assessmentId} a={a} sectionId={sectionId} canSubmit={canSubmit}
@@ -87,24 +88,24 @@ function AssessmentCard({ a, sectionId, canSubmit, highlight = false }:
              aria-current={highlight ? 'true' : undefined}>
       <div className="row-between">
         <h3>{a.title} <span className="muted small">{label(a.type)}</span></h3>
-        {s ? <span className={`status status-${s.status.toLowerCase()}`}>{label(s.status)}{s.late && ', late'}</span>
-          : <span className={`status ${pastDue ? 'status-absent' : ''}`}>{pastDue ? 'Past due' : 'Not submitted'}</span>}
+        {s ? <span className={`status status-${s.status.toLowerCase()}`}>{label(s.status)}{s.late && `, ${t('course.lateSuffix')}`}</span>
+          : <span className={`status ${pastDue ? 'status-absent' : ''}`}>{pastDue ? t('course.pastDue') : t('course.notSubmitted')}</span>}
       </div>
       {a.description && <p>{a.description}</p>}
       <p className="muted small">
-        {a.dueDate ? <>Due {dateTime(a.dueDate)}</> : 'No due date'}
-        {a.weight != null && <> · weight {num(a.weight)}%</>}
-        {a.maxPoints != null && <> · out of {num(a.maxPoints)}</>}
+        {a.dueDate ? t('course.dueOn', { when: dateTime(a.dueDate) }) : t('course.noDueDate')}
+        {a.weight != null && <> · {t('course.weight', { w: num(a.weight) })}</>}
+        {a.maxPoints != null && <> · {t('course.outOf', { max: num(a.maxPoints) })}</>}
       </p>
       {s ? (
         <div className="submission">
           <p className="small">
-            Submitted {dateTime(s.submittedAt)}
-            {s.fileUrl && <> · <a href={s.fileUrl} target="_blank" rel="noreferrer">your file</a></>}
+            {t('course.submittedOn', { when: dateTime(s.submittedAt) })}
+            {s.fileUrl && <> · <a href={s.fileUrl} target="_blank" rel="noreferrer">{t('course.yourFile')}</a></>}
           </p>
           {s.textAnswer && <blockquote>{s.textAnswer}</blockquote>}
           {s.status === 'GRADED' && (
-            <p><strong>Score: {num(s.score)} / {num(a.maxPoints)}</strong>{s.feedback && <> · “{s.feedback}”</>}</p>
+            <p><strong>{t('course.score', { score: num(s.score), max: num(a.maxPoints) })}</strong>{s.feedback && <> · “{s.feedback}”</>}</p>
           )}
         </div>
       ) : canSubmit && <SubmitForm a={a} sectionId={sectionId} pastDue={pastDue} />}
@@ -127,7 +128,7 @@ function SubmitForm({ a, sectionId, pastDue }: { a: MyAssessment; sectionId: num
   const linkInvalid = link.trim() !== '' && !/^https?:\/\/\S+$/i.test(link.trim())
 
   if (!open) {
-    return <button type="button" onClick={() => setOpen(true)}>Submit work</button>
+    return <button type="button" onClick={() => setOpen(true)}>{t('course.submitWork')}</button>
   }
   function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -135,23 +136,23 @@ function SubmitForm({ a, sectionId, pastDue }: { a: MyAssessment; sectionId: num
   }
   return (
     <form className="submit-form" onSubmit={onSubmit}>
-      <p className="muted small">You can submit once. Give an answer, a link to your file, or both.</p>
-      {pastDue && <p className="notice">The due date has passed: this submission will be marked late.</p>}
+      <p className="muted small">{t('course.submitOnce')}</p>
+      {pastDue && <p className="notice">{t('course.willBeLate')}</p>}
       <label>
-        Answer
+        {t('course.answer')}
         <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} />
       </label>
       <label>
-        Link to your file
+        {t('course.fileLink')}
         <input type="url" placeholder="https://…" value={link} onChange={(e) => setLink(e.target.value)} />
       </label>
-      {linkInvalid && <p className="error">The link must start with http:// or https://</p>}
+      {linkInvalid && <p className="error">{t('course.linkInvalid')}</p>}
       {mutation.isError && <p className="error" role="alert">{mutation.error.message}</p>}
       <div className="row">
         <button type="submit" disabled={mutation.isPending || linkInvalid || (!text.trim() && !link.trim())}>
-          {mutation.isPending ? 'Submitting…' : 'Submit'}
+          {mutation.isPending ? t('course.submitting') : t('course.submit')}
         </button>
-        <button type="button" className="link" onClick={() => setOpen(false)}>Cancel</button>
+        <button type="button" className="link" onClick={() => setOpen(false)}>{t('common.cancel')}</button>
       </div>
     </form>
   )
@@ -162,7 +163,7 @@ function SubmitForm({ a, sectionId, pastDue }: { a: MyAssessment; sectionId: num
 function MaterialsTab({ sectionId }: { sectionId: number }) {
   const query = useMaterials(sectionId)
   return (
-    <QueryState query={query} empty={(d) => d.length === 0} emptyText="No materials posted yet.">
+    <QueryState query={query} empty={(d) => d.length === 0} emptyText={t('course.noMaterials')}>
       {(list) => (
         <ul className="list">
           {list.map((m) => (
@@ -191,22 +192,22 @@ function GradeTab({ sectionId }: { sectionId: number }) {
         <>
           <div className="stats">
             <div className="card stat">
-              <span className="muted">Course grade</span>
+              <span className="muted">{t('course.courseGrade')}</span>
               <span className="big">{num(g.finalGrade)} {g.letterGrade}</span>
-              <span className="muted small">out of 100, ungraded work counts as 0</span>
+              <span className="muted small">{t('course.gradeNote')}</span>
             </div>
             {sofar && (
               <div className="card stat">
-                <span className="muted">On graded work so far</span>
+                <span className="muted">{t('course.soFar')}</span>
                 <span className="big">{num(sofar.percent)}%</span>
-                <span className="muted small">{num(sofar.earned)} of {num(sofar.weight)} points graded so far</span>
+                <span className="muted small">{t('course.soFarNote', { earned: num(sofar.earned), weight: num(sofar.weight) })}</span>
               </div>
             )}
           </div>
-          <p className="muted small">Each assessment adds score ÷ max points × weight.</p>
-          {g.breakdown.length === 0 ? <p className="muted">No assessments yet.</p> : (
+          <p className="muted small">{t('course.formula')}</p>
+          {g.breakdown.length === 0 ? <p className="muted">{t('course.noAssessments')}</p> : (
             <table>
-              <thead><tr><th>Assessment</th><th>Score</th><th>Weight</th><th>Adds</th><th>Status</th></tr></thead>
+              <thead><tr><th>{t('col.assessment')}</th><th>{t('col.score')}</th><th>{t('col.weight')}</th><th>{t('col.adds')}</th><th>{t('col.status')}</th></tr></thead>
               <tbody>
                 {g.breakdown.map((b, i) => (
                   <tr key={i}>
@@ -230,10 +231,10 @@ function GradeTab({ sectionId }: { sectionId: number }) {
 // ---------- teachers ----------
 
 function TeachersTab({ enrollment }: { enrollment: MyEnrollment }) {
-  if (enrollment.teachers.length === 0) return <p className="muted">No teacher assigned yet.</p>
+  if (enrollment.teachers.length === 0) return <p className="muted">{t('course.noTeacher')}</p>
   return (
     <div className="stack">
-      {enrollment.teachers.map((t) => <RateTeacher key={t.id} teacher={t} sectionId={enrollment.courseSectionId} />)}
+      {enrollment.teachers.map((x) => <RateTeacher key={x.id} teacher={x} sectionId={enrollment.courseSectionId} />)}
     </div>
   )
 }
@@ -246,22 +247,22 @@ function RateTeacher({ teacher, sectionId }: { teacher: TeacherRef; sectionId: n
   return (
     <article className="card" aria-label={teacher.name}>
       <h3>{teacher.name}</h3>
-      {mutation.isSuccess ? <p className="ok-text" role="status">Thank you, your rating was saved.</p> : (
+      {mutation.isSuccess ? <p className="ok-text" role="status">{t('course.rated')}</p> : (
         <form onSubmit={(e) => { e.preventDefault(); mutation.mutate() }}>
-          <p className="muted small">Rate this teacher for this course. You can do it once, and it can't be changed.</p>
-          <div className="stars" role="radiogroup" aria-label="Rating">
+          <p className="muted small">{t('course.rateNote')}</p>
+          <div className="stars" role="radiogroup" aria-label={t('course.rating')}>
             {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} of 5`}
+              <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={t('course.ofFive', { n })}
                       className={n <= rating ? 'star on' : 'star'} onClick={() => setRating(n)}>★</button>
             ))}
           </div>
           <label>
-            Comment (optional)
+            {t('course.comment')}
             <textarea rows={2} value={comment} maxLength={1000} onChange={(e) => setComment(e.target.value)} />
           </label>
           {mutation.isError && <p className="error" role="alert">{mutation.error.message}</p>}
           <button type="submit" disabled={rating === 0 || mutation.isPending}>
-            {mutation.isPending ? 'Saving…' : 'Send rating'}
+            {mutation.isPending ? t('form.saving') : t('course.sendRating')}
           </button>
         </form>
       )}

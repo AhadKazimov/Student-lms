@@ -1,4 +1,7 @@
-// Display helpers. Server dates have no time zone: they are shown as given.
+// Display helpers. Server dates have no time zone: they are shown as given. Names, dates and numbers follow the
+// chosen language (see i18n).
+
+import { hasText, locale, tAny } from '../i18n'
 
 const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']
 
@@ -13,9 +16,10 @@ export function apiDay(date: Date): string {
   return DAYS[(date.getDay() + 6) % 7]
 }
 
-/** "MONDAY" -> "Monday" */
+/** "MONDAY" -> "Monday" (in the chosen language) */
 export function dayName(day: string): string {
-  return day.charAt(0) + day.slice(1).toLowerCase()
+  const key = `day.${day.toUpperCase()}`
+  return hasText(key) ? tAny(key) : day.charAt(0) + day.slice(1).toLowerCase()
 }
 
 /** "09:00:00" -> "09:00" */
@@ -33,12 +37,12 @@ export function parseLocal(value: string): Date {
 
 export function date(value: string | null | undefined): string {
   if (!value) return ''
-  return parseLocal(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+  return parseLocal(value).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 export function dateTime(value: string | null | undefined): string {
   if (!value) return ''
-  return parseLocal(value).toLocaleString(undefined, {
+  return parseLocal(value).toLocaleString(locale(), {
     day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
   })
 }
@@ -49,9 +53,13 @@ export function num(value: number | null | undefined): string {
   return String(Number(value.toFixed(2)))
 }
 
-/** "MIDTERM" -> "Midterm", "IN_PERSON" -> "In person" */
+/**
+ * A value the server sends, for people: "MIDTERM" -> "Midterm" in the chosen language. Values without a text get
+ * "IN_PERSON" -> "In person".
+ */
 export function label(value: string | null | undefined): string {
   if (!value) return ''
+  if (hasText(`enum.${value}`)) return tAny(`enum.${value}`)
   const s = value.replace(/_/g, ' ').toLowerCase()
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
@@ -111,9 +119,4 @@ export function meetingDates(dayOfWeek: string, start: string | null, end: strin
   const dates: string[] = []
   for (; d <= last; d.setDate(d.getDate() + 7)) dates.push(isoDate(d))
   return dates.reverse()
-}
-
-/** "1 student", "2 students". */
-export function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? '' : 's'}`
 }

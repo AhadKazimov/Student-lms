@@ -4,6 +4,7 @@ import { useEmailSettings, useSaveEmailSettings, type EmailSettings } from '../a
 import { changePassword } from '../api/endpoints'
 import { useAuth } from '../auth/useAuth'
 import { label } from '../lib/format'
+import { hasText, t, tAny } from '../i18n'
 
 export function AccountPage() {
   const { user, passwordChanged } = useAuth()
@@ -17,9 +18,9 @@ export function AccountPage() {
   })
 
   const problem =
-    next && next.length < 8 ? 'The new password must be at least 8 characters.'
-      : next.length > 72 ? 'The new password can be at most 72 characters.'
-      : repeat && next !== repeat ? 'The two new passwords do not match.'
+    next && next.length < 8 ? t('password.tooShort')
+      : next.length > 72 ? t('password.tooLong')
+      : repeat && next !== repeat ? t('password.noMatchNew')
       : null
 
   function onSubmit(e: FormEvent) {
@@ -30,30 +31,30 @@ export function AccountPage() {
 
   return (
     <section>
-      <h1>Account</h1>
+      <h1>{t('account.title')}</h1>
       <div className="card narrow">
         <p><strong>{user?.firstName} {user?.lastName}</strong></p>
         <p className="muted">{user?.email} · {label(user?.role)}</p>
       </div>
       <form className="card narrow" onSubmit={onSubmit}>
-        <h2>Change password</h2>
+        <h2>{t('account.changePassword')}</h2>
         <label>
-          Current password
+          {t('account.currentPassword')}
           <input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
         </label>
         <label>
-          New password
+          {t('password.new')}
           <input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
         </label>
         <label>
-          New password again
+          {t('password.again')}
           <input type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />
         </label>
         {problem && <p className="error">{problem}</p>}
         {mutation.isError && <p className="error" role="alert">{mutation.error.message}</p>}
-        {mutation.isSuccess && <p className="ok-text" role="status">Password changed. You are logged out everywhere else.</p>}
+        {mutation.isSuccess && <p className="ok-text" role="status">{t('account.passwordChanged')}</p>}
         <button type="submit" disabled={!current || !next || next !== repeat || problem !== null || mutation.isPending}>
-          {mutation.isPending ? 'Saving…' : 'Change password'}
+          {mutation.isPending ? t('form.saving') : t('account.changePassword')}
         </button>
       </form>
       <EmailChoices />
@@ -65,8 +66,8 @@ export function AccountPage() {
 function EmailChoices() {
   const settings = useEmailSettings()
   const save = useSaveEmailSettings()
-  if (settings.isPending) return <div className="card narrow"><h2>Emails</h2><p className="muted">Loading…</p></div>
-  if (settings.isError) return <div className="card narrow"><h2>Emails</h2><p className="error" role="alert">{settings.error.message}</p></div>
+  if (settings.isPending) return <div className="card narrow"><h2>{t('account.emails')}</h2><p className="muted">{t('common.loading')}</p></div>
+  if (settings.isError) return <div className="card narrow"><h2>{t('account.emails')}</h2><p className="error" role="alert">{settings.error.message}</p></div>
   // Keyed by the saved choices, so the form starts over from them after each save.
   return <EmailForm key={off(settings.data).join()} settings={settings.data} save={save} />
 }
@@ -82,22 +83,22 @@ function EmailForm({ settings, save }: { settings: EmailSettings; save: ReturnTy
   }
 
   return (
-    <form className="card narrow" aria-label="Emails" onSubmit={(e) => { e.preventDefault(); save.mutate(turnedOff) }}>
-      <h2>Emails</h2>
+    <form className="card narrow" aria-label={t('account.emails')} onSubmit={(e) => { e.preventDefault(); save.mutate(turnedOff) }}>
+      <h2>{t('account.emails')}</h2>
       {!settings.emailEnabled && (
-        <p className="muted">The LMS does not send email yet. Your choices apply once it does.</p>
+        <p className="muted">{t('account.emailOff')}</p>
       )}
-      <p className="muted small">Emails say that something happened and link here; they never contain grades or message text.</p>
+      <p className="muted small">{t('account.emailPrivacy')}</p>
       {settings.kinds.map((k) => (
         <label key={k.kind} className="inline">
           <input type="checkbox" checked={!turnedOff.includes(k.kind)} disabled={!k.canTurnOff}
                  onChange={(e) => toggle(k.kind, e.target.checked)} />
-          {k.label}{!k.canTurnOff && <span className="muted small"> (always sent)</span>}
+          {hasText(`emailKind.${k.kind}`) ? tAny(`emailKind.${k.kind}`) : k.label}{!k.canTurnOff && <span className="muted small"> {t('account.alwaysSent')}</span>}
         </label>
       ))}
       {save.isError && <p className="error" role="alert">{save.error.message}</p>}
-      {save.isSuccess && !changed && <p className="ok-text" role="status">Saved.</p>}
-      <button type="submit" disabled={!changed || save.isPending}>{save.isPending ? 'Saving…' : 'Save email choices'}</button>
+      {save.isSuccess && !changed && <p className="ok-text" role="status">{t('common.saved')}</p>}
+      <button type="submit" disabled={!changed || save.isPending}>{save.isPending ? t('form.saving') : t('account.saveEmails')}</button>
     </form>
   )
 }

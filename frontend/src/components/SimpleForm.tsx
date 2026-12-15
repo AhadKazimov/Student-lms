@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { FormError } from './FormError'
+import { t } from '../i18n'
 
 export interface Field {
   name: string
@@ -57,10 +58,10 @@ export function SimpleForm({ title, fields, initial = {}, submitLabel, busy, err
         }
         return (
           <label key={f.name} className={f.wide || f.type === 'textarea' ? 'span-2' : undefined}>
-            {f.label}{!f.required && f.type !== 'select' && <span className="muted small"> (optional)</span>}
+            {f.label}{!f.required && f.type !== 'select' && <span className="muted small"> {t('form.optional')}</span>}
             {f.type === 'select' ? (
               <select {...common} onChange={(e) => set(e.target.value)}>
-                <option value="">{f.required ? 'Choose…' : '—'}</option>
+                <option value="">{f.required ? t('form.choose') : '—'}</option>
                 {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             ) : f.type === 'textarea' ? (
@@ -77,8 +78,8 @@ export function SimpleForm({ title, fields, initial = {}, submitLabel, busy, err
       {problem && <p className="error span-2">{problem}</p>}
       <FormError error={error} onReload={onReload} className="span-2" />
       <div className="row span-2">
-        <button type="submit" disabled={busy || missing || problem !== null}>{busy ? 'Saving…' : submitLabel}</button>
-        {onCancel && <button type="button" className="link" onClick={onCancel}>Cancel</button>}
+        <button type="submit" disabled={busy || missing || problem !== null}>{busy ? t('form.saving') : submitLabel}</button>
+        {onCancel && <button type="button" className="link" onClick={onCancel}>{t('common.cancel')}</button>}
       </div>
     </form>
   )

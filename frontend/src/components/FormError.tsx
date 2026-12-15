@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { isStale } from '../api/client'
+import { t } from '../i18n'
 
 /**
  * A save's error under its form. When someone else saved the record first (a stale version), it offers Reload:
@@ -17,14 +18,14 @@ export function FormError({ error, onReload, className = '' }: {
     if (reloadedFor === error) {
       return (
         <p className={`notice ${className}`.trim()} role="status">
-          Their change is loaded and yours is still in the form. Save again to replace theirs, or Cancel to keep it.
+          {t('form.staleLoaded')}
         </p>
       )
     }
     return (
       <p className={`error ${className}`.trim()} role="alert">
         {message}{' '}
-        <button type="button" className="link" onClick={() => { onReload(); setReloadedFor(error) }}>Reload</button>
+        <button type="button" className="link" onClick={() => { onReload(); setReloadedFor(error) }}>{t('form.reload')}</button>
       </p>
     )
   }

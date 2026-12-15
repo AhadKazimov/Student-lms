@@ -4,13 +4,15 @@ import { Pager } from '../../components/Pager'
 import { QueryState } from '../../components/QueryState'
 import { dateTime, label } from '../../lib/format'
 import { usePage, withoutPage } from '../../lib/usePage'
+import { t } from '../../i18n'
+import { Rich } from '../../i18n/rich'
 
 const STATUSES = [
-  { value: '', label: 'All' },
-  { value: 'WAITING', label: 'Waiting' },
-  { value: 'FAILED', label: 'Failed' },
-  { value: 'SENT', label: 'Sent' },
-]
+  { value: '', label: 'common.all' },
+  { value: 'WAITING', label: 'email.waiting' },
+  { value: 'FAILED', label: 'email.failed' },
+  { value: 'SENT', label: 'email.sent' },
+] as const
 
 /** The email outbox: what is waiting, was sent, or was given up. Never the emails' text. */
 export function EmailPage() {
@@ -29,39 +31,37 @@ export function EmailPage() {
 
   return (
     <section>
-      <h1>Email</h1>
+      <h1>{t('menu.email')}</h1>
       {counts.data && (
         <div className="card">
           {counts.data.emailEnabled ? (
             <p>
-              Email is on. Waiting: <strong>{counts.data.waiting}</strong> · Failed: <strong>{counts.data.failed}</strong>
-              {' '}· Sent in the last day: <strong>{counts.data.sentLastDay}</strong>
+              <Rich k="email.on" values={{ waiting: <strong>{counts.data.waiting}</strong>, failed: <strong>{counts.data.failed}</strong>,
+                                          sent: <strong>{counts.data.sentLastDay}</strong> }} />
             </p>
           ) : (
             <p>
-              <strong>Email is off.</strong> No mail server is set up, so nothing is queued or sent. The README
-              (&ldquo;Email notifications&rdquo;) says how to turn it on.
+              <strong>{t('email.off')}</strong> {t('email.offWhy')}
             </p>
           )}
           <p className="muted small">
-            A failed email is tried again after 1, 5 and 30 minutes, then every hour, and given up a day after it
-            was queued. Login-code emails are not kept readable once sent or given up.
+            {t('email.retries')}
           </p>
         </div>
       )}
       <div className="filters">
         <label>
-          Status
+          {t('col.status')}
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+            {STATUSES.map((s) => <option key={s.value} value={s.value}>{t(s.label)}</option>)}
           </select>
         </label>
       </div>
-      <QueryState query={outbox} empty={(d) => d.total === 0} emptyText="No emails.">
+      <QueryState query={outbox} empty={(d) => d.total === 0} emptyText={t('email.none')}>
         {({ items, total, size }) => (
           <>
             <table>
-              <thead><tr><th>Queued</th><th>To</th><th>Kind</th><th>Subject</th><th>Status</th><th>Tries</th><th>Last problem</th></tr></thead>
+              <thead><tr><th>{t('email.queued')}</th><th>{t('email.to')}</th><th>{t('email.kind')}</th><th>{t('email.subject')}</th><th>{t('col.status')}</th><th>{t('email.tries')}</th><th>{t('email.lastProblem')}</th></tr></thead>
               <tbody>
                 {items.map((e) => (
                   <tr key={e.id}>
@@ -70,9 +70,9 @@ export function EmailPage() {
                     <td>{label(e.kind)}</td>
                     <td>{e.subject}</td>
                     <td>
-                      {e.status === 'SENT' ? `Sent ${dateTime(e.sentAt)}`
-                        : e.status === 'FAILED' ? <strong>Gave up {dateTime(e.failedAt)}</strong>
-                        : e.attempts > 0 ? `Next try ${dateTime(e.sendAfter)}` : 'Waiting'}
+                      {e.status === 'SENT' ? t('email.sentAt', { when: dateTime(e.sentAt) })
+                        : e.status === 'FAILED' ? <strong>{t('email.gaveUp', { when: dateTime(e.failedAt) })}</strong>
+                        : e.attempts > 0 ? t('email.nextTry', { when: dateTime(e.sendAfter) }) : t('email.waiting')}
                     </td>
                     <td>{e.attempts}</td>
                     <td className="small">{e.lastError ?? '–'}</td>

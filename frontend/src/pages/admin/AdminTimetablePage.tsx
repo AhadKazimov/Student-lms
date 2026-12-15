@@ -9,6 +9,7 @@ import { SimpleForm, type Values } from '../../components/SimpleForm'
 import { dayName, isoDate, minutes, time } from '../../lib/format'
 import { useNow } from '../../lib/useNow'
 import { currentSemester } from '../../lib/semesters'
+import { t } from '../../i18n'
 
 const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']
 
@@ -38,8 +39,8 @@ export function AdminTimetablePage() {
     if (v) next.set(k, v); else next.delete(k)
     setParams(next, { replace: true })
   }
-  const teachers = new Map((schedules.data ?? []).flatMap((c) => c.teachers).map((t) => [t.id, t.name]))
-  const shown = (schedules.data ?? []).filter((c) => (!room || c.classroomId === room) && (!teacher || c.teachers.some((t) => t.id === teacher)))
+  const teachers = new Map((schedules.data ?? []).flatMap((c) => c.teachers).map((x) => [x.id, x.name]))
+  const shown = (schedules.data ?? []).filter((c) => (!room || c.classroomId === room) && (!teacher || c.teachers.some((x) => x.id === teacher)))
   const days = DAYS.filter((d, i) => i < 5 || shown.some((c) => c.dayOfWeek === d))
 
   const initial: Values = editing && editing !== 'new' ? {
@@ -50,60 +51,60 @@ export function AdminTimetablePage() {
   return (
     <section>
       <div className="row-between">
-        <h1>Timetable</h1>
-        {editing === null && <button type="button" disabled={!semesterId} onClick={() => { save.reset(); setEditing('new') }}>Add class time</button>}
+        <h1>{t('menu.timetable')}</h1>
+        {editing === null && <button type="button" disabled={!semesterId} onClick={() => { save.reset(); setEditing('new') }}>{t('atime.add')}</button>}
       </div>
       <div className="filters">
         <label>
-          Semester
+          {t('field.semester')}
           <select value={semesterId ?? ''} onChange={(e) => choose('semester', e.target.value)}>
             {(semesters.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </label>
         <label>
-          Room
+          {t('rooms.room')}
           <select value={room ?? ''} onChange={(e) => choose('room', e.target.value)}>
-            <option value="">All rooms</option>
+            <option value="">{t('atime.allRooms')}</option>
             {(rooms.data ?? []).map((r) => <option key={r.id} value={r.id}>{r.building} {r.roomNumber}</option>)}
           </select>
         </label>
         <label>
-          Teacher
+          {t('atime.teacher')}
           <select value={teacher ?? ''} onChange={(e) => choose('teacher', e.target.value)}>
-            <option value="">All teachers</option>
+            <option value="">{t('atime.allTeachers')}</option>
             {[...teachers].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>
       </div>
       {editing !== null && (
-        <SimpleForm key={editing === 'new' ? 'new' : editing.id} title={editing === 'new' ? 'New class time' : 'Edit class time'}
-                    initial={initial} submitLabel={editing === 'new' ? 'Add' : 'Save changes'} busy={save.isPending}
+        <SimpleForm key={editing === 'new' ? 'new' : editing.id} title={editing === 'new' ? t('atime.new') : t('atime.edit')}
+                    initial={initial} submitLabel={editing === 'new' ? t('common.add') : t('common.saveChanges')} busy={save.isPending}
                     error={save.error}
                     onReload={editing === 'new' ? undefined
                       : () => setEditing(schedules.data?.find((c) => c.id === editing.id) ?? editing)}
                     fields={[
-                      { name: 'courseSectionId', label: 'Section', type: 'custom', required: true,
+                      { name: 'courseSectionId', label: t('col.section'), type: 'custom', required: true,
                         render: (value, set) => (
-                          <SearchPicker kind="section" label="Section" required semesterId={semesterId}
-                                        placeholder="Type a course code, e.g. CS101"
+                          <SearchPicker kind="section" label={t('col.section')} required semesterId={semesterId}
+                                        placeholder={t('atime.sectionPlaceholder')}
                                         value={value ? Number(value) : null}
                                         selectedLabel={editing && editing !== 'new' && String(editing.courseSectionId) === value
-                                          ? `${editing.courseCode} section ${editing.sectionCode}` : undefined}
+                                          ? `${editing.courseCode} ${t('common.sectionCode', { code: editing.sectionCode })}` : undefined}
                                         onChange={(o) => set(o ? String(o.id) : '')} />
                         ) },
-                      { name: 'classroomId', label: 'Room', type: 'select', required: true,
-                        options: (rooms.data ?? []).map((r) => ({ value: String(r.id), label: `${r.building} ${r.roomNumber}${r.capacity ? ` (${r.capacity} seats)` : ''}` })) },
-                      { name: 'dayOfWeek', label: 'Day', type: 'select', required: true, options: DAYS.map((d) => ({ value: d, label: dayName(d) })) },
-                      { name: 'startTime', label: 'Starts', type: 'time', required: true },
-                      { name: 'endTime', label: 'Ends', type: 'time', required: true },
+                      { name: 'classroomId', label: t('rooms.room'), type: 'select', required: true,
+                        options: (rooms.data ?? []).map((r) => ({ value: String(r.id), label: `${r.building} ${r.roomNumber}${r.capacity ? ` (${t('atime.seats', { n: r.capacity })})` : ''}` })) },
+                      { name: 'dayOfWeek', label: t('atime.day'), type: 'select', required: true, options: DAYS.map((d) => ({ value: d, label: dayName(d) })) },
+                      { name: 'startTime', label: t('sem.starts'), type: 'time', required: true },
+                      { name: 'endTime', label: t('sem.ends'), type: 'time', required: true },
                     ]}
-                    check={(v) => v.startTime && v.endTime && v.endTime <= v.startTime ? 'The class must end after it starts.' : null}
+                    check={(v) => v.startTime && v.endTime && v.endTime <= v.startTime ? t('atime.endAfterStart') : null}
                     onSubmit={(v) => save.mutate(v, { onSuccess: () => setEditing(null) })}
                     onCancel={() => setEditing(null)} />
       )}
       {remove.isError && <p className="error" role="alert">{remove.error.message}</p>}
       <QueryState query={schedules}>
-        {() => shown.length === 0 ? <p className="muted">No classes here.</p> : (
+        {() => shown.length === 0 ? <p className="muted">{t('atime.none')}</p> : (
           <div className="week">
             {days.map((d) => (
               <div key={d} className="week-day">
@@ -111,12 +112,12 @@ export function AdminTimetablePage() {
                 {shown.filter((c) => c.dayOfWeek === d).sort((a, b) => minutes(a.startTime) - minutes(b.startTime)).map((c) => (
                   <article key={c.id} className="card slot" aria-label={`${c.courseCode} ${c.sectionCode} ${dayName(d)}`}>
                     <strong>{time(c.startTime)}–{time(c.endTime)}</strong>
-                    <span>{c.courseCode} section {c.sectionCode}</span>
+                    <span>{c.courseCode} {t('common.sectionCode', { code: c.sectionCode })}</span>
                     <span className="muted small">{c.building} {c.roomNumber}</span>
-                    <span className="muted small">{c.teachers.map((t) => t.name).join(', ') || 'No teacher'}</span>
+                    <span className="muted small">{c.teachers.map((x) => x.name).join(', ') || t('atime.noTeacher')}</span>
                     <span className="row">
-                      <button type="button" className="link" onClick={() => { save.reset(); setEditing(c) }}>Edit</button>
-                      <ConfirmButton label="Delete" danger question="Delete this class time?" confirmLabel="Delete"
+                      <button type="button" className="link" onClick={() => { save.reset(); setEditing(c) }}>{t('common.edit')}</button>
+                      <ConfirmButton label={t('common.delete')} danger question={t('atime.deleteQ')} confirmLabel={t('common.delete')}
                                      busy={remove.isPending} onConfirm={() => remove.mutate(c.id)} />
                     </span>
                   </article>
