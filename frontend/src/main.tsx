@@ -6,6 +6,10 @@ import { ApiError } from './api/client'
 import App from './App.tsx'
 import { AuthProvider } from './auth/AuthContext'
 import './index.css'
+import { applyTheme, storedTheme } from './theme'
+
+// Before the first paint, so a dark pick does not flash light.
+applyTheme(storedTheme())
 
 const queryClient = new QueryClient({
   defaultOptions: {

@@ -9,6 +9,13 @@ import com.educationalproject.studentlms.entity.TeacherCourseSection;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface TeacherCourseSectionRepository extends JpaRepository<TeacherCourseSection, Integer> {
+
+    /** Sections this teacher is assigned to whose final grades are not submitted yet. */
+    @Query("""
+            select count(t) from TeacherCourseSection t
+            where t.teacher.id = :teacherId and t.courseSection.gradesSubmittedAt is null
+            """)
+    long countUnfinishedByTeacherId(@Param("teacherId") Integer teacherId);
     boolean existsByTeacherIdAndCourseSectionId(Integer teacherId, Integer courseSectionId);
 
     @Query("""

@@ -12,6 +12,13 @@ import java.util.List;
 import java.util.Optional;
 
 public interface EnrollmentRepository extends JpaRepository<Enrollment, Integer> {
+
+    /** Active enrollments of this student in sections whose final grades are not submitted yet. */
+    @Query("""
+            select count(e) from Enrollment e
+            where e.student.id = :studentId and e.status = 'ACTIVE' and e.courseSection.gradesSubmittedAt is null
+            """)
+    long countUnfinishedByStudentId(@Param("studentId") Integer studentId);
     boolean existsByStudentIdAndCourseSectionId(Integer studentId, Integer courseSectionId);
     List<Enrollment> findByStudentId(Integer studentId);
     Optional<Enrollment> findByStudentIdAndCourseSectionId(Integer studentId, Integer courseSectionId);

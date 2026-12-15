@@ -275,7 +275,7 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 | GET | `/api/admin/students` | | All students |
 | GET | `/api/admin/students/{id}` | | One student with details |
 | GET | `/api/admin/students/{id}/transcript` | | Read only: counts submitted sections only |
-| GET | `/api/admin/teachers` | | All teachers |
+| GET | `/api/admin/teachers` | | All current teachers (accounts moved to another role are left out) |
 | GET | `/api/admin/teachers/{id}/feedback` | | Ratings and comments (student not shown) |
 | GET | `/api/admin/departments` | | Id, code, name |
 | GET | `/api/admin/specializations` | | With their department |
@@ -327,6 +327,7 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 | POST | `/api/admin/users/{id}/deactivate` | | Blocks login; the user's tokens stop working at once. You cannot deactivate yourself |
 | POST | `/api/admin/users/{id}/activate` | | |
 | POST | `/api/admin/users/{id}/reset-code` | | A one-time login code (`code`, `expiresAt`) for someone who forgot their password, shown only in this reply. Their old password stops working and their sessions end |
+| POST | `/api/admin/users/{id}/role` | `role` (`STUDENT`, `TEACHER`, `ADMIN`); for a role the account never had: a new student needs `specializationId`, `admissionYear` and `universityNumber` (if the account has none), a new teacher needs `departmentId`, optional `academicTitle`, `officeNumber` | See **Changing a role** under Rules |
 
 ### Teacher (`TEACHER` role)
 
@@ -479,6 +480,14 @@ The login page then shows **Sign in with Microsoft**. How it works:
 - **Old sessions end.** Changing a password, or an admin issuing a code, makes every token issued before it invalid. Each token carries the password-change time it was issued under and must match it exactly, so even a token from the same second is refused.
 - **Password rules:** 8 to 72 characters, not your email address (or the part before `@`), and not one of the most common passwords.
 
+### Changing a role
+- An admin can move an account between student, teacher and admin (Users page, **Change role…**).
+- **Nothing is deleted.** A student keeps their student record (grades, transcript) and a teacher keeps their teacher record (sections taught, ratings). Moving the account back picks the same record up again, so details are asked only for a role it never had.
+- **Unfinished work comes first.** It is refused (409) while the account is a student enrolled in, or a teacher assigned to, a section whose grades are not submitted: drop them or assign another teacher first, or wait until the grades are submitted.
+- Admins cannot change their own role, so another admin is always left to undo a mistake.
+- Every session of the account ends, so the new menu and rights apply at its next login. The change is recorded in the audit log (`ROLE_CHANGED`).
+- A former teacher is no longer listed or assignable as a teacher.
+
 ### Timetable
 A new class schedule is rejected with 409 when, on the same day and at an overlapping time:
 - the **room** is already booked in the same semester,
@@ -495,10 +504,10 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 566 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-four test classes need MySQL running with the settings above:
+Backend: 573 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-four test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
-- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `SampleDataDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.
+- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `RoleChangeDbTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `SampleDataDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.
 - `HardeningFlowTest` runs the login and grade rules end to end over HTTP, through the real security filters: a new account's one-time code, the forced password change, old sessions ending, the login limit, and submitting, locking and reopening grades with the audit log. It also runs in a rolled-back transaction.
 
 Load test of enrollment at the start of a term: `powershell -ExecutionPolicy Bypass -File scripts\load-test.ps1`. It builds its own scratch database (`lms_load`), runs 2,000 students against 40 sections with Gatling, checks that no section went over capacity, and drops the database again. It is not part of `mvnw test`; results and findings are in [docs/load-test.md](docs/load-test.md).

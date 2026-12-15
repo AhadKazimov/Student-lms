@@ -1,5 +1,8 @@
 package com.educationalproject.studentlms.controller;
 
+import com.educationalproject.studentlms.dto.ChangeRoleRequest;
+import com.educationalproject.studentlms.service.RoleChangeService;
+
 import com.educationalproject.studentlms.dto.OneTimeCodeResponse;
 import com.educationalproject.studentlms.dto.UserAccountResponse;
 import com.educationalproject.studentlms.service.AccountService;
@@ -13,15 +16,17 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Admin control over login accounts: activate, deactivate, issue a one-time login code. */
+/** Admin control over login accounts: activate, deactivate, change role, issue a one-time login code. */
 @RestController
 @RequestMapping("/api/admin/users")
 public class AdminUserController {
 
     private final AccountService accountService;
+    private final RoleChangeService roleChangeService;
 
-    public AdminUserController(AccountService accountService) {
+    public AdminUserController(AccountService accountService, RoleChangeService roleChangeService) {
         this.accountService = accountService;
+        this.roleChangeService = roleChangeService;
     }
 
     @GetMapping("/{id}")
@@ -37,6 +42,17 @@ public class AdminUserController {
     @PostMapping("/{id}/activate")
     public ResponseEntity<UserAccountResponse> activate(@PathVariable Integer id, Authentication authentication) {
         return ResponseEntity.ok(accountService.setActive(authentication.getName(), id, true));
+    }
+
+    /**
+     * Moves the account to another role (STUDENT, TEACHER or ADMIN). Their old records are kept, and their
+     * sessions end so the new menu applies at their next login. See RoleChangeService for the rules.
+     */
+    @PostMapping("/{id}/role")
+    public ResponseEntity<UserAccountResponse> changeRole(@PathVariable Integer id,
+                                                          @RequestBody ChangeRoleRequest request,
+                                                          Authentication authentication) {
+        return ResponseEntity.ok(roleChangeService.changeRole(authentication.getName(), id, request));
     }
 
     /**

@@ -84,6 +84,7 @@ class AdminAcademicControllerTest {
         User teacherUser = new User();
         teacherUser.setFirstName("Nigar");
         teacherUser.setLastName("Huseynova");
+        teacherUser.setRole(User.Role.TEACHER);
         teacher.setUser(teacherUser);
         CourseSection section = new CourseSection();
         section.setId(5);

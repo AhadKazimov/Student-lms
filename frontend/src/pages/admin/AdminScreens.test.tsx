@@ -128,6 +128,62 @@ describe('users', () => {
     expect(screen.queryByRole('button', { name: 'Email login code' })).not.toBeInTheDocument()
   })
 
+  it('changes a student into a teacher, asking for teacher details, and shows a refusal', async () => {
+    let refuse = true
+    const server = adminBackend({
+      'GET /api/admin/users': () => paged(users),
+      'GET /api/admin/specializations': () => ok([]),
+      'GET /api/admin/departments': () => ok([{ id: 7, code: 'CS', name: 'Computer Science' }]),
+      'POST /api/admin/users/3/role': () => refuse
+        ? fail(409, 'Ali Valiyev is enrolled in 1 section whose grades are not submitted yet.')
+        : ok({ id: 3, role: 'TEACHER' }),
+    })
+    renderApp('/admin/users')
+    const user = userEvent.setup()
+
+    const me = within(await screen.findByRole('table')).getByText('System Admin').closest('tr')!
+    expect(within(me).queryByRole('button', { name: 'Change role…' })).not.toBeInTheDocument()
+    const ali = screen.getByRole('link', { name: 'Ali Valiyev' }).closest('tr')!
+    await user.click(within(ali).getByRole('button', { name: 'Change role…' }))
+
+    await user.selectOptions(screen.getByLabelText(/Change Ali Valiyev from student to/), 'TEACHER')
+    const form = screen.getByRole('form', { name: 'Make Ali Valiyev a teacher' })
+    await user.selectOptions(within(form).getByLabelText('Department'), '7')
+    await user.type(within(form).getByLabelText(/Academic title/), 'Lecturer')
+    await user.click(within(form).getByRole('button', { name: 'Change role' }))
+    expect(await within(form).findByRole('alert')).toHaveTextContent('enrolled in 1 section')
+
+    refuse = false
+    await user.click(within(form).getByRole('button', { name: 'Change role' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Ali Valiyev is now a teacher.')
+    expect(server.calls.filter((c) => c.path === '/api/admin/users/3/role').at(-1)?.body).toEqual({
+      role: 'TEACHER', specializationId: null, admissionYear: null, universityNumber: null,
+      departmentId: 7, academicTitle: 'Lecturer', officeNumber: null,
+    })
+  })
+
+  it('asks for no details when the account had the role before', async () => {
+    const former = { ...users[1], role: 'ADMIN', teacherId: 1 }
+    const server = adminBackend({
+      'GET /api/admin/users': () => paged([users[0], former]),
+      'GET /api/admin/specializations': () => ok([]),
+      'GET /api/admin/departments': () => ok([]),
+      'POST /api/admin/users/2/role': () => ok({ id: 2, role: 'TEACHER' }),
+    })
+    renderApp('/admin/users')
+    const user = userEvent.setup()
+
+    const row = within(await screen.findByRole('table')).getByText('Nigar Huseynova').closest('tr')!
+    await user.click(within(row).getByRole('button', { name: 'Change role…' }))
+    await user.selectOptions(screen.getByLabelText(/Change Nigar Huseynova from admin to/), 'TEACHER')
+    const form = screen.getByRole('form', { name: 'Make Nigar Huseynova a teacher' })
+    expect(within(form).queryByLabelText('Department')).not.toBeInTheDocument()
+    await user.click(within(form).getByRole('button', { name: 'Change role' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Nigar Huseynova is now a teacher.')
+    expect((server.calls.find((c) => c.method === 'POST')?.body as { role: string }).role).toBe('TEACHER')
+  })
+
   it('emails a login code when email is on', async () => {
     const server = adminBackend({
       'GET /api/admin/users': () => paged(users),

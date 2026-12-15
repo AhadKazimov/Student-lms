@@ -133,6 +133,10 @@ public class AdminAcademicService {
 
         Teacher teacher = teacherRepository.findById(request.getTeacherId())
                 .orElseThrow(() -> new IllegalArgumentException("Teacher not found: " + request.getTeacherId()));
+        if (teacher.getUser().getRole() != com.educationalproject.studentlms.entity.User.Role.TEACHER) {
+            throw new IllegalStateException(teacher.getUser().getFirstName() + " " + teacher.getUser().getLastName()
+                    + " is no longer a teacher");
+        }
         CourseSection section = courseSectionRepository.findById(request.getCourseSectionId())
                 .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + request.getCourseSectionId()));
 

@@ -90,6 +90,11 @@ public class AccountService {
      * Now, in whole seconds (the column has no fractions), but always later than the previous change: tokens
      * are tied to this value, so two changes within one second must still get different values.
      */
+    /** Ends every session of this account: tokens issued before now are refused. The caller saves the user. */
+    void endSessions(User user) {
+        user.setPasswordChangedAt(nextChangeTime(user));
+    }
+
     private LocalDateTime nextChangeTime(User user) {
         LocalDateTime now = LocalDateTime.now(clock).withNano(0);
         LocalDateTime previous = user.getPasswordChangedAt();

@@ -57,7 +57,9 @@ public class AdminController {
 
     @GetMapping("/teachers")
     public ResponseEntity<List<TeacherResponse>> getAllTeachers() {
+        // A teacher record stays when its account moves to another role; only current teachers are listed.
         List<TeacherResponse> teachers = teacherRepository.findAll().stream()
+                .filter(t -> t.getUser().getRole() == com.educationalproject.studentlms.entity.User.Role.TEACHER)
                 .map(this::toTeacherResponse)
                 .toList();
         return ResponseEntity.ok(teachers);

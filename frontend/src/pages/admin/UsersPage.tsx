@@ -92,8 +92,12 @@ function UserRow({ u }: { u: AdminUser }) {
   const toggle = useWrite(() => ({ method: 'POST', path: admin(`/users/${u.id}/${u.active ? 'deactivate' : 'activate'}`) }))
   const issue = useWrite((email: boolean) => ({ method: 'POST', path: admin(`/users/${u.id}/reset-code${email ? '?email=true' : ''}`) }))
   const emailOn = useEmailCounts().data?.emailEnabled === true
+  const [changingRole, setChangingRole] = useState(false)
+  const [roleChanged, setRoleChanged] = useState<string | null>(null)
   const name = `${u.firstName} ${u.lastName}`
-  const link = u.studentId ? `/admin/students/${u.studentId}` : u.teacherId ? `/admin/teachers/${u.teacherId}` : null
+  // Someone who changed role keeps their old record too; link the one for the role they have now.
+  const link = u.role === 'STUDENT' && u.studentId ? `/admin/students/${u.studentId}`
+    : u.role === 'TEACHER' && u.teacherId ? `/admin/teachers/${u.teacherId}` : null
 
   return (
     <>
@@ -114,6 +118,11 @@ function UserRow({ u }: { u: AdminUser }) {
                            question={`Give ${name} a one-time login code? Their current password stops working and they are logged out everywhere.`}
                            onConfirm={() => issue.mutate(false)} />
           )}
+          {u.id !== me?.id && !changingRole && (
+            <button type="button" className="link" onClick={() => { setRoleChanged(null); setChangingRole(true) }}>
+              Change role…
+            </button>
+          )}
           {u.id !== me?.id && emailOn && (
             <ConfirmButton label="Email login code" busy={issue.isPending} confirmLabel="Issue and email"
                            question={`Email ${name} a one-time login code at ${u.email}? Their current password stops working and they are logged out everywhere.`}
@@ -121,6 +130,13 @@ function UserRow({ u }: { u: AdminUser }) {
           )}
         </td>
       </tr>
+      {changingRole && (
+        <tr><td colSpan={6}>
+          <ChangeRole u={u} onCancel={() => setChangingRole(false)}
+                      onDone={(msg) => { setChangingRole(false); setRoleChanged(msg) }} />
+        </td></tr>
+      )}
+      {roleChanged && <tr><td colSpan={6}><p className="ok-text" role="status">{roleChanged}</p></td></tr>}
       {(toggle.isError || issue.isError || issue.isSuccess) && (
         <tr><td colSpan={6}>
           {toggle.isError && <p className="error" role="alert">{toggle.error.message}</p>}
@@ -129,6 +145,67 @@ function UserRow({ u }: { u: AdminUser }) {
         </td></tr>
       )}
     </>
+  )
+}
+
+const ROLES = [
+  { value: 'STUDENT', label: 'Student' },
+  { value: 'TEACHER', label: 'Teacher' },
+  { value: 'ADMIN', label: 'Admin' },
+]
+
+/**
+ * Moves an account to another role. Records they already have (as a former student or teacher) are reused, so
+ * details are asked only for a role they never had. The server refuses while they still study or teach in a
+ * section whose grades are not submitted.
+ */
+function ChangeRole({ u, onDone, onCancel }: { u: AdminUser; onDone: (msg: string) => void; onCancel: () => void }) {
+  const choices = ROLES.filter((r) => r.value !== u.role)
+  const [role, setRole] = useState(choices[0].value)
+  const specs = useSpecializations()
+  const depts = useDepartments()
+  const change = useWrite((v: Values) => ({ method: 'POST', path: admin(`/users/${u.id}/role`), body: {
+    role,
+    specializationId: optNum(v.specializationId ?? ''), admissionYear: optNum(v.admissionYear ?? ''),
+    universityNumber: opt(v.universityNumber ?? ''), departmentId: optNum(v.departmentId ?? ''),
+    academicTitle: opt(v.academicTitle ?? ''), officeNumber: opt(v.officeNumber ?? ''),
+  } }))
+  const name = `${u.firstName} ${u.lastName}`
+  const newRecord = (role === 'STUDENT' && !u.studentId) || (role === 'TEACHER' && !u.teacherId)
+
+  const fields: Field[] = role === 'STUDENT' && !u.studentId ? [
+    ...(u.universityNumber ? [] : [{ name: 'universityNumber', label: 'University number', required: true, maxLength: 50 }]),
+    { name: 'specializationId', label: 'Specialization', type: 'select', required: true,
+      options: (specs.data ?? []).map((s) => ({ value: String(s.id), label: `${s.name} (${s.departmentCode})` })) },
+    { name: 'admissionYear', label: 'Admission year', type: 'number', required: true, min: 1950, max: LATEST_ADMISSION_YEAR },
+  ] : role === 'TEACHER' && !u.teacherId ? [
+    { name: 'departmentId', label: 'Department', type: 'select', required: true,
+      options: (depts.data ?? []).map((d) => ({ value: String(d.id), label: `${d.name} (${d.code})` })) },
+    { name: 'academicTitle', label: 'Academic title', maxLength: 100 },
+    { name: 'officeNumber', label: 'Office', maxLength: 50 },
+  ] : []
+  const roleName = (ROLES.find((r) => r.value === role)?.label ?? role).toLowerCase()
+
+  return (
+    <div className="card">
+      <label>
+        Change {name} from {label(u.role).toLowerCase()} to
+        <select value={role} onChange={(e) => { setRole(e.target.value); change.reset() }}>
+          {choices.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+        </select>
+      </label>
+      <p className="muted">
+        {newRecord ? `They have never been a ${roleName}, so their ${roleName} details are needed. ` : ''}
+        Their grades, sections and history stay as they are. They are logged out everywhere and see the {roleName} menu
+        at their next login. This is refused while they still study or teach in a section whose grades are not
+        submitted.
+      </p>
+      <SimpleForm key={role} title={`Make ${name} ${role === 'ADMIN' ? 'an' : 'a'} ${roleName}`} fields={fields}
+                  submitLabel="Change role" busy={change.isPending}
+                  error={change.isError ? change.error.message : null}
+                  onSubmit={(v) => change.mutate(v, { onSuccess: () => onDone(`${name} is now ${role === 'ADMIN' ? 'an' : 'a'} ${roleName}.`) })}
+                  onCancel={onCancel} />
+    </div>
   )
 }
 
