@@ -129,10 +129,13 @@ jobs:
       - name: Start (app + MySQL)
         run: docker compose up -d
 
+      # The port opens (and "Started ..." is logged) before the admin account and the sample data are loaded;
+      # "Student LMS is ready." comes after both (config/ReadyLog.java).
       - name: Wait for the app
         run: |
           for i in $(seq 1 90); do
-            curl -sf -o /dev/null http://localhost:8080/ && { echo "up after $((i*2)) s"; exit 0; }
+            docker compose logs app 2>/dev/null | grep -q 'Student LMS is ready\.' \
+              && curl -sf -o /dev/null http://localhost:8080/ && { echo "up after $((i*2)) s"; exit 0; }
             sleep 2
           done
           echo "app did not start"; exit 1
