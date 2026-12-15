@@ -38,11 +38,13 @@ import { TeacherSectionsPage } from './pages/teacher/TeacherSectionsPage'
 const student = (el: ReactNode) => <RequireAuth roles={['STUDENT']}>{el}</RequireAuth>
 const teacher = (el: ReactNode) => <RequireAuth roles={['TEACHER']}>{el}</RequireAuth>
 const adminOnly = (el: ReactNode) => <RequireAuth roles={['ADMIN']}>{el}</RequireAuth>
+/** Admin screens the registrar uses too; their admin-only parts hide themselves (useIsAdmin). */
+const office = (el: ReactNode) => <RequireAuth roles={['ADMIN', 'REGISTRAR']}>{el}</RequireAuth>
 
 /** The home page depends on who is logged in. */
 function Home() {
   const { user } = useAuth()
-  if (user?.role === 'ADMIN') return <AdminDashboard />
+  if (user?.role === 'ADMIN' || user?.role === 'REGISTRAR') return <AdminDashboard />
   return user?.role === 'TEACHER' ? <TeacherDashboard /> : <DashboardPage />
 }
 
@@ -67,18 +69,18 @@ export default function App() {
         <Route path="exams" element={teacher(<ExamsPage />)} />
         <Route path="ratings" element={teacher(<RatingsPage />)} />
         {/* admin */}
-        <Route path="admin/users" element={adminOnly(<UsersPage />)} />
-        <Route path="admin/students/:studentId" element={adminOnly(<AdminStudentPage />)} />
-        <Route path="admin/teachers/:teacherId" element={adminOnly(<AdminTeacherPage />)} />
-        <Route path="admin/courses" element={adminOnly(<AdminCoursesPage />)} />
-        <Route path="admin/sections" element={adminOnly(<SectionsPage />)} />
-        <Route path="admin/sections/:sectionId" element={adminOnly(<AdminSectionPage />)} />
-        <Route path="admin/timetable" element={adminOnly(<AdminTimetablePage />)} />
-        <Route path="admin/rooms" element={adminOnly(<RoomsPage />)} />
+        <Route path="admin/users" element={office(<UsersPage />)} />
+        <Route path="admin/students/:studentId" element={office(<AdminStudentPage />)} />
+        <Route path="admin/teachers/:teacherId" element={office(<AdminTeacherPage />)} />
+        <Route path="admin/courses" element={office(<AdminCoursesPage />)} />
+        <Route path="admin/sections" element={office(<SectionsPage />)} />
+        <Route path="admin/sections/:sectionId" element={office(<AdminSectionPage />)} />
+        <Route path="admin/timetable" element={office(<AdminTimetablePage />)} />
+        <Route path="admin/rooms" element={office(<RoomsPage />)} />
         <Route path="admin/semesters" element={adminOnly(<SemestersPage />)} />
         <Route path="admin/exams" element={adminOnly(<AdminExamsPage />)} />
         <Route path="admin/audit" element={adminOnly(<AuditPage />)} />
-        <Route path="admin/import" element={adminOnly(<ImportPage />)} />
+        <Route path="admin/import" element={office(<ImportPage />)} />
         <Route path="admin/email" element={adminOnly(<EmailPage />)} />
         <Route path="admin/messages" element={adminOnly(<MessageReportsPage />)} />
         {/* everyone */}

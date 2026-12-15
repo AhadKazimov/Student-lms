@@ -4,6 +4,7 @@ import { useSections, useStudent, useStudentTranscript, useTeacherRatings, useTe
 import { Pager } from '../../components/Pager'
 import { QueryState } from '../../components/QueryState'
 import { label, num } from '../../lib/format'
+import { useIsAdmin } from '../../auth/useAuth'
 
 export function AdminStudentPage() {
   const id = Number(useParams().studentId)
@@ -56,7 +57,8 @@ export function AdminTeacherPage() {
   const teachers = useTeachers()
   const [page, setPage] = useState(0)
   const sections = useSections({ teacherId: id, page })
-  const ratings = useTeacherRatings(id)
+  const isAdmin = useIsAdmin()
+  const ratings = useTeacherRatings(id, isAdmin)
   const t = teachers.data?.find((x) => x.teacherId === id)
   const average = ratings.data?.length ? ratings.data.reduce((a, r) => a + r.rating, 0) / ratings.data.length : null
 
@@ -89,8 +91,8 @@ export function AdminTeacherPage() {
           </>
         )}
       </QueryState>
-      <h2>Ratings</h2>
-      <QueryState query={ratings} empty={(d) => d.length === 0} emptyText="No ratings yet.">
+      {isAdmin && <h2>Ratings</h2>}
+      {isAdmin && <QueryState query={ratings} empty={(d) => d.length === 0} emptyText="No ratings yet.">
         {(list) => (
           <>
             <p>Average <strong>{num(average)} / 5</strong> from {list.length}</p>
@@ -104,7 +106,7 @@ export function AdminTeacherPage() {
             </ul>
           </>
         )}
-      </QueryState>
+      </QueryState>}
     </section>
   )
 }

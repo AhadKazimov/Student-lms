@@ -397,7 +397,7 @@ CREATE TABLE `users` (
   `email` varchar(150) NOT NULL,
   `phone` varchar(30) DEFAULT NULL,
   `password_hash` varchar(255) NOT NULL,
-  `role` varchar(20) NOT NULL COMMENT 'ADMIN, TEACHER, STUDENT',
+  `role` varchar(20) NOT NULL COMMENT 'ADMIN, REGISTRAR, TEACHER, STUDENT',
   `university_number` varchar(50) DEFAULT NULL,
   `is_active` tinyint(1) DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,

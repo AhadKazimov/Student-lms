@@ -218,7 +218,7 @@ class AdminTermDbTest {
         void unknownRoleIsBadRequest() {
             assertThatThrownBy(() -> catalog.users("janitor", null, null, null).items())
                     .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessage("role must be one of ADMIN, TEACHER, STUDENT");
+                    .hasMessage("role must be one of ADMIN, REGISTRAR, TEACHER, STUDENT");
         }
     }
 

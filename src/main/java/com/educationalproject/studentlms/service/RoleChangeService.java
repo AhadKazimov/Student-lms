@@ -26,7 +26,7 @@ import static com.educationalproject.studentlms.service.AuditService.event;
 import static com.educationalproject.studentlms.service.AuditService.values;
 
 /**
- * The admin moves an account between student, teacher and admin.
+ * The admin moves an account between student, teacher, registrar and admin.
  *
  * <ul>
  *   <li>Nothing is deleted. A student keeps their student record (grades, transcript) and a teacher keeps their
@@ -87,7 +87,7 @@ public class RoleChangeService {
         Integer profileId = switch (wanted) {
             case STUDENT -> studentProfile(user, request).getId();
             case TEACHER -> teacherProfile(user, request).getId();
-            case ADMIN -> null;
+            case ADMIN, REGISTRAR -> null;
         };
 
         user.setRole(wanted);

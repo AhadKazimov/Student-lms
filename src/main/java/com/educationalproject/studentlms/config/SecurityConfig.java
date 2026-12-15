@@ -75,8 +75,19 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**", "/error").permitAll()
                         // API docs: they describe the endpoints, not data; every call still needs a token
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .requestMatchers("/api/students/register", "/api/teachers/register").hasRole("ADMIN")
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/students/register", "/api/teachers/register").hasAnyRole("ADMIN", "REGISTRAR")
+                        // Whether email is on (and how much waits), so a registrar can offer to email login codes.
+                        .requestMatchers(HttpMethod.GET, "/api/admin/email/counts").hasAnyRole("ADMIN", "REGISTRAR")
+                        // Admin only: oversight (audit log, email, exam papers, message moderation, ratings),
+                        // reopening submitted grades, roles, and the terms themselves.
+                        .requestMatchers("/api/admin/audit/**", "/api/admin/email/**", "/api/admin/exams/**",
+                                "/api/admin/messages/**", "/api/admin/course-sections/*/reopen-grades",
+                                "/api/admin/users/*/role", "/api/admin/teachers/*/feedback").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/admin/academic-years/**", "/api/admin/semesters/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/admin/academic-years/**", "/api/admin/semesters/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/admin/academic-years/**", "/api/admin/semesters/**").hasRole("ADMIN")
+                        // Everything else under /api/admin: the registrar's office work too (see README, Roles).
+                        .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "REGISTRAR")
                         .requestMatchers("/api/teacher/**").hasRole("TEACHER")
                         .requestMatchers("/api/student/**").hasRole("STUDENT")
                         .requestMatchers("/api/messages/**", "/api/account/**").authenticated()

@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { useAdminExams, useDashboard, useSemesters } from '../../api/adminApi'
+import { useIsAdmin } from '../../auth/useAuth'
 import { QueryState } from '../../components/QueryState'
 import { isoDate, label } from '../../lib/format'
 import { currentSemester } from '../../lib/semesters'
@@ -11,7 +12,8 @@ export function AdminDashboard() {
   const current = semesters.data ? currentSemester(semesters.data, today) : undefined
   // Counted on the server: the lists may be far too long to load here.
   const dash = useDashboard(current?.id ?? null, semesters.isSuccess)
-  const exams = useAdminExams()
+  const isAdmin = useIsAdmin()
+  const exams = useAdminExams(isAdmin)
   const d = dash.data
   const pending = (exams.data ?? []).filter((e) => e.status === 'PENDING')
   const more = (shown: number, all: number) => all > shown && (
@@ -30,17 +32,19 @@ export function AdminDashboard() {
         </div>
       </div>
       <div className="grid-2">
-        <div className="card">
-          <h2>Exam papers to review</h2>
-          <QueryState query={exams} empty={() => pending.length === 0} emptyText="Nothing waiting.">
-            {() => (
-              <ul className="list">
-                {pending.map((e) => <li key={e.examId}>{e.courseCode}: {label(e.examType)}</li>)}
-                <li><Link to="/admin/exams">Review them</Link></li>
-              </ul>
-            )}
-          </QueryState>
-        </div>
+        {isAdmin && (
+          <div className="card">
+            <h2>Exam papers to review</h2>
+            <QueryState query={exams} empty={() => pending.length === 0} emptyText="Nothing waiting.">
+              {() => (
+                <ul className="list">
+                  {pending.map((e) => <li key={e.examId}>{e.courseCode}: {label(e.examType)}</li>)}
+                  <li><Link to="/admin/exams">Review them</Link></li>
+                </ul>
+              )}
+            </QueryState>
+          </div>
+        )}
         <div className="card">
           <h2>Sections without a teacher</h2>
           <QueryState query={dash} empty={(x) => x.withoutTeacherCount === 0} emptyText="Every section has a teacher.">

@@ -1,6 +1,6 @@
 // Shapes of the backend's JSON responses used by the app.
 
-export type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
+export type Role = 'ADMIN' | 'REGISTRAR' | 'TEACHER' | 'STUDENT'
 
 export interface LoginResponse {
   token: string

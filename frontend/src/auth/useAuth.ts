@@ -26,3 +26,11 @@ export function useAuth(): AuthState {
   if (!ctx) throw new Error('useAuth must be used inside AuthProvider')
   return ctx
 }
+
+/**
+ * True for admins only. Registrars share the admin screens but not the admin-only parts: audit log, email, exam
+ * papers, message reports, ratings, reopening grades, roles, editing terms, and admin or registrar accounts.
+ */
+export function useIsAdmin(): boolean {
+  return useAuth().user?.role === 'ADMIN'
+}

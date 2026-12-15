@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { admin, opt, optNum, useDepartments, useSpecializations, useUsers, useWrite } from '../../api/adminApi'
 import type { AdminUser } from '../../api/adminTypes'
 import { useEmailCounts } from '../../api/emailApi'
-import { useAuth } from '../../auth/useAuth'
+import { useAuth, useIsAdmin } from '../../auth/useAuth'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { QueryState } from '../../components/QueryState'
 import { SimpleForm, type Field, type Values } from '../../components/SimpleForm'
@@ -53,6 +53,7 @@ export function UsersPage() {
               <option value="">Everyone</option>
               <option value="STUDENT">Students</option>
               <option value="TEACHER">Teachers</option>
+              <option value="REGISTRAR">Registrars</option>
               <option value="ADMIN">Admins</option>
             </select>
           </label>
@@ -89,6 +90,9 @@ export function UsersPage() {
 
 function UserRow({ u }: { u: AdminUser }) {
   const { user: me } = useAuth()
+  const isAdmin = useIsAdmin()
+  // A registrar manages student and teacher accounts only; nobody manages their own here.
+  const mayManage = u.id !== me?.id && (isAdmin || u.role === 'STUDENT' || u.role === 'TEACHER')
   const toggle = useWrite(() => ({ method: 'POST', path: admin(`/users/${u.id}/${u.active ? 'deactivate' : 'activate'}`) }))
   const issue = useWrite((email: boolean) => ({ method: 'POST', path: admin(`/users/${u.id}/reset-code${email ? '?email=true' : ''}`) }))
   const emailOn = useEmailCounts().data?.emailEnabled === true
@@ -108,22 +112,22 @@ function UserRow({ u }: { u: AdminUser }) {
         <td>{u.universityNumber ?? '–'}</td>
         <td>{u.active ? 'Active' : <strong>Deactivated</strong>}</td>
         <td className="actions">
-          {u.id !== me?.id && (
+          {mayManage && (
             <ConfirmButton label={u.active ? 'Deactivate' : 'Activate'} danger={u.active} busy={toggle.isPending}
                            question={u.active ? `Deactivate ${name}? They can no longer log in.` : `Let ${name} log in again?`}
                            confirmLabel={u.active ? 'Deactivate' : 'Activate'} onConfirm={() => toggle.mutate(undefined)} />
           )}
-          {u.id !== me?.id && (
+          {mayManage && (
             <ConfirmButton label="Issue login code" busy={issue.isPending} confirmLabel="Issue code"
                            question={`Give ${name} a one-time login code? Their current password stops working and they are logged out everywhere.`}
                            onConfirm={() => issue.mutate(false)} />
           )}
-          {u.id !== me?.id && !changingRole && (
+          {isAdmin && u.id !== me?.id && !changingRole && (
             <button type="button" className="link" onClick={() => { setRoleChanged(null); setChangingRole(true) }}>
               Change role…
             </button>
           )}
-          {u.id !== me?.id && emailOn && (
+          {mayManage && emailOn && (
             <ConfirmButton label="Email login code" busy={issue.isPending} confirmLabel="Issue and email"
                            question={`Email ${name} a one-time login code at ${u.email}? Their current password stops working and they are logged out everywhere.`}
                            onConfirm={() => issue.mutate(true)} />
@@ -151,6 +155,7 @@ function UserRow({ u }: { u: AdminUser }) {
 const ROLES = [
   { value: 'STUDENT', label: 'Student' },
   { value: 'TEACHER', label: 'Teacher' },
+  { value: 'REGISTRAR', label: 'Registrar' },
   { value: 'ADMIN', label: 'Admin' },
 ]
 

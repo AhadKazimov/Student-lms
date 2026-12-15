@@ -74,6 +74,7 @@ public class User {
     private LocalDateTime updatedAt;
 
     public enum Role {
-        ADMIN, TEACHER, STUDENT
+        /** Office staff: students, courses, sections, timetable and rooms; not the admin-only parts. */
+        ADMIN, REGISTRAR, TEACHER, STUDENT
     }
 }

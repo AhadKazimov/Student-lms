@@ -181,7 +181,7 @@ describe('users', () => {
     await user.click(within(form).getByRole('button', { name: 'Change role' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('Nigar Huseynova is now a teacher.')
-    expect((server.calls.find((c) => c.method === 'POST')?.body as { role: string }).role).toBe('TEACHER')
+    expect((server.calls.find((c) => c.method === 'POST')!.body as { role: string }).role).toBe('TEACHER')
   })
 
   it('emails a login code when email is on', async () => {

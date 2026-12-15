@@ -37,7 +37,19 @@ const ADMIN_MENU = [
   { to: '/messages', label: 'Messages' },
 ]
 
-const MENUS = { STUDENT: STUDENT_MENU, TEACHER: TEACHER_MENU, ADMIN: ADMIN_MENU }
+/** Office staff: the admin screens for students, courses, sections, timetable and rooms. */
+const REGISTRAR_MENU = [
+  { to: '/', label: 'Dashboard', end: true },
+  { to: '/admin/users', label: 'Users' },
+  { to: '/admin/courses', label: 'Courses' },
+  { to: '/admin/sections', label: 'Sections' },
+  { to: '/admin/timetable', label: 'Timetable' },
+  { to: '/admin/rooms', label: 'Rooms' },
+  { to: '/admin/import', label: 'Import' },
+  { to: '/messages', label: 'Messages' },
+]
+
+const MENUS = { STUDENT: STUDENT_MENU, TEACHER: TEACHER_MENU, ADMIN: ADMIN_MENU, REGISTRAR: REGISTRAR_MENU }
 
 const FOLDED_KEY = 'lms.sidebar'
 

@@ -16,7 +16,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Admin control over login accounts: activate, deactivate, change role, issue a one-time login code. */
+/**
+ * Control over login accounts: activate, deactivate, change role, issue a one-time login code. Admins do all of it;
+ * a registrar does it for students and teachers, and cannot change roles.
+ */
 @RestController
 @RequestMapping("/api/admin/users")
 public class AdminUserController {
@@ -61,7 +64,8 @@ public class AdminUserController {
      */
     @PostMapping("/{id}/reset-code")
     public ResponseEntity<OneTimeCodeResponse> resetCode(@PathVariable Integer id,
-                                                         @RequestParam(defaultValue = "false") boolean email) {
-        return ResponseEntity.ok(accountService.issueCode(id, email));
+                                                         @RequestParam(defaultValue = "false") boolean email,
+                                                         Authentication authentication) {
+        return ResponseEntity.ok(accountService.issueCode(authentication.getName(), id, email));
     }
 }

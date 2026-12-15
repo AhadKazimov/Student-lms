@@ -179,6 +179,15 @@ class RoleChangeDbTest {
     }
 
     @Test
+    void anyoneCanBecomeARegistrarWithoutDetails() {
+        User user = f.teacher("Reg").getUser();
+        UserAccountResponse result = change(user, to("registrar"));
+        f.flushAndClear();
+        assertThat(result.getRole()).isEqualTo("REGISTRAR");
+        assertThat(em.find(User.class, user.getId()).getRole()).isEqualTo(User.Role.REGISTRAR);
+    }
+
+    @Test
     void refusesOwnRoleSameRoleAndUnknownRole() {
         assertThatThrownBy(() -> change(admin, to("TEACHER")))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("your own role");

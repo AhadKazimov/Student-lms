@@ -86,15 +86,35 @@ public class AccountService {
         return issueCode(userById(userId), "RESET_CODE_ISSUED", email);
     }
 
+    /** As above, by a logged-in admin or registrar; a registrar may do it for students and teachers only. */
+    @Transactional
+    public OneTimeCodeResponse issueCode(String actorEmail, Integer userId, boolean email) {
+        User user = userById(userId);
+        requireMayManage(actorEmail, user);
+        return issueCode(user, "RESET_CODE_ISSUED", email);
+    }
+
     /**
-     * Now, in whole seconds (the column has no fractions), but always later than the previous change: tokens
-     * are tied to this value, so two changes within one second must still get different values.
+     * A registrar manages student and teacher accounts only: the accounts of admins and other registrars, which can
+     * see more than they can, stay with the admins.
      */
+    private void requireMayManage(String actorEmail, User target) {
+        User actor = userRepository.findByEmail(actorEmail).orElse(null);
+        if (actor != null && actor.getRole() == User.Role.REGISTRAR
+                && (target.getRole() == User.Role.ADMIN || target.getRole() == User.Role.REGISTRAR)) {
+            throw new SecurityException("Only an admin can manage admin and registrar accounts");
+        }
+    }
+
     /** Ends every session of this account: tokens issued before now are refused. The caller saves the user. */
     void endSessions(User user) {
         user.setPasswordChangedAt(nextChangeTime(user));
     }
 
+    /**
+     * Now, in whole seconds (the column has no fractions), but always later than the previous change: tokens
+     * are tied to this value, so two changes within one second must still get different values.
+     */
     private LocalDateTime nextChangeTime(User user) {
         LocalDateTime now = LocalDateTime.now(clock).withNano(0);
         LocalDateTime previous = user.getPasswordChangedAt();
@@ -170,6 +190,7 @@ public class AccountService {
         if (!active && user.getEmail().equalsIgnoreCase(adminEmail)) {
             throw new IllegalStateException("You cannot deactivate your own account");
         }
+        requireMayManage(adminEmail, user);
         boolean was = Boolean.TRUE.equals(user.getIsActive());
         user.setIsActive(active);
         user = userRepository.save(user);

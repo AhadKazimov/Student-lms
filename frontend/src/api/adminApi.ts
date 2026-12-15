@@ -80,8 +80,9 @@ function toOption(kind: 'user' | 'course' | 'section', x: AdminUser | Course | S
 export const useTeachers = () => useRead<TeacherInfo[]>(['teachers'], `${A}/teachers`)
 export const useStudent = (id: number) => useRead<StudentDetail>(['student', id], `${A}/students/${id}`)
 export const useStudentTranscript = (id: number) => useRead<Transcript>(['transcript', id], `${A}/students/${id}/transcript`)
-export const useTeacherRatings = (id: number) => useRead<TeacherRating[]>(['ratings', id], `${A}/teachers/${id}/feedback`)
-export const useAdminExams = () => useRead<ExamPaper[]>(['exams'], `${A}/exams`)
+export const useTeacherRatings = (id: number, enabled = true) =>
+  useRead<TeacherRating[]>(['ratings', id], `${A}/teachers/${id}/feedback`, enabled)
+export const useAdminExams = (enabled = true) => useRead<ExamPaper[]>(['exams'], `${A}/exams`, enabled)
 export const AUDIT_PAGE_SIZE = 50
 export const useAudit = (f: AuditFilter) =>
   useRead<AuditPage>(['audit', f], `${A}/audit${query({ ...f, size: AUDIT_PAGE_SIZE })}`)

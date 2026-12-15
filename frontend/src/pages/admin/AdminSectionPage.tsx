@@ -7,6 +7,7 @@ import { Pager } from '../../components/Pager'
 import { QueryState } from '../../components/QueryState'
 import { SimpleForm } from '../../components/SimpleForm'
 import { date, dateTime, dayName, label, num, time } from '../../lib/format'
+import { useIsAdmin } from '../../auth/useAuth'
 
 export function AdminSectionPage() {
   const id = Number(useParams().sectionId)
@@ -29,13 +30,14 @@ function SectionDetail({ s }: { s: Section }) {
     sectionCode: v.sectionCode.trim(), capacity: optNum(v.capacity), status: v.status, version: editing,
   } }))
   const remove = useWrite(() => ({ method: 'DELETE', path: admin(`/course-sections/${s.id}`) }))
+  const isAdmin = useIsAdmin()
 
   return (
     <>
       <div className="row-between">
         <h1>{s.courseCode} section {s.sectionCode}</h1>
         <div className="row">
-          <Link to={`/admin/audit?sectionId=${s.id}`}>History</Link>
+          {isAdmin && <Link to={`/admin/audit?sectionId=${s.id}`}>History</Link>}
           {editing === null && <button type="button" className="link" onClick={() => { save.reset(); setEditing(s.version) }}>Edit</button>}
           <ConfirmButton label="Delete section" danger question="Delete this section?" confirmLabel="Delete" busy={remove.isPending}
                          onConfirm={() => remove.mutate(undefined, { onSuccess: () => navigate('/admin/sections') })} />
@@ -77,13 +79,14 @@ function FinalGrades({ s }: { s: Section }) {
   const [reopening, setReopening] = useState(false)
   const [reason, setReason] = useState('')
   const reopen = useWrite((why: string) => ({ method: 'POST', path: admin(`/course-sections/${s.id}/reopen-grades`), body: { reason: why } }))
+  const isAdmin = useIsAdmin()
 
   if (!s.gradesSubmittedAt) return <p className="small">Final grades: <strong>not submitted yet</strong>.</p>
   return (
     <div className="notice" role="note">
       <div className="row-between">
         <span>Final grades submitted on {dateTime(s.gradesSubmittedAt)}. The section is locked.</span>
-        {!reopening && <button type="button" className="link" onClick={() => setReopening(true)}>Reopen grades…</button>}
+        {isAdmin && !reopening && <button type="button" className="link" onClick={() => setReopening(true)}>Reopen grades…</button>}
       </div>
       {reopening && (
         <form className="stack" onSubmit={(e) => {
