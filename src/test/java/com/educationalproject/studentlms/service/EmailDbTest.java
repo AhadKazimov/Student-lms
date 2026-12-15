@@ -182,6 +182,33 @@ class EmailDbTest {
     }
 
     @Test
+    void eachStudentGetsTheEmailInTheirOwnLanguage() {
+        em.find(User.class, ali.getUser().getId()).setLanguage("ru");
+        em.find(User.class, leyla.getUser().getId()).setLanguage("az");
+        em.flush();
+        CreateAssessmentRequest r = new CreateAssessmentRequest();
+        r.setCourseSectionId(a.getId());
+        r.setTitle("Quiz 1");
+        r.setType("QUIZ");
+        r.setMaxPoints(new BigDecimal("10"));
+        r.setWeight(new BigDecimal("20"));
+        r.setDueDate("2026-12-20T23:59");
+        assessments.createAssessment(teacherEmail, r);
+
+        String code = a.getCourse().getCourseCode();
+        assertThat(queuedFor(ali.getUser(), EmailKind.NEW_ASSESSMENT)).singleElement().satisfies(e -> {
+            assertThat(e.getSubject()).isEqualTo("Новое задание: Quiz 1 (" + code + ")");
+            assertThat(e.getBody()).startsWith("Здравствуйте, Test!")
+                    .contains("Срок сдачи: 20 декабря 2026, 23:59.")
+                    .contains("Чтобы отключить: https://lms.example.test/account");
+        });
+        assertThat(queuedFor(leyla.getUser(), EmailKind.NEW_ASSESSMENT)).singleElement().satisfies(e -> {
+            assertThat(e.getSubject()).isEqualTo("Yeni tapşırıq: Quiz 1 (" + code + ")");
+            assertThat(e.getBody()).startsWith("Salam, Test,").contains("Son tarix: 20 dekabr 2026, 23:59.");
+        });
+    }
+
+    @Test
     void aNewAssessmentReachesStudentsWhoHaveNotTurnedItOff() {
         settings.update(leyla.getUser().getEmail(), new UpdateEmailSettings(List.of("NEW_ASSESSMENT")));
         CreateAssessmentRequest r = new CreateAssessmentRequest();

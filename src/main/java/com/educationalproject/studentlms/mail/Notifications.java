@@ -4,6 +4,7 @@ import com.educationalproject.studentlms.entity.EmailOutbox;
 import com.educationalproject.studentlms.entity.User;
 import com.educationalproject.studentlms.repository.EmailOptOutRepository;
 import com.educationalproject.studentlms.repository.EmailOutboxRepository;
+import com.educationalproject.studentlms.util.ServerMessages;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -101,7 +102,11 @@ public class Notifications {
                 "/login", null, null);
     }
 
-    private boolean queue(User to, EmailKind kind, String subject, String text, String path, String threadKey,
+    /**
+     * The services write emails in English; each is queued in the recipient's own language (see ServerMessages),
+     * so one change can email every student in theirs.
+     */
+    private boolean queue(User to, EmailKind kind, String englishSubject, String englishText, String path, String threadKey,
                           Duration window) {
         if (!settings.enabled() || to == null || to.getEmail() == null || !Boolean.TRUE.equals(to.getIsActive())
                 || !kind.isFor(to.getRole())) {
@@ -114,12 +119,15 @@ public class Notifications {
         if (threadKey != null && outbox.existsInThreadSince(to.getId(), threadKey, now.minus(window))) {
             return false;
         }
+        String lang = to.getLanguage();
+        String subject = ServerMessages.translate(englishSubject, lang);
+        String text = ServerMessages.translate(englishText, lang);
         EmailOutbox e = new EmailOutbox();
         e.setUserId(to.getId());
         e.setToAddress(to.getEmail());
         e.setKind(kind.name());
         e.setSubject(subject.length() > 200 ? subject.substring(0, 197) + "..." : subject);
-        e.setBody(body(to, kind, text, path));
+        e.setBody(body(to, kind, text, path, lang));
         e.setThreadKey(threadKey);
         e.setCreatedAt(now);
         e.setSendAfter(now);
@@ -127,10 +135,11 @@ public class Notifications {
         return true;
     }
 
-    private String body(User to, EmailKind kind, String text, String path) {
-        String why = kind.canTurnOff()
+    private String body(User to, EmailKind kind, String text, String path, String lang) {
+        String why = ServerMessages.translate(kind.canTurnOff()
                 ? "You get this email because of your notification settings. To turn it off: " + settings.link("/account")
-                : "You get this email because an administrator issued a login code for your account.";
-        return "Hello " + to.getFirstName() + ",\n\n" + text + "\n\n" + settings.link(path) + "\n\n-- \nStudent LMS. " + why + "\n";
+                : "You get this email because an administrator issued a login code for your account.", lang);
+        String hello = ServerMessages.translate("Hello " + to.getFirstName() + ",", lang);
+        return hello + "\n\n" + text + "\n\n" + settings.link(path) + "\n\n-- \nStudent LMS. " + why + "\n";
     }
 }

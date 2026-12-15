@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.config;
 
+import com.educationalproject.studentlms.util.ServerMessages;
 import com.educationalproject.studentlms.security.sso.SsoService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -100,9 +101,9 @@ public class SecurityConfig {
                 )
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, e) ->
-                                writeJsonError(response, HttpServletResponse.SC_UNAUTHORIZED, "Authentication required"))
+                                writeJsonError(request, response, HttpServletResponse.SC_UNAUTHORIZED, "Authentication required"))
                         .accessDeniedHandler((request, response, e) ->
-                                writeJsonError(response, HttpServletResponse.SC_FORBIDDEN, "Access denied"))
+                                writeJsonError(request, response, HttpServletResponse.SC_FORBIDDEN, "Access denied"))
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
@@ -116,10 +117,11 @@ public class SecurityConfig {
         }
     }
 
-    private static void writeJsonError(HttpServletResponse response, int status, String message) throws IOException {
+    private static void writeJsonError(jakarta.servlet.http.HttpServletRequest request, HttpServletResponse response,
+                                       int status, String message) throws IOException {
         response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
-        response.getWriter().write("{\"error\":\"" + message + "\"}");
+        response.getWriter().write("{\"error\":\"" + ServerMessages.translate(message, request) + "\"}");
     }
 }

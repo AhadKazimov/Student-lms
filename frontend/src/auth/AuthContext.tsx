@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { SESSION_EXPIRED_EVENT, tokenStore } from '../api/client'
-import { fetchMe, login as loginRequest } from '../api/endpoints'
+import { fetchMe, login as loginRequest, saveLanguage } from '../api/endpoints'
+import { hasChosenLanguage, isLanguage, setLanguage, useLanguage } from '../i18n'
 import { AuthContext, type AuthState } from './useAuth'
 
 
@@ -17,6 +18,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     staleTime: Infinity,
     retry: false,
   })
+
+  // Emails are written in the language the person uses here. A browser where nobody has picked one yet takes
+  // a language the account was given elsewhere ('en' is only the default); otherwise this one is saved to it.
+  const lang = useLanguage()
+  const user = me.data
+  useEffect(() => {
+    if (!token || !user || !isLanguage(user.language) || user.language === lang) return
+    if (!hasChosenLanguage() && user.language !== 'en') {
+      setLanguage(user.language)
+      return
+    }
+    saveLanguage(lang)
+      .then(() => queryClient.setQueryData(['me', token], { ...user, language: lang }))
+      .catch(() => { /* tried again at the next change or login */ })
+  }, [token, user, lang, queryClient])
 
   useEffect(() => {
     const onExpired = () => {

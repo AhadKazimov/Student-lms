@@ -9,6 +9,10 @@ export const login = (email: string, password: string) =>
 
 export const fetchMe = () => api<Me>('/api/account/me')
 
+/** The language this user's emails are written in: the one they use here. */
+export const saveLanguage = (language: string) =>
+  api<{ language: string }>('/api/account/language', { method: 'PUT', body: { language } })
+
 /** Whether "Sign in with Microsoft" is offered, and whether passwords are for admins only. */
 export const fetchSsoInfo = () => api<{ enabled: boolean; passwordsForAdminsOnly: boolean }>('/api/auth/sso')
 

@@ -25,20 +25,29 @@ const DICTIONARIES: Record<Lang, Record<string, string>> = { en, az, ru }
 const LOCALES: Record<Lang, string> = { en: 'en-US', az: 'az-Latn-AZ', ru: 'ru-RU' }
 const KEY = 'lms.lang'
 
-function isLang(value: unknown): value is Lang {
+export function isLanguage(value: unknown): value is Lang {
   return value === 'en' || value === 'az' || value === 'ru'
+}
+
+/** Whether someone picked a language in this browser (rather than it coming from the browser's own setting). */
+export function hasChosenLanguage(): boolean {
+  try {
+    return isLanguage(localStorage.getItem(KEY))
+  } catch {
+    return false
+  }
 }
 
 /** The pick kept in this browser; else the browser's own language when it is one of ours; else English. */
 function initial(): Lang {
   try {
     const stored = localStorage.getItem(KEY)
-    if (isLang(stored)) return stored
+    if (isLanguage(stored)) return stored
   } catch {
     // storage refused
   }
   const browser = typeof navigator === 'undefined' ? '' : (navigator.language ?? '').slice(0, 2).toLowerCase()
-  return isLang(browser) ? browser : 'en'
+  return isLanguage(browser) ? browser : 'en'
 }
 
 let current: Lang = initial()

@@ -1,0 +1,1252 @@
+{
+ "_about": "The server's messages in Azerbaijani and Russian, matched by their English text. {0}, {1}, ... stand for the values in the message; \"words\" translates such a value when it is one of these.",
+ "messages": [
+  {
+   "en": "\"{0}\" is already on the list",
+   "az": "\"{0}\" artıq siyahıdadır",
+   "ru": "«{0}» уже есть в списке"
+  },
+  {
+   "en": "A blocked word needs at least 2 letters",
+   "az": "Qadağan olunmuş söz ən azı 2 hərfdən ibarət olmalıdır",
+   "ru": "Запрещённое слово должно содержать не менее 2 букв"
+  },
+  {
+   "en": "A blocked word or phrase can be at most 100 characters",
+   "az": "Qadağan olunmuş söz və ya ifadə ən çoxu 100 simvol ola bilər",
+   "ru": "Запрещённое слово или фраза — не более 100 символов"
+  },
+  {
+   "en": "A column has no name in the header row.",
+   "az": "Başlıq sətrində sütunlardan birinin adı yoxdur.",
+   "ru": "В строке заголовков у одного из столбцов нет названия."
+  },
+  {
+   "en": "A comment is required when rejecting an exam",
+   "az": "İmtahan sualını rədd edərkən şərh yazmaq lazımdır",
+   "ru": "При отклонении билета нужен комментарий"
+  },
+  {
+   "en": "A course with code {0} already exists",
+   "az": "{0} kodlu kurs artıq mövcuddur",
+   "ru": "Курс с кодом {0} уже существует"
+  },
+  {
+   "en": "A message can be at most {0} characters",
+   "az": "Mesaj ən çoxu {0} simvol ola bilər",
+   "ru": "Сообщение может содержать не более {0} символов"
+  },
+  {
+   "en": "A message can only be changed or deleted within {0} minutes of sending it",
+   "az": "Mesajı yalnız göndərildikdən sonra {0} dəqiqə ərzində dəyişmək və ya silmək olar",
+   "ru": "Сообщение можно изменить или удалить только в течение {0} минут после отправки"
+  },
+  {
+   "en": "A message needs text, a file URL or a task",
+   "az": "Mesajda mətn, fayl keçidi və ya tapşırıq olmalıdır",
+   "ru": "В сообщении должен быть текст, ссылка на файл или задание"
+  },
+  {
+   "en": "A submission needs a fileUrl or a textAnswer",
+   "az": "Təhvil verilən işdə fayl keçidi və ya cavab mətni olmalıdır",
+   "ru": "В сданной работе должна быть ссылка на файл или текст ответа"
+  },
+  {
+   "en": "Academic year not found: {0}",
+   "az": "Tədris ili tapılmadı: {0}",
+   "ru": "Учебный год не найден: {0}"
+  },
+  {
+   "en": "Already enrolled in this course section",
+   "az": "Siz artıq bu kurs qrupuna yazılmısınız",
+   "ru": "Вы уже записаны в эту группу курса"
+  },
+  {
+   "en": "An academic year named {0} already exists",
+   "az": "{0} adlı tədris ili artıq mövcuddur",
+   "ru": "Учебный год с названием {0} уже существует"
+  },
+  {
+   "en": "An account with this email already exists",
+   "az": "Bu e-poçt ünvanı ilə hesab artıq mövcuddur",
+   "ru": "Учётная запись с этим адресом эл. почты уже существует"
+  },
+  {
+   "en": "An account with this university number already exists",
+   "az": "Bu universitet nömrəsi ilə hesab artıq mövcuddur",
+   "ru": "Учётная запись с этим номером студента уже существует"
+  },
+  {
+   "en": "Assessment '{0}' has no valid max points. Fix it before calculating a final grade.",
+   "az": "'{0}' tapşırığının maksimum balı düzgün deyil. Yekun qiyməti hesablamazdan əvvəl onu düzəldin.",
+   "ru": "У задания «{0}» неверный максимальный балл. Исправьте его перед расчётом итоговой оценки."
+  },
+  {
+   "en": "Assessment not found: {0}",
+   "az": "Tapşırıq tapılmadı: {0}",
+   "ru": "Задание не найдено: {0}"
+  },
+  {
+   "en": "Assessment weights for this section sum to {0}%, not 100%. Fix the weights before calculating a final grade.",
+   "az": "Bu qrupun tapşırıq çəkilərinin cəmi 100% deyil, {0}%-dir. Yekun qiyməti hesablamazdan əvvəl çəkiləri düzəldin.",
+   "ru": "Сумма весов заданий этой группы — {0}%, а не 100%. Исправьте веса перед расчётом итоговой оценки."
+  },
+  {
+   "en": "Attendance has already been taken for this class on {0}; the day cannot change. Create a new schedule instead",
+   "az": "Bu dərs üçün {0} günü davamiyyət artıq qeyd olunub; günü dəyişmək olmaz. Əvəzində yeni dərs vaxtı yaradın",
+   "ru": "Посещаемость этого занятия по дням «{0}» уже отмечалась; день изменить нельзя. Создайте вместо этого новое занятие"
+  },
+  {
+   "en": "Blocked word not found: {0}",
+   "az": "Qadağan olunmuş söz tapılmadı: {0}",
+   "ru": "Запрещённое слово не найдено: {0}"
+  },
+  {
+   "en": "Building not found: {0}",
+   "az": "Bina tapılmadı: {0}",
+   "ru": "Здание не найдено: {0}"
+  },
+  {
+   "en": "Building {0} has classrooms; delete them first",
+   "az": "{0} binasında otaqlar var; əvvəlcə onları silin",
+   "ru": "В здании {0} есть аудитории; сначала удалите их"
+  },
+  {
+   "en": "Choose a CSV file to upload.",
+   "az": "Yükləmək üçün CSV faylı seçin.",
+   "ru": "Выберите CSV-файл для загрузки."
+  },
+  {
+   "en": "Class schedule not found: {0}",
+   "az": "Dərs vaxtı tapılmadı: {0}",
+   "ru": "Занятие в расписании не найдено: {0}"
+  },
+  {
+   "en": "Classroom not found: {0}",
+   "az": "Otaq tapılmadı: {0}",
+   "ru": "Аудитория не найдена: {0}"
+  },
+  {
+   "en": "Column \"{0}\" appears twice.",
+   "az": "\"{0}\" sütunu iki dəfə var.",
+   "ru": "Столбец «{0}» встречается дважды."
+  },
+  {
+   "en": "Conversation not found: {0}",
+   "az": "Söhbət tapılmadı: {0}",
+   "ru": "Переписка не найдена: {0}"
+  },
+  {
+   "en": "Course not found: {0}",
+   "az": "Kurs tapılmadı: {0}",
+   "ru": "Курс не найден: {0}"
+  },
+  {
+   "en": "Course section not found",
+   "az": "Kurs qrupu tapılmadı",
+   "ru": "Группа курса не найдена"
+  },
+  {
+   "en": "Course section not found: {0}",
+   "az": "Kurs qrupu tapılmadı: {0}",
+   "ru": "Группа курса не найдена: {0}"
+  },
+  {
+   "en": "Course {0} has sections; delete them first",
+   "az": "{0} kursunun qrupları var; əvvəlcə onları silin",
+   "ru": "У курса {0} есть группы; сначала удалите их"
+  },
+  {
+   "en": "Current password is incorrect",
+   "az": "Cari şifrə yanlışdır",
+   "ru": "Текущий пароль неверен"
+  },
+  {
+   "en": "Department not found: {0}",
+   "az": "Kafedra tapılmadı: {0}",
+   "ru": "Кафедра не найдена: {0}"
+  },
+  {
+   "en": "Enrollment not found for this student/section",
+   "az": "Bu tələbə və qrup üçün qeydiyyat tapılmadı",
+   "ru": "Запись этого студента в группу не найдена"
+  },
+  {
+   "en": "Enrollment not found: {0}",
+   "az": "Qeydiyyat tapılmadı: {0}",
+   "ru": "Запись не найдена: {0}"
+  },
+  {
+   "en": "Enter a word or phrase",
+   "az": "Söz və ya ifadə daxil edin",
+   "ru": "Введите слово или фразу"
+  },
+  {
+   "en": "Exam submission not found: {0}",
+   "az": "İmtahan sualı tapılmadı: {0}",
+   "ru": "Экзаменационный билет не найден: {0}"
+  },
+  {
+   "en": "Final grades for this section have not been submitted",
+   "az": "Bu qrupun yekun qiymətləri təqdim edilməyib",
+   "ru": "Итоговые оценки этой группы не отправлены"
+  },
+  {
+   "en": "Final grades for this section were submitted on {0}; it is locked until an admin reopens it",
+   "az": "Bu qrupun yekun qiymətləri {0} tarixində təqdim edilib; administrator yenidən açana qədər qrup kilidlidir",
+   "ru": "Итоговые оценки этой группы отправлены {0}; группа заблокирована, пока администратор её не откроет"
+  },
+  {
+   "en": "Give a reason for removing the message",
+   "az": "Mesajın silinmə səbəbini yazın",
+   "ru": "Укажите причину удаления сообщения"
+  },
+  {
+   "en": "Material not found: {0}",
+   "az": "Material tapılmadı: {0}",
+   "ru": "Материал не найден: {0}"
+  },
+  {
+   "en": "Message not found: {0}",
+   "az": "Mesaj tapılmadı: {0}",
+   "ru": "Сообщение не найдено: {0}"
+  },
+  {
+   "en": "Missing column \"{0}\".",
+   "az": "\"{0}\" sütunu yoxdur.",
+   "ru": "Нет столбца «{0}»."
+  },
+  {
+   "en": "More than one {0} is called \"{1}\".",
+   "az": "\"{1}\" adlı birdən çox {0} var.",
+   "ru": "Есть несколько записей ({0}) с названием «{1}»."
+  },
+  {
+   "en": "No student profile for this user",
+   "az": "Bu istifadəçinin tələbə profili yoxdur",
+   "ru": "У этого пользователя нет профиля студента"
+  },
+  {
+   "en": "No teacher profile for this user",
+   "az": "Bu istifadəçinin müəllim profili yoxdur",
+   "ru": "У этого пользователя нет профиля преподавателя"
+  },
+  {
+   "en": "Only a DROPPED enrollment can be reinstated; this one is {0}",
+   "az": "Yalnız çıxarılmış qeydiyyatı bərpa etmək olar; bu qeydiyyatın statusu: {0}",
+   "ru": "Восстановить можно только отчисленную запись; у этой статус: {0}"
+  },
+  {
+   "en": "Only active students can be marked; this enrollment is {0}",
+   "az": "Yalnız aktiv tələbələri qeyd etmək olar; bu qeydiyyatın statusu: {0}",
+   "ru": "Отмечать можно только активных студентов; у этой записи статус: {0}"
+  },
+  {
+   "en": "Only an ACTIVE enrollment can be dropped; this one is {0}",
+   "az": "Yalnız aktiv qeydiyyatı çıxarmaq olar; bu qeydiyyatın statusu: {0}",
+   "ru": "Отчислить можно только активную запись; у этой статус: {0}"
+  },
+  {
+   "en": "Only an admin can manage admin and registrar accounts",
+   "az": "Administrator və qeydiyyatçı hesablarını yalnız administrator idarə edə bilər",
+   "ru": "Учётными записями администраторов и регистраторов может управлять только администратор"
+  },
+  {
+   "en": "Password login is turned off for your account: use Sign in with Microsoft",
+   "az": "Hesabınız üçün şifrə ilə giriş söndürülüb: \"Microsoft ilə daxil ol\" düyməsindən istifadə edin",
+   "ru": "Для вашей учётной записи вход по паролю отключён: используйте «Войти через Microsoft»"
+  },
+  {
+   "en": "Rating must be between 1 and 5",
+   "az": "Qiymət 1 ilə 5 arasında olmalıdır",
+   "ru": "Оценка должна быть от 1 до 5"
+  },
+  {
+   "en": "Room {0} is already booked on {1} {2}-{3} (schedule {4}, section {5})",
+   "az": "{0} otağı {1} {2}-{3} vaxtında artıq tutulub (dərs vaxtı {4}, qrup {5})",
+   "ru": "Аудитория {0} уже занята: {1} {2}-{3} (занятие {4}, группа {5})"
+  },
+  {
+   "en": "Room {0} is used in the timetable; move or delete those classes first",
+   "az": "{0} otağı cədvəldə istifadə olunur; əvvəlcə həmin dərsləri köçürün və ya silin",
+   "ru": "Аудитория {0} используется в расписании; сначала перенесите или удалите эти занятия"
+  },
+  {
+   "en": "Row {0}: {1} Nothing was imported; check the file again.",
+   "az": "Sətir {0}: {1} Heç nə idxal edilmədi; faylı yenidən yoxlayın.",
+   "ru": "Строка {0}: {1} Ничего не импортировано; проверьте файл ещё раз."
+  },
+  {
+   "en": "Schedule not found: {0}",
+   "az": "Dərs vaxtı tapılmadı: {0}",
+   "ru": "Занятие не найдено: {0}"
+  },
+  {
+   "en": "Search query must be at least 2 characters",
+   "az": "Axtarış sorğusu ən azı 2 simvol olmalıdır",
+   "ru": "Поисковый запрос должен содержать не менее 2 символов"
+  },
+  {
+   "en": "Section {0} already meets at that time: {1}",
+   "az": "{0} qrupunun həmin vaxt artıq dərsi var: {1}",
+   "ru": "У группы {0} уже есть занятие в это время: {1}"
+  },
+  {
+   "en": "Section {0} has {1}; it cannot be deleted. Set its status to CANCELLED instead",
+   "az": "{0} qrupunda bunlar var: {1}; onu silmək olmaz. Əvəzində statusunu \"Ləğv edilib\" edin",
+   "ru": "У группы {0} есть: {1}; её нельзя удалить. Вместо этого установите статус «Отменена»"
+  },
+  {
+   "en": "Section {0} is full",
+   "az": "{0} qrupu doludur",
+   "ru": "Группа {0} заполнена"
+  },
+  {
+   "en": "Section {0} of {1} already exists in {2}.",
+   "az": "{1} kursunun {0} qrupu {2} semestrində artıq mövcuddur.",
+   "ru": "Группа {0} курса {1} уже существует в семестре {2}."
+  },
+  {
+   "en": "Semester not found: {0}",
+   "az": "Semestr tapılmadı: {0}",
+   "ru": "Семестр не найден: {0}"
+  },
+  {
+   "en": "Semester {0} ({1} to {2}) would no longer fit inside the year",
+   "az": "{0} semestri ({1} – {2}) artıq tədris ilinin daxilində olmayacaq",
+   "ru": "Семестр {0} ({1} – {2}) больше не поместится в учебный год"
+  },
+  {
+   "en": "Semester {0} appears on student transcripts",
+   "az": "{0} semestri tələbə transkriptlərində var",
+   "ru": "Семестр {0} есть в выписках оценок студентов"
+  },
+  {
+   "en": "Semester {0} has course sections; delete or move them first",
+   "az": "{0} semestrinin kurs qrupları var; əvvəlcə onları silin və ya köçürün",
+   "ru": "В семестре {0} есть группы курсов; сначала удалите или перенесите их"
+  },
+  {
+   "en": "Specialization not found: {0}",
+   "az": "İxtisas tapılmadı: {0}",
+   "ru": "Специальность не найдена: {0}"
+  },
+  {
+   "en": "Student is not enrolled in this course section",
+   "az": "Tələbə bu kurs qrupuna yazılmayıb",
+   "ru": "Студент не записан в эту группу курса"
+  },
+  {
+   "en": "Student not found: {0}",
+   "az": "Tələbə tapılmadı: {0}",
+   "ru": "Студент не найден: {0}"
+  },
+  {
+   "en": "Students have already submitted work for this assessment; it cannot be deleted",
+   "az": "Tələbələr bu tapşırıq üzrə artıq iş təhvil veriblər; onu silmək olmaz",
+   "ru": "Студенты уже сдали работы по этому заданию; его нельзя удалить"
+  },
+  {
+   "en": "Submission not found: {0}",
+   "az": "Təhvil verilmiş iş tapılmadı: {0}",
+   "ru": "Сданная работа не найдена: {0}"
+  },
+  {
+   "en": "Teacher not found: {0}",
+   "az": "Müəllim tapılmadı: {0}",
+   "ru": "Преподаватель не найден: {0}"
+  },
+  {
+   "en": "Teacher {0} is not assigned to section {1}",
+   "az": "{0} müəllimi {1} qrupuna təyin edilməyib",
+   "ru": "Преподаватель {0} не назначен в группу {1}"
+  },
+  {
+   "en": "The assessment weights add up to {0}%; they must add up to 100% before final grades can be submitted",
+   "az": "Tapşırıq çəkilərinin cəmi {0}%-dir; yekun qiymətləri təqdim etmək üçün cəm 100% olmalıdır",
+   "ru": "Сумма весов заданий — {0}%; чтобы отправить итоговые оценки, она должна быть 100%"
+  },
+  {
+   "en": "The dates overlap {0} ({1} to {2})",
+   "az": "Tarixlər {0} ({1} – {2}) ilə üst-üstə düşür",
+   "ru": "Даты пересекаются с {0} ({1} – {2})"
+  },
+  {
+   "en": "The file has more than {0} rows. Split it into smaller files.",
+   "az": "Faylda {0} sətirdən çox var. Onu kiçik fayllara bölün.",
+   "ru": "В файле больше {0} строк. Разделите его на файлы поменьше."
+  },
+  {
+   "en": "The file has no rows to import.",
+   "az": "Faylda idxal ediləcək sətir yoxdur.",
+   "ru": "В файле нет строк для импорта."
+  },
+  {
+   "en": "The file is empty.",
+   "az": "Fayl boşdur.",
+   "ru": "Файл пуст."
+  },
+  {
+   "en": "The file is not UTF-8 text. In Excel, save it as \"CSV UTF-8\".",
+   "az": "Fayl UTF-8 mətni deyil. Excel-də onu \"CSV UTF-8\" kimi saxlayın.",
+   "ru": "Файл не в кодировке UTF-8. В Excel сохраните его как «CSV UTF-8»."
+  },
+  {
+   "en": "The file is not valid CSV: {0}",
+   "az": "Fayl düzgün CSV deyil: {0}",
+   "ru": "Файл не является корректным CSV: {0}"
+  },
+  {
+   "en": "The message cannot be empty; delete it instead",
+   "az": "Mesaj boş ola bilməz; əvəzində onu silin",
+   "ru": "Сообщение не может быть пустым; лучше удалите его"
+  },
+  {
+   "en": "The reason can be at most 300 characters",
+   "az": "Səbəb ən çoxu 300 simvol ola bilər",
+   "ru": "Причина — не более 300 символов"
+  },
+  {
+   "en": "The semester must lie inside {0} ({1} to {2})",
+   "az": "Semestr {0} ({1} – {2}) daxilində olmalıdır",
+   "ru": "Семестр должен быть внутри {0} ({1} – {2})"
+  },
+  {
+   "en": "This account does not get {0} emails",
+   "az": "Bu hesab {0} məktublarını almır",
+   "ru": "Эта учётная запись не получает письма {0}"
+  },
+  {
+   "en": "This account is deactivated",
+   "az": "Bu hesab deaktiv edilib",
+   "ru": "Эта учётная запись отключена"
+  },
+  {
+   "en": "This class has attendance records; it cannot be deleted",
+   "az": "Bu dərsin davamiyyət qeydləri var; onu silmək olmaz",
+   "ru": "У этого занятия есть отметки посещаемости; его нельзя удалить"
+  },
+  {
+   "en": "This course section is full",
+   "az": "Bu kurs qrupu doludur",
+   "ru": "Эта группа курса заполнена"
+  },
+  {
+   "en": "This course section is not open for enrollment",
+   "az": "Bu kurs qrupu qeydiyyat üçün açıq deyil",
+   "ru": "Эта группа курса закрыта для записи"
+  },
+  {
+   "en": "This exam was already {0}",
+   "az": "Bu imtahan sualı artıq {0}",
+   "ru": "Этот билет уже {0}"
+  },
+  {
+   "en": "This message has already been deleted",
+   "az": "Bu mesaj artıq silinib",
+   "ru": "Это сообщение уже удалено"
+  },
+  {
+   "en": "This message has already been removed",
+   "az": "Bu mesaj artıq silinib",
+   "ru": "Это сообщение уже удалено"
+  },
+  {
+   "en": "This message has no open reports",
+   "az": "Bu mesaj barədə açıq şikayət yoxdur",
+   "ru": "По этому сообщению нет открытых жалоб"
+  },
+  {
+   "en": "This sign-in link has expired or was already used. Sign in again.",
+   "az": "Bu giriş keçidinin müddəti bitib və ya artıq istifadə olunub. Yenidən daxil olun.",
+   "ru": "Срок действия ссылки для входа истёк, или она уже использована. Войдите снова."
+  },
+  {
+   "en": "This teacher does not teach this course section",
+   "az": "Bu müəllim bu kurs qrupunda dərs demir",
+   "ru": "Этот преподаватель не преподаёт в этой группе курса"
+  },
+  {
+   "en": "This teacher is already assigned to this course section",
+   "az": "Bu müəllim artıq bu kurs qrupuna təyin edilib",
+   "ru": "Этот преподаватель уже назначен в эту группу курса"
+  },
+  {
+   "en": "This user is not active",
+   "az": "Bu istifadəçi aktiv deyil",
+   "ru": "Этот пользователь не активен"
+  },
+  {
+   "en": "Too many failed logins. Try again in {0} minutes.",
+   "az": "Çoxlu uğursuz giriş cəhdi. {0} dəqiqədən sonra yenidən cəhd edin.",
+   "ru": "Слишком много неудачных попыток входа. Попробуйте снова через {0} мин."
+  },
+  {
+   "en": "Unknown column \"{0}\". The columns are: {1}.",
+   "az": "Naməlum sütun: \"{0}\". Sütunlar bunlardır: {1}.",
+   "ru": "Неизвестный столбец «{0}». Допустимые столбцы: {1}."
+  },
+  {
+   "en": "Unknown email kind: {0}",
+   "az": "Naməlum məktub növü: {0}",
+   "ru": "Неизвестный вид письма: {0}"
+  },
+  {
+   "en": "Unknown kind {0}",
+   "az": "Naməlum növ: {0}",
+   "ru": "Неизвестный вид: {0}"
+  },
+  {
+   "en": "Unknown {0} \"{1}\".",
+   "az": "Naməlum {0}: \"{1}\".",
+   "ru": "Не найдено ({0}): «{1}»."
+  },
+  {
+   "en": "User not found: {0}",
+   "az": "İstifadəçi tapılmadı: {0}",
+   "ru": "Пользователь не найден: {0}"
+  },
+  {
+   "en": "Weights in this section would add up to {0}%; only {1}% is left",
+   "az": "Bu qrupda çəkilərin cəmi {0}% olardı; yalnız {1}% qalıb",
+   "ru": "Сумма весов в этой группе стала бы {0}%; осталось только {1}%"
+  },
+  {
+   "en": "You are not a participant of this conversation",
+   "az": "Siz bu söhbətin iştirakçısı deyilsiniz",
+   "ru": "Вы не участник этой переписки"
+  },
+  {
+   "en": "You are not enrolled in this course section",
+   "az": "Siz bu kurs qrupuna yazılmamısınız",
+   "ru": "Вы не записаны в эту группу курса"
+  },
+  {
+   "en": "You can only link a task of a course you share with the other person: a student with the course's teacher, or a teacher with a student of the course",
+   "az": "Yalnız qarşı tərəflə ortaq olduğunuz kursun tapşırığını əlavə edə bilərsiniz: tələbə kursun müəllimi ilə, müəllim isə kursun tələbəsi ilə",
+   "ru": "Прикрепить можно только задание курса, общего с собеседником: студенту — с преподавателем курса, преподавателю — со студентом курса"
+  },
+  {
+   "en": "You can only {0} your own messages",
+   "az": "Yalnız öz mesajlarınızı {0} bilərsiniz",
+   "ru": "Можно {0} только свои сообщения"
+  },
+  {
+   "en": "You cannot change your own role",
+   "az": "Öz rolunuzu dəyişə bilməzsiniz",
+   "ru": "Нельзя изменить свою собственную роль"
+  },
+  {
+   "en": "You cannot deactivate your own account",
+   "az": "Öz hesabınızı deaktiv edə bilməzsiniz",
+   "ru": "Нельзя отключить свою собственную учётную запись"
+  },
+  {
+   "en": "You cannot report your own message; delete it instead",
+   "az": "Öz mesajınız barədə şikayət edə bilməzsiniz; əvəzində onu silin",
+   "ru": "Нельзя пожаловаться на своё сообщение; лучше удалите его"
+  },
+  {
+   "en": "You cannot start a conversation with yourself",
+   "az": "Özünüzlə söhbətə başlaya bilməzsiniz",
+   "ru": "Нельзя начать переписку с самим собой"
+  },
+  {
+   "en": "You do not teach this course section",
+   "az": "Siz bu kurs qrupunda dərs demirsiniz",
+   "ru": "Вы не преподаёте в этой группе курса"
+  },
+  {
+   "en": "You have already given feedback for this teacher in this course section",
+   "az": "Siz bu kurs qrupunda bu müəllimi artıq qiymətləndirmisiniz",
+   "ru": "Вы уже оставили отзыв об этом преподавателе в этой группе курса"
+  },
+  {
+   "en": "You have already submitted this assessment",
+   "az": "Siz bu tapşırığı artıq təhvil vermisiniz",
+   "ru": "Вы уже сдали это задание"
+  },
+  {
+   "en": "Your message contains language that is not allowed in the LMS (\"{0}\"). Please rephrase it.",
+   "az": "Mesajınızda LMS-də icazə verilməyən ifadə var (\"{0}\"). Zəhmət olmasa, onu başqa cür yazın.",
+   "ru": "В вашем сообщении есть недопустимое в LMS выражение («{0}»). Пожалуйста, перефразируйте его."
+  },
+  {
+   "en": "admissionYear must be between 1950 and {0}",
+   "az": "Qəbul ili 1950 ilə {0} arasında olmalıdır",
+   "ru": "Год поступления должен быть от 1950 до {0}"
+  },
+  {
+   "en": "buildingId cannot be changed; create a new classroom instead",
+   "az": "Binanı dəyişmək olmaz; əvəzində yeni otaq yaradın",
+   "ru": "Здание изменить нельзя; создайте вместо этого новую аудиторию"
+  },
+  {
+   "en": "capacity {0} is below the {1} students already enrolled",
+   "az": "{0} tutumu artıq yazılmış {1} tələbədən azdır",
+   "ru": "Вместимость {0} меньше числа уже записанных студентов ({1})"
+  },
+  {
+   "en": "courseSectionId cannot be changed; create a new schedule instead",
+   "az": "Qrupu dəyişmək olmaz; əvəzində yeni dərs vaxtı yaradın",
+   "ru": "Группу изменить нельзя; создайте вместо этого новое занятие"
+  },
+  {
+   "en": "courseSectionId is required",
+   "az": "Qrup göstərilməlidir",
+   "ru": "Нужно указать группу"
+  },
+  {
+   "en": "date {0} is a {1}, but this class meets on {2}",
+   "az": "{0} tarixi {1} günüdür, bu dərs isə {2} günü keçirilir",
+   "ru": "{0} — это {1}, а это занятие проходит в день {2}"
+  },
+  {
+   "en": "date {0} is outside {1} ({2} to {3})",
+   "az": "{0} tarixi {1} ({2} – {3}) xaricindədir",
+   "ru": "Дата {0} вне периода {1} ({2} – {3})"
+  },
+  {
+   "en": "decision must be APPROVED or REJECTED",
+   "az": "Qərar APPROVED və ya REJECTED olmalıdır",
+   "ru": "Решение должно быть APPROVED или REJECTED"
+  },
+  {
+   "en": "email must be a valid email address",
+   "az": "E-poçt düzgün ünvan olmalıdır",
+   "ru": "Укажите корректный адрес эл. почты"
+  },
+  {
+   "en": "endDate must be after startDate",
+   "az": "Bitmə tarixi başlama tarixindən sonra olmalıdır",
+   "ru": "Дата окончания должна быть позже даты начала"
+  },
+  {
+   "en": "endTime must be after startTime",
+   "az": "Bitmə vaxtı başlama vaxtından sonra olmalıdır",
+   "ru": "Время окончания должно быть позже времени начала"
+  },
+  {
+   "en": "examType and fileUrl are required",
+   "az": "İmtahan növü və fayl keçidi tələb olunur",
+   "ru": "Нужно указать тип экзамена и ссылку на файл"
+  },
+  {
+   "en": "fileUrl must be at most 500 characters",
+   "az": "Fayl keçidi ən çoxu 500 simvol ola bilər",
+   "ru": "Ссылка на файл — не более 500 символов"
+  },
+  {
+   "en": "maxPoints cannot be below a score already given ({0})",
+   "az": "Maksimum bal artıq verilmiş baldan ({0}) az ola bilməz",
+   "ru": "Максимальный балл не может быть меньше уже выставленного ({0})"
+  },
+  {
+   "en": "maxPoints must be greater than 0",
+   "az": "Maksimum bal 0-dan böyük olmalıdır",
+   "ru": "Максимальный балл должен быть больше 0"
+  },
+  {
+   "en": "newPassword must be different from the current password",
+   "az": "Yeni şifrə cari şifrədən fərqli olmalıdır",
+   "ru": "Новый пароль должен отличаться от текущего"
+  },
+  {
+   "en": "off is required: the list of email kinds to turn off (may be empty)",
+   "az": "Söndürüləcək məktub növlərinin siyahısı tələb olunur (boş ola bilər)",
+   "ru": "Нужен список отключаемых видов писем (может быть пустым)"
+  },
+  {
+   "en": "page must be 0 or more",
+   "az": "Səhifə nömrəsi 0 və ya daha böyük olmalıdır",
+   "ru": "Номер страницы должен быть 0 или больше"
+  },
+  {
+   "en": "rating is required",
+   "az": "Qiymət tələb olunur",
+   "ru": "Нужно указать оценку"
+  },
+  {
+   "en": "recipientId is required",
+   "az": "Alıcı göstərilməlidir",
+   "ru": "Нужно указать получателя"
+  },
+  {
+   "en": "scheduleId is required",
+   "az": "Dərs vaxtı göstərilməlidir",
+   "ru": "Нужно указать занятие"
+  },
+  {
+   "en": "score cannot be negative",
+   "az": "Bal mənfi ola bilməz",
+   "ru": "Балл не может быть отрицательным"
+  },
+  {
+   "en": "score cannot exceed the assessment's max points ({0})",
+   "az": "Bal tapşırığın maksimum balından ({0}) çox ola bilməz",
+   "ru": "Балл не может превышать максимальный балл задания ({0})"
+  },
+  {
+   "en": "score is required",
+   "az": "Bal tələb olunur",
+   "ru": "Нужно указать балл"
+  },
+  {
+   "en": "size must be between 1 and {0}",
+   "az": "Səhifə ölçüsü 1 ilə {0} arasında olmalıdır",
+   "ru": "Размер страницы должен быть от 1 до {0}"
+  },
+  {
+   "en": "status must be one of ACTIVE, CLOSED, CANCELLED",
+   "az": "Status ACTIVE, CLOSED və ya CANCELLED olmalıdır",
+   "ru": "Статус должен быть ACTIVE, CLOSED или CANCELLED"
+  },
+  {
+   "en": "status must be one of PENDING, APPROVED, REJECTED",
+   "az": "Status PENDING, APPROVED və ya REJECTED olmalıdır",
+   "ru": "Статус должен быть PENDING, APPROVED или REJECTED"
+  },
+  {
+   "en": "status must be one of WAITING, FAILED, SENT",
+   "az": "Status WAITING, FAILED və ya SENT olmalıdır",
+   "ru": "Статус должен быть WAITING, FAILED или SENT"
+  },
+  {
+   "en": "to must not be before from",
+   "az": "Son tarix başlanğıc tarixindən əvvəl ola bilməz",
+   "ru": "Дата «по» не может быть раньше даты «с»"
+  },
+  {
+   "en": "version is required: send the version you read with the record",
+   "az": "Versiya tələb olunur: qeydlə birlikdə oxuduğunuz versiyanı göndərin",
+   "ru": "Нужна версия: отправьте версию, полученную вместе с записью"
+  },
+  {
+   "en": "weight must be greater than 0 and at most 100",
+   "az": "Çəki 0-dan böyük və ən çoxu 100 olmalıdır",
+   "ru": "Вес должен быть больше 0 и не больше 100"
+  },
+  {
+   "en": "{0} already has a semester named {1}",
+   "az": "{0} tədris ilində artıq {1} adlı semestr var",
+   "ru": "В {0} уже есть семестр с названием {1}"
+  },
+  {
+   "en": "{0} already teaches at that time: this section meets {1}, which overlaps {2} (section {3})",
+   "az": "{0} həmin vaxt artıq dərs deyir: bu qrupun dərsi {1}, bu isə {2} ilə üst-üstə düşür (qrup {3})",
+   "ru": "{0} уже преподаёт в это время: занятие этой группы {1} пересекается с {2} (группа {3})"
+  },
+  {
+   "en": "{0} already teaches at that time: {1} (section {2})",
+   "az": "{0} həmin vaxt artıq dərs deyir: {1} (qrup {2})",
+   "ru": "{0} уже преподаёт в это время: {1} (группа {2})"
+  },
+  {
+   "en": "{0} cannot be turned off",
+   "az": "\"{0}\" söndürülə bilməz",
+   "ru": "«{0}» нельзя отключить"
+  },
+  {
+   "en": "{0} is already {1}",
+   "az": "{0} artıq {1}",
+   "ru": "{0} уже {1}"
+  },
+  {
+   "en": "{0} is enrolled in 1 section whose grades are not submitted yet. Drop them from those sections first, or wait until the grades are submitted.",
+   "az": "{0} qiymətləri hələ təqdim edilməmiş 1 qrupa yazılıb. Əvvəlcə onu həmin qrupdan çıxarın və ya qiymətlər təqdim edilənə qədər gözləyin.",
+   "ru": "{0} записан в группу, оценки которой ещё не отправлены. Сначала отчислите его из неё или дождитесь отправки оценок."
+  },
+  {
+   "en": "{0} is enrolled in {1} sections whose grades are not submitted yet. Drop them from those sections first, or wait until the grades are submitted.",
+   "az": "{0} qiymətləri hələ təqdim edilməmiş {1} qrupa yazılıb. Əvvəlcə onu həmin qruplardan çıxarın və ya qiymətlər təqdim edilənə qədər gözləyin.",
+   "ru": "{0} записан в группы, оценки которых ещё не отправлены ({1}). Сначала отчислите его из них или дождитесь отправки оценок."
+  },
+  {
+   "en": "{0} teaches 1 section whose grades are not submitted yet. Assign another teacher to those sections first, or wait until the grades are submitted.",
+   "az": "{0} qiymətləri hələ təqdim edilməmiş 1 qrupda dərs deyir. Əvvəlcə həmin qrupa başqa müəllim təyin edin və ya qiymətlər təqdim edilənə qədər gözləyin.",
+   "ru": "{0} преподаёт в группе, оценки которой ещё не отправлены. Сначала назначьте в неё другого преподавателя или дождитесь отправки оценок."
+  },
+  {
+   "en": "{0} teaches {1} sections whose grades are not submitted yet. Assign another teacher to those sections first, or wait until the grades are submitted.",
+   "az": "{0} qiymətləri hələ təqdim edilməmiş {1} qrupda dərs deyir. Əvvəlcə həmin qruplara başqa müəllim təyin edin və ya qiymətlər təqdim edilənə qədər gözləyin.",
+   "ru": "{0} преподаёт в группах, оценки которых ещё не отправлены ({1}). Сначала назначьте в них другого преподавателя или дождитесь отправки оценок."
+  },
+  {
+   "en": "{0} is required",
+   "az": "{0} tələb olunur",
+   "ru": "Нужно указать: {0}"
+  },
+  {
+   "en": "{0} is required.",
+   "az": "{0} tələb olunur.",
+   "ru": "Нужно указать: {0}."
+  },
+  {
+   "en": "{0} is too common; choose one that is harder to guess",
+   "az": "{0} çox geniş yayılıb; təxmin edilməsi daha çətin olanı seçin",
+   "ru": "{0}: слишком распространённый вариант; выберите тот, который сложнее угадать"
+  },
+  {
+   "en": "{0} must be a whole number, not \"{1}\".",
+   "az": "{0} tam ədəd olmalıdır, \"{1}\" yox.",
+   "ru": "{0} должно быть целым числом, а не «{1}»."
+  },
+  {
+   "en": "{0} must be at least {1} characters",
+   "az": "{0} ən azı {1} simvol olmalıdır",
+   "ru": "{0}: не менее {1} символов"
+  },
+  {
+   "en": "{0} must be at most {1} characters",
+   "az": "{0} ən çoxu {1} simvol ola bilər",
+   "ru": "{0}: не более {1} символов"
+  },
+  {
+   "en": "{0} must be between {1} and {2}",
+   "az": "{0} {1} ilə {2} arasında olmalıdır",
+   "ru": "{0} должно быть от {1} до {2}"
+  },
+  {
+   "en": "{0} must be one of {1}",
+   "az": "{0} bunlardan biri olmalıdır: {1}",
+   "ru": "{0} должно быть одним из: {1}"
+  },
+  {
+   "en": "{0} must be {1}",
+   "az": "{0} belə olmalıdır: {1}",
+   "ru": "{0} должно быть таким: {1}"
+  },
+  {
+   "en": "{0} must not be your email address",
+   "az": "{0} e-poçt ünvanınız ola bilməz",
+   "ru": "{0} не может совпадать с вашим адресом эл. почты"
+  },
+  {
+   "en": "1 piece of handed-in work is not graded yet: {0}",
+   "az": "Təhvil verilmiş 1 iş hələ qiymətləndirilməyib: {0}",
+   "ru": "1 сданная работа ещё не оценена: {0}"
+  },
+  {
+   "en": "{0} pieces of handed-in work are not graded yet: {1} and {2} more",
+   "az": "Təhvil verilmiş {0} iş hələ qiymətləndirilməyib: {1} və daha {2}",
+   "ru": "Сданные работы ещё не оценены ({0}): {1} и ещё {2}"
+  },
+  {
+   "en": "{0} pieces of handed-in work are not graded yet: {1}",
+   "az": "Təhvil verilmiş {0} iş hələ qiymətləndirilməyib: {1}",
+   "ru": "Сданные работы ещё не оценены ({0}): {1}"
+  },
+  {
+   "en": "{0} {1} is no longer a teacher",
+   "az": "{0} {1} artıq müəllim deyil",
+   "ru": "{0} {1} больше не преподаватель"
+  },
+  {
+   "en": "Same {0} as row {1}.",
+   "az": "{0} {1}-ci sətirdəki ilə eynidir.",
+   "ru": "{0}: то же, что в строке {1}."
+  },
+  {
+   "en": "{0} (Checking stopped at this row.)",
+   "az": "{0} (Yoxlama bu sətirdə dayandı.)",
+   "ru": "{0} (Проверка остановлена на этой строке.)"
+  },
+  {
+   "en": "The database refused this row (a duplicate or a value that does not fit).",
+   "az": "Verilənlər bazası bu sətri qəbul etmədi (təkrar və ya uyğun olmayan dəyər).",
+   "ru": "База данных не приняла эту строку (дубликат или неподходящее значение)."
+  },
+  {
+   "en": "This row cannot be imported.",
+   "az": "Bu sətri idxal etmək olmaz.",
+   "ru": "Эту строку нельзя импортировать."
+  },
+  {
+   "en": "Invalid email or password",
+   "az": "E-poçt və ya şifrə yanlışdır",
+   "ru": "Неверный адрес эл. почты или пароль"
+  },
+  {
+   "en": "Change your password first",
+   "az": "Əvvəlcə şifrənizi dəyişin",
+   "ru": "Сначала смените пароль"
+  },
+  {
+   "en": "Authentication required",
+   "az": "Daxil olmaq lazımdır",
+   "ru": "Требуется вход"
+  },
+  {
+   "en": "Access denied",
+   "az": "Giriş qadağandır",
+   "ru": "Доступ запрещён"
+  },
+  {
+   "en": "Someone else changed this since you opened it. Reload to see their change.",
+   "az": "Siz açandan sonra bunu başqası dəyişib. Onun dəyişikliyini görmək üçün yeniləyin.",
+   "ru": "Кто-то изменил это после того, как вы открыли страницу. Обновите, чтобы увидеть изменения."
+  },
+  {
+   "en": "Invalid date or time: {0}",
+   "az": "Yanlış tarix və ya vaxt: {0}",
+   "ru": "Неверная дата или время: {0}"
+  },
+  {
+   "en": "{0} must be a whole number",
+   "az": "{0} tam ədəd olmalıdır",
+   "ru": "{0} должно быть целым числом"
+  },
+  {
+   "en": "{0} has an invalid value",
+   "az": "{0} yanlış dəyərdir",
+   "ru": "{0}: недопустимое значение"
+  },
+  {
+   "en": "The file is larger than 5 MB. Split it into smaller files.",
+   "az": "Fayl 5 MB-dan böyükdür. Onu kiçik fayllara bölün.",
+   "ru": "Файл больше 5 МБ. Разделите его на файлы поменьше."
+  },
+  {
+   "en": "A record with this unique value already exists, or a required reference is invalid.",
+   "az": "Bu unikal dəyərlə qeyd artıq mövcuddur və ya tələb olunan istinad yanlışdır.",
+   "ru": "Запись с таким уникальным значением уже существует, или обязательная ссылка неверна."
+  },
+  {
+   "en": "Request failed",
+   "az": "Sorğu alınmadı",
+   "ru": "Запрос не выполнен"
+  },
+  {
+   "en": "Hello {0},",
+   "az": "Salam, {0},",
+   "ru": "Здравствуйте, {0}!"
+  },
+  {
+   "en": "You get this email because of your notification settings. To turn it off: {0}",
+   "az": "Bu məktubu bildiriş ayarlarınıza görə alırsınız. Söndürmək üçün: {0}",
+   "ru": "Вы получили это письмо из-за настроек уведомлений. Чтобы отключить: {0}"
+  },
+  {
+   "en": "You get this email because an administrator issued a login code for your account.",
+   "az": "Bu məktubu administrator hesabınız üçün giriş kodu verdiyinə görə alırsınız.",
+   "ru": "Вы получили это письмо, потому что администратор выдал код входа для вашей учётной записи."
+  },
+  {
+   "en": "Your login code for Student LMS",
+   "az": "Student LMS üçün giriş kodunuz",
+   "ru": "Ваш код входа в Student LMS"
+  },
+  {
+   "en": "Your one-time login code is:\n\n    {0}\n\nIt works once, until {1}. Log in with your email address and this code as the password; you will then choose your own password.",
+   "az": "Birdəfəlik giriş kodunuz:\n\n    {0}\n\nO, {1} tarixinədək bir dəfə işləyir. E-poçt ünvanınızla və şifrə yerinə bu kodla daxil olun; sonra öz şifrənizi seçəcəksiniz.",
+   "ru": "Ваш одноразовый код входа:\n\n    {0}\n\nОн действует один раз, до {1}. Войдите с вашим адресом эл. почты и этим кодом вместо пароля; затем вы выберете свой пароль."
+  },
+  {
+   "en": "Due soon: {0} ({1})",
+   "az": "Son tarix yaxınlaşır: {0} ({1})",
+   "ru": "Скоро срок сдачи: {0} ({1})"
+  },
+  {
+   "en": "{0} in {1} is due on {2}, and you have not handed it in yet.",
+   "az": "{1} kursunda {0} tapşırığının son tarixi {2}-dir, siz isə onu hələ təhvil verməmisiniz.",
+   "ru": "Срок сдачи задания «{0}» по курсу {1} — {2}, а вы его ещё не сдали."
+  },
+  {
+   "en": "New assessment: {0} ({1})",
+   "az": "Yeni tapşırıq: {0} ({1})",
+   "ru": "Новое задание: {0} ({1})"
+  },
+  {
+   "en": "Your teacher added {0} to {1}. It is due on {2}.",
+   "az": "Müəlliminiz {1} kursuna {0} tapşırığını əlavə etdi. Son tarix: {2}.",
+   "ru": "Преподаватель добавил задание «{0}» в курс {1}. Срок сдачи: {2}."
+  },
+  {
+   "en": "Your teacher added {0} to {1}.",
+   "az": "Müəlliminiz {1} kursuna {0} tapşırığını əlavə etdi.",
+   "ru": "Преподаватель добавил задание «{0}» в курс {1}."
+  },
+  {
+   "en": "Marked absent: {0} on {1}",
+   "az": "Qayıb qeyd olundunuz: {0}, {1}",
+   "ru": "Отмечено отсутствие: {0}, {1}"
+  },
+  {
+   "en": "You were marked absent from {0} on {1}. If this is a mistake, please talk to your teacher.",
+   "az": "{1} tarixində {0} dərsində qayıb kimi qeyd olundunuz. Bu səhvdirsə, müəlliminizlə danışın.",
+   "ru": "{1} вас отметили как отсутствующего на занятии {0}. Если это ошибка, поговорите с преподавателем."
+  },
+  {
+   "en": "Exam paper approved: {0}",
+   "az": "İmtahan sualı təsdiqləndi: {0}",
+   "ru": "Экзаменационный билет одобрен: {0}"
+  },
+  {
+   "en": "Exam paper rejected: {0}",
+   "az": "İmtahan sualı rədd edildi: {0}",
+   "ru": "Экзаменационный билет отклонён: {0}"
+  },
+  {
+   "en": "Your {0} exam paper for {1} was approved.",
+   "az": "{1} üzrə {0} imtahan sualınız təsdiqləndi.",
+   "ru": "Ваш билет ({0}) по курсу {1} одобрен."
+  },
+  {
+   "en": "Your {0} exam paper for {1} was rejected. The administrator's comment is on the Exams page.",
+   "az": "{1} üzrə {0} imtahan sualınız rədd edildi. Administratorun şərhi İmtahan sualları səhifəsindədir.",
+   "ru": "Ваш билет ({0}) по курсу {1} отклонён. Комментарий администратора — на странице «Экзаменационные билеты»."
+  },
+  {
+   "en": "Final grades: {0}",
+   "az": "Yekun qiymətlər: {0}",
+   "ru": "Итоговые оценки: {0}"
+  },
+  {
+   "en": "Your teacher has submitted the final grades for {0}. You can see yours in your transcript.",
+   "az": "Müəlliminiz {0} üzrə yekun qiymətləri təqdim etdi. Öz qiymətinizi transkriptinizdə görə bilərsiniz.",
+   "ru": "Преподаватель отправил итоговые оценки по курсу {0}. Свою оценку вы увидите в выписке оценок."
+  },
+  {
+   "en": "Grades reopened: {0}",
+   "az": "Qiymətlər yenidən açıldı: {0}",
+   "ru": "Оценки открыты снова: {0}"
+  },
+  {
+   "en": "An administrator reopened the final grades of {0}, so you can change them. Reason given:\n\n    {1}\n\nWhen you are done, submit the final grades again.",
+   "az": "Administrator {0} üzrə yekun qiymətləri yenidən açdı, indi onları dəyişə bilərsiniz. Göstərilən səbəb:\n\n    {1}\n\nİşi bitirdikdən sonra yekun qiymətləri yenidən təqdim edin.",
+   "ru": "Администратор снова открыл итоговые оценки по курсу {0}, теперь их можно изменить. Указанная причина:\n\n    {1}\n\nКогда закончите, отправьте итоговые оценки ещё раз."
+  },
+  {
+   "en": "New message from {0}",
+   "az": "{0} sizə mesaj göndərdi",
+   "ru": "Новое сообщение от {0}"
+  },
+  {
+   "en": "{0} sent you a message in Student LMS.",
+   "az": "{0} Student LMS-də sizə mesaj göndərdi.",
+   "ru": "{0} отправил(а) вам сообщение в Student LMS."
+  }
+ ],
+ "words": [
+  {
+   "en": "MIDTERM",
+   "az": "aralıq",
+   "ru": "промежуточный экзамен"
+  },
+  {
+   "en": "FINAL",
+   "az": "yekun",
+   "ru": "итоговый экзамен"
+  },
+  {
+   "en": "MAKEUP",
+   "az": "təkrar",
+   "ru": "пересдача"
+  },
+  {
+   "en": "QUIZ",
+   "az": "qısa yoxlama",
+   "ru": "тест"
+  },
+  {
+   "en": "a date like 2026-12-31",
+   "az": "2026-12-31 kimi tarix",
+   "ru": "дата вида 2026-12-31"
+  },
+  {
+   "en": "a date and time like 2026-12-31T23:59",
+   "az": "2026-12-31T23:59 kimi tarix və vaxt",
+   "ru": "дата и время вида 2026-12-31T23:59"
+  },
+  {
+   "en": "a time like 09:30",
+   "az": "09:30 kimi vaxt",
+   "ru": "время вида 09:30"
+  },
+  {
+   "en": "edit",
+   "az": "redaktə edə",
+   "ru": "изменять"
+  },
+  {
+   "en": "delete",
+   "az": "silə",
+   "ru": "удалять"
+  },
+  {
+   "en": "APPROVED",
+   "az": "təsdiqlənib",
+   "ru": "одобрен"
+  },
+  {
+   "en": "REJECTED",
+   "az": "rədd edilib",
+   "ru": "отклонён"
+  },
+  {
+   "en": "ACTIVE",
+   "az": "aktiv",
+   "ru": "активна"
+  },
+  {
+   "en": "DROPPED",
+   "az": "çıxarılıb",
+   "ru": "отчислен"
+  },
+  {
+   "en": "COMPLETED",
+   "az": "tamamlanıb",
+   "ru": "завершена"
+  },
+  {
+   "en": "a student",
+   "az": "tələbədir",
+   "ru": "студент"
+  },
+  {
+   "en": "a teacher",
+   "az": "müəllimdir",
+   "ru": "преподаватель"
+  },
+  {
+   "en": "a registrar",
+   "az": "qeydiyyatçıdır",
+   "ru": "регистратор"
+  },
+  {
+   "en": "an admin",
+   "az": "administratordur",
+   "ru": "администратор"
+  },
+  {
+   "en": "enrollments",
+   "az": "qeydiyyatlar",
+   "ru": "записи студентов"
+  },
+  {
+   "en": "assessments",
+   "az": "tapşırıqlar",
+   "ru": "задания"
+  },
+  {
+   "en": "materials",
+   "az": "materiallar",
+   "ru": "материалы"
+  },
+  {
+   "en": "exam papers",
+   "az": "imtahan sualları",
+   "ru": "экзаменационные билеты"
+  },
+  {
+   "en": "feedback",
+   "az": "rəylər",
+   "ru": "отзывы"
+  },
+  {
+   "en": "class schedules",
+   "az": "dərs vaxtları",
+   "ru": "занятия в расписании"
+  },
+  {
+   "en": "specialization",
+   "az": "ixtisas",
+   "ru": "специальность"
+  },
+  {
+   "en": "department",
+   "az": "kafedra",
+   "ru": "кафедра"
+  },
+  {
+   "en": "course",
+   "az": "kurs",
+   "ru": "курс"
+  },
+  {
+   "en": "semester",
+   "az": "semestr",
+   "ru": "семестр"
+  },
+  {
+   "en": "email",
+   "az": "e-poçt",
+   "ru": "эл. почта"
+  },
+  {
+   "en": "university number",
+   "az": "universitet nömrəsi",
+   "ru": "номер студента"
+  },
+  {
+   "en": "course code",
+   "az": "kurs kodu",
+   "ru": "код курса"
+  },
+  {
+   "en": "section",
+   "az": "qrup",
+   "ru": "группа"
+  },
+  {
+   "en": "newPassword",
+   "az": "Yeni şifrə",
+   "ru": "Новый пароль"
+  },
+  {
+   "en": "password",
+   "az": "Şifrə",
+   "ru": "Пароль"
+  },
+  {
+   "en": "firstName",
+   "az": "Ad",
+   "ru": "Имя"
+  },
+  {
+   "en": "lastName",
+   "az": "Soyad",
+   "ru": "Фамилия"
+  },
+  {
+   "en": "title",
+   "az": "Başlıq",
+   "ru": "Название"
+  },
+  {
+   "en": "MONDAY",
+   "az": "bazar ertəsi",
+   "ru": "понедельник"
+  },
+  {
+   "en": "TUESDAY",
+   "az": "çərşənbə axşamı",
+   "ru": "вторник"
+  },
+  {
+   "en": "WEDNESDAY",
+   "az": "çərşənbə",
+   "ru": "среда"
+  },
+  {
+   "en": "THURSDAY",
+   "az": "cümə axşamı",
+   "ru": "четверг"
+  },
+  {
+   "en": "FRIDAY",
+   "az": "cümə",
+   "ru": "пятница"
+  },
+  {
+   "en": "SATURDAY",
+   "az": "şənbə",
+   "ru": "суббота"
+  },
+  {
+   "en": "SUNDAY",
+   "az": "bazar",
+   "ru": "воскресенье"
+  }
+ ]
+}

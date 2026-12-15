@@ -45,6 +45,19 @@ public class AccountService {
         this.clock = clock;
     }
 
+    /** The language the user picked in the LMS (en, az or ru); their emails are written in it. */
+    @Transactional
+    public String setLanguage(String email, String language) {
+        String lang = language == null ? "" : language.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!com.educationalproject.studentlms.util.ServerMessages.LANGUAGES.contains(lang)) {
+            throw new IllegalArgumentException("language must be one of en, az, ru");
+        }
+        User user = userByEmail(email);
+        user.setLanguage(lang);
+        userRepository.save(user);
+        return lang;
+    }
+
     /**
      * Any logged-in user changes their own password; the current one must be given (after logging in with a
      * one-time code, that is not needed). Every other session ends; the returned token keeps this one going.

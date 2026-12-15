@@ -8,6 +8,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.educationalproject.studentlms.util.ServerMessages;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+
 import java.util.Map;
 import java.util.Objects;
 
@@ -49,7 +54,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleTooMany(com.educationalproject.studentlms.security.TooManyAttemptsException e) {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header("Retry-After", String.valueOf(e.retryAfterSeconds()))
-                .body(Map.of("error", e.getMessage()));
+                .body(Map.of("error", ServerMessages.translate(e.getMessage(), currentRequest())));
     }
 
     /** An edit based on an older version, or two saves of the same record at the same instant. */
@@ -58,7 +63,7 @@ public class GlobalExceptionHandler {
             jakarta.persistence.OptimisticLockException.class})
     public ResponseEntity<Map<String, String>> handleStale(RuntimeException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
-                "error", com.educationalproject.studentlms.util.StaleVersionException.MESSAGE,
+                "error", ServerMessages.translate(com.educationalproject.studentlms.util.StaleVersionException.MESSAGE, currentRequest()),
                 "code", com.educationalproject.studentlms.util.StaleVersionException.CODE));
     }
 
@@ -77,7 +82,14 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, "A record with this unique value already exists, or a required reference is invalid.");
     }
 
+    /** The message in the language the request asked for (see ServerMessages). */
     private ResponseEntity<Map<String, String>> build(HttpStatus status, String message) {
-        return ResponseEntity.status(status).body(Map.of("error", Objects.toString(message, "Request failed")));
+        String text = ServerMessages.translate(Objects.toString(message, "Request failed"), currentRequest());
+        return ResponseEntity.status(status).body(Map.of("error", text));
+    }
+
+    private static HttpServletRequest currentRequest() {
+        return RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes
+                ? attributes.getRequest() : null;
     }
 }

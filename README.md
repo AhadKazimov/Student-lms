@@ -201,6 +201,8 @@ Every error has the same shape:
 | 409 | Conflicts with existing data: duplicate, section full, room already booked, ... — or someone else saved the record first (`"code": "STALE_VERSION"`, see below) |
 | 429 | Too many failed logins; the `Retry-After` header says how many seconds to wait |
 
+The message is in the language of the request's `Accept-Language` header: English (`en`, also for any other language), Azerbaijani (`az`) or Russian (`ru`). The web app sends the language picked on screen. See **Languages**.
+
 ### Importing from CSV
 
 The admin **Import** page adds many students, teachers, courses or sections at once:
@@ -261,7 +263,8 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| GET | `/api/account/me` | | Name, email, role, and the student or teacher id |
+| GET | `/api/account/me` | | Name, email, role, the student or teacher id, and `language` (of their emails) |
+| PUT | `/api/account/language` | `language`: `en`, `az` or `ru` | The language of this user's emails. The web app saves the language picked on screen here |
 | POST | `/api/account/password` | `currentPassword` (not needed after a one-time code), `newPassword` | See **Logins and passwords**. Ends every other session and returns a new `token` for this one |
 | GET | `/api/account/email-settings` | | `emailEnabled` (whether the LMS sends email at all) and the kinds of email this user can get, each with `on` and `canTurnOff` |
 | PUT | `/api/account/email-settings` | `off`: the kinds to turn off (may be empty) | Every kind not listed is turned back on. Login-code emails cannot be turned off |
@@ -496,6 +499,13 @@ The login page then shows **Sign in with Microsoft**. How it works:
 - Every session of the account ends, so the new menu and rights apply at its next login. The change is recorded in the audit log (`ROLE_CHANGED`).
 - A former teacher is no longer listed or assignable as a teacher.
 
+### Languages
+
+The web app, the server's messages and the emails come in English, Azerbaijani and Russian.
+- **Screens:** the language buttons at the bottom of the side menu and on the login page. The pick is remembered in the browser; without one, the browser's own language is used if it is one of the three, else English. The texts are in `frontend/src/i18n/en.json`, `az.json` and `ru.json`, one file per language with the same keys (a test checks that none is missing).
+- **Server messages** (errors, import problems): the services write them in English, and they are translated on their way out by matching them against `src/main/resources/i18n/server-messages.json`, which has each message with its translations; `{0}`, `{1}` are the values filled in (a name, a number), and `words` translates values such as statuses and roles. A message not in the file is sent in English.
+- **Emails** are written in each person's language: the one they last picked in the web app (saved to their account), English until they pick one. One change can so email each student of a section in their own language.
+
 ### Timetable
 A new class schedule is rejected with 409 when, on the same day and at an overlapping time:
 - the **room** is already booked in the same semester,
@@ -512,10 +522,10 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 577 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-four test classes need MySQL running with the settings above:
+Backend: 589 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-five test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
-- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `RoleChangeDbTest`, `RegistrarAccessTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `SampleDataDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.
+- `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `RoleChangeDbTest`, `RegistrarAccessTest`, `ServerLanguageTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `SampleDataDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.
 - `HardeningFlowTest` runs the login and grade rules end to end over HTTP, through the real security filters: a new account's one-time code, the forced password change, old sessions ending, the login limit, and submitting, locking and reopening grades with the audit log. It also runs in a rolled-back transaction.
 
 Load test of enrollment at the start of a term: `powershell -ExecutionPolicy Bypass -File scripts\load-test.ps1`. It builds its own scratch database (`lms_load`), runs 2,000 students against 40 sections with Gatling, checks that no section went over capacity, and drops the database again. It is not part of `mvnw test`; results and findings are in [docs/load-test.md](docs/load-test.md).

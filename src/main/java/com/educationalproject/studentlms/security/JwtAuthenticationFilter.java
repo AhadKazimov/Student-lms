@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.security;
 
+import com.educationalproject.studentlms.util.ServerMessages;
 import com.educationalproject.studentlms.entity.User;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -58,7 +59,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                         response.setCharacterEncoding("UTF-8");
-                        response.getWriter().write("{\"error\":\"" + CHANGE_FIRST + "\"}");
+                        response.getWriter().write("{\"error\":\"" + ServerMessages.translate(CHANGE_FIRST, request) + "\"}");
                         return;
                     }
                     UsernamePasswordAuthenticationToken authToken =
@@ -89,6 +90,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String method = request.getMethod();
         return !path.startsWith("/api/")
                 || ("GET".equals(method) && path.equals("/api/account/me"))
-                || ("POST".equals(method) && path.equals("/api/account/password"));
+                || ("POST".equals(method) && path.equals("/api/account/password"))
+                || ("PUT".equals(method) && path.equals("/api/account/language"));
     }
 }

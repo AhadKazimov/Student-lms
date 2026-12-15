@@ -56,6 +56,10 @@ public class User {
     @Column(name = "must_change_password", nullable = false)
     private boolean mustChangePassword;
 
+    /** en, az or ru: the language they last used in the LMS, which their emails are written in. */
+    @Column(nullable = false, length = 2)
+    private String language = "en";
+
     /** Login tokens issued before this moment are refused. */
     @Column(name = "password_changed_at")
     private LocalDateTime passwordChangedAt;

@@ -2,6 +2,9 @@ package com.educationalproject.studentlms.controller;
 
 import com.educationalproject.studentlms.dto.ImportViews.ImportReport;
 import com.educationalproject.studentlms.dto.ImportViews.ImportResult;
+import com.educationalproject.studentlms.dto.ImportViews.RowProblem;
+import com.educationalproject.studentlms.util.ServerMessages;
+import jakarta.servlet.http.HttpServletRequest;
 import com.educationalproject.studentlms.service.ImportService;
 import com.educationalproject.studentlms.service.ImportService.Kind;
 import com.educationalproject.studentlms.util.RequestParsing;
@@ -44,8 +47,17 @@ public class AdminImportController {
     }
 
     @PostMapping(value = "/{kind}/check", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ImportReport check(@PathVariable String kind, @RequestParam("file") MultipartFile file) throws IOException {
-        return imports.check(kind(kind), name(file), file.getBytes());
+    public ImportReport check(@PathVariable String kind, @RequestParam("file") MultipartFile file,
+                              HttpServletRequest request) throws IOException {
+        return translated(imports.check(kind(kind), name(file), file.getBytes()), ServerMessages.language(request));
+    }
+
+    /** The problems in the language the request asked for. */
+    private static ImportReport translated(ImportReport r, String lang) {
+        return new ImportReport(r.kind(), r.fileName(), r.rows(), r.okRows(),
+                r.fileProblems().stream().map(p -> ServerMessages.translate(p, lang)).toList(),
+                r.problems().stream().map(p -> new RowProblem(p.row(), ServerMessages.translate(p.message(), lang))).toList(),
+                r.canImport());
     }
 
     @PostMapping(value = "/{kind}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

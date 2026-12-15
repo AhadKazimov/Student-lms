@@ -21,6 +21,8 @@ export interface Me {
   teacherId: number | null
   /** Until a new password is chosen, nothing else can be used. */
   mustChangePassword: boolean
+  /** en, az or ru: the language they last used here, which their emails are written in. */
+  language?: string
 }
 
 // Times come as "09:00:00", dates as "2026-09-07", date-times as "2026-10-15T23:59:00" (server local time).

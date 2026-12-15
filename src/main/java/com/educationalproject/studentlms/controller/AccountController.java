@@ -46,6 +46,12 @@ public class AccountController {
         return emailSettings.update(authentication.getName(), request);
     }
 
+    /** The language the user picked (en, az or ru); their emails are written in it. */
+    @PutMapping("/language")
+    public Map<String, String> setLanguage(@RequestBody Map<String, String> request, Authentication authentication) {
+        return Map.of("language", accountService.setLanguage(authentication.getName(), request.get("language")));
+    }
+
     /** The logged-in user: name, email, role, and their student or teacher id. */
     @GetMapping("/me")
     public MeResponse me(Authentication authentication) {

@@ -408,6 +408,7 @@ CREATE TABLE `users` (
   `reset_code_expires_at` datetime DEFAULT NULL,
   `version` int NOT NULL DEFAULT '0',
   `external_id` varchar(100) DEFAULT NULL,
+  `language` varchar(2) NOT NULL DEFAULT 'en' COMMENT 'en, az or ru: the language of their emails',
   PRIMARY KEY (`id`),
   UNIQUE KEY `email` (`email`),
   UNIQUE KEY `university_number` (`university_number`),
