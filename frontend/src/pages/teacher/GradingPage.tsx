@@ -20,6 +20,8 @@ export function GradingPage() {
   const [showAll, setShowAll] = useState(false)
   // Opened from a task linked in a message: that student's work is shown and marked, whatever its state.
   const target = Number(useSearchParams()[0].get('student')) || null
+  // The card of a graded paper leaves the "waiting" list, so the last save is confirmed up here.
+  const [lastSaved, setLastSaved] = useState<string | null>(null)
 
   return (
     <section>
@@ -42,10 +44,13 @@ export function GradingPage() {
                   <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
                   {t('grading.showAll')}
                 </label>
+                <span className="muted small">{t('grading.keys')}</span>
               </div>
+              {lastSaved && <p className="ok-text" role="status">{lastSaved}</p>}
               {shown.length === 0
                 ? <p className="muted">{waiting === 0 ? t('grading.nothingWaiting') : ''}</p>
-                : <div className="stack">{shown.map((r) => <GradeRow key={r.studentId} r={r} a={d.assessment} highlight={r.studentId === target} />)}</div>}
+                : <div className="stack">{shown.map((r) => <GradeRow key={r.studentId} r={r} a={d.assessment} highlight={r.studentId === target}
+                                                                 onSaved={setLastSaved} />)}</div>}
             </>
           )
         }}
@@ -54,7 +59,18 @@ export function GradingPage() {
   )
 }
 
-function GradeRow({ r, a, highlight = false }: { r: SubmissionRow; a: AssessmentSummary; highlight?: boolean }) {
+/** The score box of the next paper on the page after this card, if any. */
+function nextScoreBox(card: HTMLElement | null): HTMLInputElement | null {
+  for (let el = card?.nextElementSibling; el; el = el.nextElementSibling) {
+    const input = el.querySelector<HTMLInputElement>('input[type="number"]')
+    if (input) return input
+  }
+  return null
+}
+
+function GradeRow({ r, a, highlight = false, onSaved }: {
+  r: SubmissionRow; a: AssessmentSummary; highlight?: boolean; onSaved: (message: string) => void
+}) {
   const ref = useRef<HTMLElement>(null)
   useEffect(() => { if (highlight) ref.current?.scrollIntoView?.({ block: 'center' }) }, [highlight])
   const queryClient = useQueryClient()
@@ -64,7 +80,16 @@ function GradeRow({ r, a, highlight = false }: { r: SubmissionRow; a: Assessment
   const [version, setVersion] = useState(r.version)
   const mutation = useMutation({
     mutationFn: () => gradeSubmission(r.submissionId!, Number(score), feedback, version),
-    onSuccess: (saved) => setVersion(saved.version),
+    onSuccess: (saved) => {
+      setVersion(saved.version)
+      onSaved(t('grading.savedFor', { name: r.studentName, score: num(Number(score)), max: num(a.maxPoints) }))
+      // On to the next paper, ready to type its score.
+      const next = nextScoreBox(ref.current)
+      if (next) {
+        next.focus()
+        next.scrollIntoView?.({ block: 'center' })
+      }
+    },
     onSettled: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: tkeys.submissions(a.assessmentId) }),
       queryClient.invalidateQueries({ queryKey: ['t-assessments'] }),
@@ -105,7 +130,14 @@ function GradeRow({ r, a, highlight = false }: { r: SubmissionRow; a: Assessment
             </label>
             <label className="grow">
               {t('grading.feedback')}
-              <textarea rows={2} value={feedback} onChange={(e) => { mutation.reset(); setFeedback(e.target.value) }} />
+              <textarea rows={2} value={feedback} onChange={(e) => { mutation.reset(); setFeedback(e.target.value) }}
+                        onKeyDown={(e) => {
+                          // Enter makes a new line in a comment; Ctrl+Enter (Cmd+Enter) saves, like Enter in the score.
+                          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                            e.preventDefault()
+                            e.currentTarget.form?.requestSubmit()
+                          }
+                        }} />
             </label>
             <button type="submit" disabled={score === '' || problem !== null || mutation.isPending}>
               {mutation.isPending ? t('form.saving') : r.status === 'GRADED' ? t('grading.update') : t('grading.save')}

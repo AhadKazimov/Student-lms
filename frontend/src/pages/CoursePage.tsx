@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { rateTeacher, submitWork } from '../api/endpoints'
+import { dropCourse, rateTeacher, submitWork } from '../api/endpoints'
 import { keys, useAssessments, useEnrollments, useGrade, useMaterials } from '../api/queries'
 import type { MyAssessment, MyEnrollment, TeacherRef } from '../api/types'
+import { ConfirmButton } from '../components/ConfirmButton'
 import { QueryState } from '../components/QueryState'
-import { dateTime, gradedSoFar, label, num, parseLocal } from '../lib/format'
+import { date, dateTime, gradedSoFar, label, num, parseLocal } from '../lib/format'
 import { useNow } from '../lib/useNow'
 import { t } from '../i18n'
 
@@ -32,10 +33,13 @@ export function CoursePage() {
         {() => !enrollment ? <p className="error" role="alert">{t('course.notEnrolled')}</p> : (
           <>
             <h1>{enrollment.courseCode}: {enrollment.courseName}</h1>
-            <p className="muted">
-              {t('common.sectionCap', { code: enrollment.sectionCode })} · {enrollment.semester}
-              {enrollment.status !== 'ACTIVE' && <> · <strong>{label(enrollment.status)}</strong></>}
-            </p>
+            <div className="row-between">
+              <p className="muted">
+                {t('common.sectionCap', { code: enrollment.sectionCode })} · {enrollment.semester}
+                {enrollment.status !== 'ACTIVE' && <> · <strong>{label(enrollment.status)}</strong></>}
+              </p>
+              {enrollment.canDrop && <DropButton sectionId={sectionId} until={enrollment.dropUntil ?? null} />}
+            </div>
             <div role="tablist" className="tabs">
               {TABS.map((x) => (
                 <button key={x.id} type="button" role="tab" aria-selected={tab === x.id}
@@ -177,6 +181,29 @@ function MaterialsTab({ sectionId }: { sectionId: number }) {
         </ul>
       )}
     </QueryState>
+  )
+}
+
+// ---------- drop ----------
+
+function DropButton({ sectionId, until }: { sectionId: number; until: string | null }) {
+  const queryClient = useQueryClient()
+  const mutation = useMutation({
+    mutationFn: () => dropCourse(sectionId),
+    onSettled: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: keys.enrollments }),
+      queryClient.invalidateQueries({ queryKey: keys.openSections }),
+      queryClient.invalidateQueries({ queryKey: keys.schedule }),
+      queryClient.invalidateQueries({ queryKey: keys.attendance }),
+    ]),
+  })
+  return (
+    <div>
+      {until && <span className="muted small">{t('course.dropUntil', { date: date(until) })} </span>}
+      <ConfirmButton danger label={t('course.drop')} busy={mutation.isPending} question={t('course.dropQuestion')}
+                     confirmLabel={t('course.drop')} onConfirm={() => mutation.mutate()} />
+      {mutation.isError && <p className="error" role="alert">{mutation.error.message}</p>}
+    </div>
   )
 }
 

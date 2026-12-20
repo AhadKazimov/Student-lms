@@ -1060,6 +1060,11 @@
    "en": "Not found: {0}",
    "az": "Tapılmadı: {0}",
    "ru": "Не найдено: {0}"
+  },
+  {
+   "en": "The last day to drop this course was {0}. Ask an admin to take you out of it.",
+   "az": "Bu kursdan çıxmağın son günü {0} idi. Sizi kursdan çıxarmaq üçün administratora müraciət edin.",
+   "ru": "Последний день для отказа от этого курса был {0}. Попросите администратора отчислить вас из него."
   }
  ],
  "words": [

@@ -4,9 +4,11 @@ import { Link } from 'react-router'
 import { enroll } from '../api/endpoints'
 import { keys, useOpenSections, useSchedule } from '../api/queries'
 import type { OpenSection, TimetableEntry } from '../api/types'
+import { ConfirmButton } from '../components/ConfirmButton'
 import { Pager } from '../components/Pager'
 import { QueryState } from '../components/QueryState'
-import { clashesWith, dayName, label, time } from '../lib/format'
+import { clashesWith, date, dayName, isoDate, label, time } from '../lib/format'
+import { useNow } from '../lib/useNow'
 import { usePage } from '../lib/usePage'
 import { t, tn } from '../i18n'
 
@@ -44,6 +46,7 @@ export function EnrollPage() {
 }
 
 function SectionCard({ s, schedule }: { s: OpenSection; schedule: TimetableEntry[] }) {
+  const today = isoDate(useNow())
   const queryClient = useQueryClient()
   const mutation = useMutation({
     mutationFn: () => enroll(s.courseSectionId),
@@ -64,11 +67,20 @@ function SectionCard({ s, schedule }: { s: OpenSection; schedule: TimetableEntry
     action = <span className="muted small">{t('enroll.before', { status: label(s.myEnrollmentStatus).toLowerCase() })}</span>
   } else if (full) {
     action = <span className="status status-absent">{t('enroll.full')}</span>
+  } else if (clashes.length > 0) {
+    // The server refuses a clash: say why here instead of offering a button that fails.
+    action = <span className="status status-absent">{t('enroll.clashShort')}</span>
   } else {
+    const name = `${s.courseCode} ${t('common.sectionCode', { code: s.sectionCode })}`
+    // Past the drop deadline, joining is for the rest of the term: only an admin can take the student out.
+    const question = !s.dropUntil ? t('enroll.confirm', { name })
+      : s.dropUntil >= today ? t('enroll.confirmUntil', { name, date: date(s.dropUntil) })
+      : t('enroll.confirmNoDrop', { name })
     action = (
-      <button type="button" disabled={mutation.isPending} onClick={() => mutation.mutate()}>
-        {mutation.isPending ? t('enroll.enrolling') : t('enroll.enroll')}
-      </button>
+      <ConfirmButton solid busy={mutation.isPending}
+                     label={mutation.isPending ? t('enroll.enrolling') : t('enroll.enroll')}
+                     question={question}
+                     confirmLabel={t('enroll.enroll')} onConfirm={() => mutation.mutate()} />
     )
   }
 

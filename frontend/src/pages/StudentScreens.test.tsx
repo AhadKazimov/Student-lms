@@ -206,12 +206,15 @@ describe('enroll', () => {
     expect(within(screen.getByRole('article', { name: 'MA201 Section A' })).getByText('Full')).toBeInTheDocument()
     const ph = screen.getByRole('article', { name: 'PH101 Section A' })
     expect(within(ph).getByText(/Time clash with CS101 \(Monday 09:00–10:30\)/)).toBeInTheDocument()
+    // The server refuses a clash, so there is nothing to click.
+    expect(within(ph).queryByRole('button', { name: 'Enroll' })).not.toBeInTheDocument()
+    expect(within(ph).getByText('Time clash')).toBeInTheDocument()
     expect(within(ph).getByText('25 of 30 seats left', { exact: false })).toBeInTheDocument()
     expect(within(screen.getByRole('article', { name: 'HI101 Section A' })).getByText(/Ask an admin to reinstate you/)).toBeInTheDocument()
   })
 
   it('enrolls and refreshes the list', async () => {
-    let sections: OpenSection[] = [section(5, 'CS201')]
+    let sections: OpenSection[] = [section(5, 'CS201', { dropUntil: '2099-09-15' })]
     const server = studentBackend({
       'GET /api/student/sections/open': () => paged(sections),
       'POST /api/student/enroll': () => {
@@ -223,9 +226,53 @@ describe('enroll', () => {
     const user = userEvent.setup()
 
     await user.click(await screen.findByRole('button', { name: 'Enroll' }))
+    // Asked first, with the last day to drop it.
+    expect(screen.getByText('Enroll in CS201 Section A? You can drop it yourself until Sep 15, 2099.')).toBeInTheDocument()
+    expect(server.calls.some((c) => c.method === 'POST')).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Enroll' }))
 
     expect(await screen.findByText(/Enrolled/)).toBeInTheDocument()
     expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ courseSectionId: 5 })
+  })
+
+  it('says before enrolling when the drop deadline has already passed', async () => {
+    studentBackend({ 'GET /api/student/sections/open': () => paged([section(5, 'CS201', { dropUntil: '2020-09-15' })]) })
+    renderApp('/enroll')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Enroll' }))
+    expect(screen.getByText(/Enroll in CS201 Section A\? The last day to drop courses this semester has passed/)).toBeInTheDocument()
+  })
+
+  it('drops a course until the deadline, after asking', async () => {
+    let mine = [{ ...cs101, dropUntil: '2026-09-15', canDrop: true }]
+    const server = studentBackend({
+      'GET /api/student/enrollments': () => ok(mine),
+      'GET /api/student/assessments/1': () => ok([]),
+      'POST /api/student/drop': () => { mine = [{ ...mine[0], status: 'DROPPED', canDrop: false }]; return { status: 204 } },
+    })
+    renderApp('/courses/1')
+    const user = userEvent.setup()
+
+    expect(await screen.findByText('You can drop it until Sep 15, 2026.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Drop course' }))
+    expect(screen.getByText(/Drop this course\? You leave the section now/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Drop course' }))
+
+    expect(await screen.findByText('Dropped')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Drop course' })).not.toBeInTheDocument()
+    expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ courseSectionId: 1 })
+  })
+
+  it('offers no drop after the deadline', async () => {
+    studentBackend({
+      'GET /api/student/enrollments': () => ok([{ ...cs101, dropUntil: '2026-09-15', canDrop: false }]),
+      'GET /api/student/assessments/1': () => ok([]),
+    })
+    renderApp('/courses/1')
+
+    expect(await screen.findByRole('heading', { name: 'CS101: Intro to Programming' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Drop course' })).not.toBeInTheDocument()
   })
 
   it('filters by search text', async () => {

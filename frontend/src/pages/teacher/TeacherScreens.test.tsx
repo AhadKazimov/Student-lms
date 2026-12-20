@@ -352,6 +352,39 @@ describe('grading', () => {
   })
 })
 
+describe('grading with the keyboard', () => {
+  it('saves with Enter or Ctrl+Enter and moves to the next paper', async () => {
+    const waiting = (id: number, name: string) =>
+      row(id, name, { submissionId: 10 + id, status: 'SUBMITTED', submittedAt: '2026-09-10T10:00:00', version: 0 })
+    const graded = new Set<number>()
+    const server = teacherBackend({
+      'GET /api/teacher/assessments/1/submissions': () => ok({
+        courseSectionId: 1, courseCode: 'CS101', sectionCode: 'A',
+        assessment: summary(1, 'Midterm', { maxPoints: 50, submitted: 3, graded: graded.size }),
+        rows: [waiting(1, 'Aysel Aliyeva'), waiting(2, 'Babak Bayramov'), waiting(3, 'Cavid Cafarov')]
+          .map((r) => graded.has(r.submissionId!) ? { ...r, status: 'GRADED', score: 40 } : r),
+      }),
+      'POST /api/teacher/grade': (b) => { graded.add((b as { submissionId: number }).submissionId); return ok({ version: 1 }) },
+    })
+    renderApp('/grading/1')
+    const user = userEvent.setup()
+
+    await user.type(within(await screen.findByRole('article', { name: 'Aysel Aliyeva' })).getByLabelText(/Score/), '40{Enter}')
+    expect(await screen.findByText('Saved: Aysel Aliyeva, 40 / 50')).toBeInTheDocument()
+    // The cursor is in the next paper's score: typing goes straight there.
+    await vi.waitFor(() => expect(within(screen.getByRole('article', { name: 'Babak Bayramov' })).getByLabelText(/Score/)).toHaveFocus())
+    await user.keyboard('35')
+    await user.type(within(screen.getByRole('article', { name: 'Babak Bayramov' })).getByLabelText(/Feedback/), 'Good{Control>}{Enter}{/Control}')
+
+    expect(await screen.findByText('Saved: Babak Bayramov, 35 / 50')).toBeInTheDocument()
+    await vi.waitFor(() => expect(within(screen.getByRole('article', { name: 'Cavid Cafarov' })).getByLabelText(/Score/)).toHaveFocus())
+    expect(server.calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([
+      { submissionId: 11, score: 40, feedback: null, version: 0 },
+      { submissionId: 12, score: 35, feedback: 'Good', version: 0 },
+    ])
+  })
+})
+
 describe('exam papers and ratings', () => {
   it('sends a paper and lists papers with the admin comment', async () => {
     let papers: ExamPaper[] = [{ examId: 1, courseSectionId: 1, courseCode: 'CS101', teacherId: 1, examType: 'MIDTERM',

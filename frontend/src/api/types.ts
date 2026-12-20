@@ -66,6 +66,10 @@ export interface MyEnrollment {
   teachers: TeacherRef[]
   /** The final grade is only filled in once the teacher has submitted it. */
   gradesSubmitted: boolean
+  /** The last day to drop it yourself ("2026-09-15"); null: no deadline. */
+  dropUntil?: string | null
+  /** Whether you can drop it yourself today. */
+  canDrop?: boolean
 }
 
 export interface ClassTime {
@@ -92,6 +96,8 @@ export interface OpenSection {
   myEnrollmentStatus: string | null
   teachers: TeacherRef[]
   classes: ClassTime[]
+  /** The last day a student who joins can drop it themselves; null: no deadline. */
+  dropUntil?: string | null
 }
 
 export interface MySubmission {

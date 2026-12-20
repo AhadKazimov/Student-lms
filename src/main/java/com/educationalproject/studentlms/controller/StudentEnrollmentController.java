@@ -26,6 +26,13 @@ public class StudentEnrollmentController {
         return ResponseEntity.ok(response);
     }
 
+    /** The student drops the course themselves, until the drop deadline. */
+    @PostMapping("/drop")
+    public ResponseEntity<Void> drop(@RequestBody EnrollRequest request, Authentication authentication) {
+        studentEnrollmentService.drop(authentication.getName(), request.getCourseSectionId());
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/materials/{courseSectionId}")
     public ResponseEntity<List<MaterialResponse>> getMaterials(@PathVariable Integer courseSectionId, Authentication authentication) {
         List<MaterialResponse> materials = studentEnrollmentService.getMaterialsForSection(authentication.getName(), courseSectionId);

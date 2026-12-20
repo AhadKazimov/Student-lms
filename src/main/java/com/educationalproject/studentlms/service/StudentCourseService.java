@@ -50,6 +50,7 @@ public class StudentCourseService {
     private final ClassScheduleRepository classScheduleRepository;
     private final AssessmentRepository assessmentRepository;
     private final SubmissionRepository submissionRepository;
+    private final DropDeadline dropDeadline;
 
     public StudentCourseService(UserRepository userRepository,
                                 StudentRepository studentRepository,
@@ -58,7 +59,8 @@ public class StudentCourseService {
                                 TeacherCourseSectionRepository teacherCourseSectionRepository,
                                 ClassScheduleRepository classScheduleRepository,
                                 AssessmentRepository assessmentRepository,
-                                SubmissionRepository submissionRepository) {
+                                SubmissionRepository submissionRepository,
+                                DropDeadline dropDeadline) {
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.enrollmentRepository = enrollmentRepository;
@@ -67,6 +69,7 @@ public class StudentCourseService {
         this.classScheduleRepository = classScheduleRepository;
         this.assessmentRepository = assessmentRepository;
         this.submissionRepository = submissionRepository;
+        this.dropDeadline = dropDeadline;
     }
 
     /** Every section the student is or was enrolled in, newest semester first, then by course code. */
@@ -91,7 +94,9 @@ public class StudentCourseService {
                             s.getSemester().getName(), s.getStatus(), e.getStatus(), e.getEnrollmentDate(),
                             // A final grade is only shown once the teacher has submitted it.
                             s.gradesLocked() ? e.getFinalGrade() : null, s.gradesLocked() ? e.getLetterGrade() : null,
-                            teachers.getOrDefault(s.getId(), List.of()), s.gradesLocked());
+                            teachers.getOrDefault(s.getId(), List.of()), s.gradesLocked(),
+                            dropDeadline.lastDay(s.getSemester()),
+                            "ACTIVE".equals(e.getStatus()) && !s.gradesLocked() && !dropDeadline.passed(s.getSemester()));
                 })
                 .toList();
     }
@@ -129,7 +134,7 @@ public class StudentCourseService {
                             s.getCourse().getCredits(), s.getCourse().getDescription(), s.getSectionCode(),
                             s.getSemester().getId(), s.getSemester().getName(), s.getCapacity(), count, seatsLeft,
                             mine.get(s.getId()), teachers.getOrDefault(s.getId(), List.of()),
-                            classes.getOrDefault(s.getId(), List.of()));
+                            classes.getOrDefault(s.getId(), List.of()), dropDeadline.lastDay(s.getSemester()));
                 })
                 .toList();
     }

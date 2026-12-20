@@ -48,6 +48,8 @@ class StudentEnrollmentServiceTest {
     @Mock EnrollmentRepository enrollmentRepository;
     @Mock MaterialRepository materialRepository;
     @Mock ClassScheduleRepository classScheduleRepository;
+    @Mock DropDeadline dropDeadline;
+    @Mock AuditService audit;
 
     @InjectMocks StudentEnrollmentService service;
 

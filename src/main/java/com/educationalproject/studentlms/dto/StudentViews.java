@@ -16,7 +16,9 @@ public final class StudentViews {
     public record MyEnrollment(Integer enrollmentId, Integer courseSectionId, String courseCode, String courseName,
                                Integer credits, String sectionCode, String semester, String sectionStatus,
                                String status, LocalDate enrollmentDate, BigDecimal finalGrade, String letterGrade,
-                               List<TeacherRef> teachers, boolean gradesSubmitted) {
+                               List<TeacherRef> teachers, boolean gradesSubmitted,
+                               // The last day to drop it yourself (null: no deadline); canDrop: allowed today.
+                               LocalDate dropUntil, boolean canDrop) {
     }
 
     public record ClassTime(String dayOfWeek, LocalTime startTime, LocalTime endTime, String building,
@@ -30,7 +32,9 @@ public final class StudentViews {
     public record OpenSection(Integer courseSectionId, String courseCode, String courseName, Integer credits,
                               String description, String sectionCode, Integer semesterId, String semester,
                               Integer capacity, long enrolled, Integer seatsLeft, String myEnrollmentStatus,
-                              List<TeacherRef> teachers, List<ClassTime> classes) {
+                              List<TeacherRef> teachers, List<ClassTime> classes,
+                              // The last day a student who joins can drop it themselves (null: no deadline).
+                              LocalDate dropUntil) {
     }
 
     /** The student's own submission for an assessment. score and feedback are set once it is graded. */

@@ -24,19 +24,57 @@ public class StudentEnrollmentService {
     private final EnrollmentRepository enrollmentRepository;
     private final MaterialRepository materialRepository;
     private final ClassScheduleRepository classScheduleRepository;
+    private final DropDeadline dropDeadline;
+    private final AuditService audit;
 
     public StudentEnrollmentService(UserRepository userRepository,
                                     StudentRepository studentRepository,
                                     CourseSectionRepository courseSectionRepository,
                                     EnrollmentRepository enrollmentRepository,
                                     MaterialRepository materialRepository,
-                                    ClassScheduleRepository classScheduleRepository) {
+                                    ClassScheduleRepository classScheduleRepository,
+                                    DropDeadline dropDeadline,
+                                    AuditService audit) {
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.courseSectionRepository = courseSectionRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.materialRepository = materialRepository;
         this.classScheduleRepository = classScheduleRepository;
+        this.dropDeadline = dropDeadline;
+        this.audit = audit;
+    }
+
+    /**
+     * The student takes themselves out of a section, until the drop deadline (see DropDeadline) and while its grades
+     * are open. Like an admin's drop: grades, submissions and attendance are kept, and the audit log records it.
+     * Joining again goes through an admin (reinstate).
+     */
+    @Transactional
+    public void drop(String studentEmail, Integer courseSectionId) {
+        User user = userRepository.findByEmail(studentEmail)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + studentEmail));
+        Student student = studentRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("No student profile for this user"));
+        if (courseSectionId == null) {
+            throw new IllegalArgumentException("courseSectionId is required");
+        }
+        Enrollment e = enrollmentRepository.findByStudentIdAndCourseSectionId(student.getId(), courseSectionId)
+                .orElseThrow(() -> new SecurityException("You are not enrolled in this course section"));
+        if (!ENROLLMENT_ACTIVE.equals(e.getStatus())) {
+            throw new IllegalStateException("Only an ACTIVE enrollment can be dropped; this one is " + e.getStatus());
+        }
+        CourseSection section = e.getCourseSection();
+        section.requireGradesOpen();
+        if (dropDeadline.passed(section.getSemester())) {
+            throw new IllegalStateException("The last day to drop this course was "
+                    + dropDeadline.lastDay(section.getSemester()) + ". Ask an admin to take you out of it.");
+        }
+        e.setStatus("DROPPED");
+        enrollmentRepository.save(e);
+        audit.record(AuditService.event("ENROLLMENT_DROPPED", "enrollment", e.getId()).section(section.getId())
+                .student(student)
+                .before(AuditService.values("status", "ACTIVE")).after(AuditService.values("status", "DROPPED")));
     }
 
     // READ COMMITTED: once the section lock is granted, the count must see what others committed meanwhile.

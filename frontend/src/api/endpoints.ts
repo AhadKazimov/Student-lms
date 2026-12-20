@@ -45,6 +45,10 @@ export const fetchAttendance = () => api<SectionAttendance[]>('/api/student/atte
 export const enroll = (courseSectionId: number) =>
   api<unknown>('/api/student/enroll', { method: 'POST', body: { courseSectionId } })
 
+/** Until the drop deadline: takes the student out of the section. Joining again goes through an admin. */
+export const dropCourse = (courseSectionId: number) =>
+  api<void>('/api/student/drop', { method: 'POST', body: { courseSectionId } })
+
 export const submitWork = (assessmentId: number, answer: { fileUrl?: string; textAnswer?: string }) =>
   api<SubmissionResult>('/api/student/submit', { method: 'POST', body: { assessmentId, ...answer } })
 
