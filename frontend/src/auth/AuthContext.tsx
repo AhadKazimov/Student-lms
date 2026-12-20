@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { SESSION_EXPIRED_EVENT, tokenStore } from '../api/client'
-import { fetchMe, login as loginRequest, saveLanguage } from '../api/endpoints'
+import { fetchMe, login as loginRequest, renewSession, saveLanguage } from '../api/endpoints'
+import { tokenExpiry } from '../lib/token'
 import { hasChosenLanguage, isLanguage, setLanguage, useLanguage } from '../i18n'
 import { AuthContext, type AuthState } from './useAuth'
 
@@ -37,6 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onExpired = () => {
+      tokenStore.clear()
       setToken(null)
       setExpired(true)
       queryClient.clear()
@@ -82,6 +84,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   )
 
+  const renew = useCallback(async () => {
+    const { token: fresh } = await renewSession()
+    tokenStore.set(fresh)
+    // Same person: keep what is known about them under the new token, so nothing reloads.
+    queryClient.setQueryData(['me', fresh], queryClient.getQueryData(['me', token]))
+    setToken(fresh)
+  }, [queryClient, token])
+
   const logout = useCallback(() => {
     tokenStore.clear()
     setToken(null)
@@ -102,8 +112,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       passwordChanged,
       signedIn,
+      expiresAt: tokenExpiry(token),
+      renew,
     }),
-    [token, me, expired, loggedOut, login, logout, passwordChanged, signedIn],
+    [token, me, expired, loggedOut, login, logout, passwordChanged, signedIn, renew],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

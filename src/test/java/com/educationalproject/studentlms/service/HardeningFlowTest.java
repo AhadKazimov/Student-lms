@@ -111,6 +111,23 @@ class HardeningFlowTest {
     }
 
     @Test
+    void stayingLoggedInGivesANewTokenOnlyForACurrentActiveSession() throws Exception {
+        String first = loginOk(nigar.getUser().getEmail(), TEACHER_PASSWORD, false);
+
+        String renewed = JsonPath.read(call(post("/api/account/session"), first)
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.token");
+        call(get("/api/teacher/sections"), renewed).andExpect(status().isOk());
+        // The old token still works until it runs out: this is the same session, not a new password.
+        call(get("/api/account/me"), first).andExpect(status().isOk());
+        call(post("/api/account/session"), null).andExpect(status().isUnauthorized());
+
+        // A deactivated account cannot renew.
+        em.find(User.class, nigar.getUser().getId()).setIsActive(false);
+        em.flush();
+        call(post("/api/account/session"), renewed).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void submittingLocksGradesAndReopeningIsLoggedWithTheReason() throws Exception {
         String adminToken = loginOk(admin.getEmail(), ADMIN_PASSWORD, false);
         String teacher = loginOk(nigar.getUser().getEmail(), TEACHER_PASSWORD, false);

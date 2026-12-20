@@ -59,6 +59,17 @@ public class AccountService {
     }
 
     /**
+     * A new login token for the logged-in user, valid for the full time again ("Stay logged in"). The security
+     * filter has already checked the current token: the account is active, the password has not changed since,
+     * and no new password is waiting to be chosen. Other sessions are not affected.
+     */
+    @Transactional(readOnly = true)
+    public String renewSession(String email) {
+        User user = userByEmail(email);
+        return jwtService.generateToken(user.getEmail(), user.getRole().name(), user.getPasswordChangedAt());
+    }
+
+    /**
      * Any logged-in user changes their own password; the current one must be given (after logging in with a
      * one-time code, that is not needed). Every other session ends; the returned token keeps this one going.
      */

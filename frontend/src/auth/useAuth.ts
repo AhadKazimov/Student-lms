@@ -19,6 +19,10 @@ export interface AuthState {
   passwordChanged: (token: string) => Promise<void>
   /** After signing in with Microsoft: start a session with the token the exchange code was traded for. */
   signedIn: (token: string) => Promise<Me>
+  /** When this login runs out (ms since 1970); null when logged out or not known. */
+  expiresAt: number | null
+  /** "Stay logged in": swaps the token for a new one, valid for the full time again. */
+  renew: () => Promise<void>
 }
 
 export const AuthContext = createContext<AuthState | null>(null)

@@ -4,6 +4,7 @@ import { useAuth } from '../auth/useAuth'
 import { currentTheme, setTheme, type Theme } from '../theme'
 import { t, type Key } from '../i18n'
 import { LanguagePicker } from './LanguagePicker'
+import { SessionWarning } from './SessionWarning'
 
 const STUDENT_MENU = [
   { to: '/', label: 'menu.dashboard' as Key, end: true },
@@ -141,6 +142,7 @@ export function Layout() {
         </div>
       </aside>
       <main className="page">
+        <SessionWarning />
         <Outlet />
       </main>
     </div>

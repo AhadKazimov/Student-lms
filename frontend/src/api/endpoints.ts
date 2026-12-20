@@ -42,6 +42,9 @@ export const fetchGrade = (sectionId: number) => api<FinalGrade>(`/api/student/g
 export const fetchTranscript = () => api<Transcript>('/api/student/transcript')
 export const fetchAttendance = () => api<SectionAttendance[]>('/api/student/attendance')
 
+/** "Stay logged in": a new token for this session, valid for the full time again. */
+export const renewSession = () => api<{ token: string }>('/api/account/session', { method: 'POST' })
+
 export const enroll = (courseSectionId: number) =>
   api<unknown>('/api/student/enroll', { method: 'POST', body: { courseSectionId } })
 

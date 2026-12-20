@@ -58,6 +58,12 @@ public class AccountController {
         return currentUserService.me(authentication.getName());
     }
 
+    /** "Stay logged in": a new token for this session, valid for the full time again. */
+    @PostMapping("/session")
+    public Map<String, String> renewSession(Authentication authentication) {
+        return Map.of("token", accountService.renewSession(authentication.getName()));
+    }
+
     @PostMapping("/password")
     public ResponseEntity<Map<String, String>> changePassword(@RequestBody ChangePasswordRequest request,
                                                               Authentication authentication) {

@@ -41,3 +41,6 @@ src/main/resources/application-local.properties
 
 # Docker settings with secrets
 .env
+
+# Emails saved by app.mail.save-to on this computer
+mail-out/

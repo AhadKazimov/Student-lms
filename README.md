@@ -23,6 +23,7 @@ The quickest way to try the LMS: Docker builds the app (API and web app) and run
    ```
    The first build takes a few minutes; it downloads Maven, Node and the libraries.
 4. Open **http://localhost:8080** and log in as `admin@university.edu` with the `ADMIN_PASSWORD` from `.env`. You must choose a new password first.
+5. Emails: every email the LMS sends lands in a test inbox, **http://localhost:8025** (Mailpit), in the language of the person it is for. None is delivered to a real address. To send real email, set `MAIL_HOST` and the other mail lines in `.env`.
 
 The database starts empty and the app builds its tables on the first start (see "2. Create the database" below). Without sample data there is only the admin account: add people, courses and sections on the screens, or with **Import** (CSV).
 
@@ -458,7 +459,12 @@ app.mail.base-url=https://lms.your-university.edu
 ```
 `app.mail.base-url` is the web app's address, for the links in emails. Restart the app after changing these.
 
-**Trying it on this PC with Mailpit:** Mailpit is a free test inbox; everything sent to it shows on its own web page and nothing leaves the computer. Download it from https://mailpit.axllent.org, run `mailpit`, and set `app.mail.enabled=true`, `spring.mail.host=localhost` and `spring.mail.port=1025`. The emails then appear at http://localhost:8025.
+**Reading the emails on this PC, without a mail server:** start the app with email on and a folder to save them in. Each email becomes a `.eml` file there, which Windows opens in Mail or Outlook; nothing is sent. From the project folder:
+```powershell
+$env:APP_MAIL_ENABLED = "true"; $env:APP_MAIL_SAVETO = "$PWD\mail-out"; $env:APP_MAIL_BASEURL = "http://localhost:8080"
+cd src\main\resources; java -jar ..\..\..\target\student-lms-0.0.1-SNAPSHOT.jar
+```
+The emails are saved about a minute after the change they are about (the outbox is sent every minute) in `mail-out`, which is git-ignored. To keep it on, put `app.mail.enabled=true` and `app.mail.save-to=C:/path/to/mail-out` in `application-local.properties` instead. With Docker, the emails go to the test inbox at http://localhost:8025 instead (see "Run with Docker").
 
 How it works:
 - **An outbox, so mail never holds up work.** An email is written to the `email_outbox` table in the same transaction as the change it is about, like the audit log: a refused change queues nothing. A background job sends waiting emails every minute. A failed send is tried again after 1, 5 and 30 minutes, then every hour, and given up a day after the email was queued. The admin's **Email** page shows what is waiting, sent and failed, and why.
