@@ -7,8 +7,10 @@ import com.educationalproject.studentlms.entity.Course;
 import com.educationalproject.studentlms.entity.CourseSection;
 import com.educationalproject.studentlms.entity.Enrollment;
 import com.educationalproject.studentlms.entity.Material;
+import com.educationalproject.studentlms.entity.Semester;
 import com.educationalproject.studentlms.entity.Student;
 import com.educationalproject.studentlms.entity.User;
+import com.educationalproject.studentlms.repository.ClassScheduleRepository;
 import com.educationalproject.studentlms.repository.CourseSectionRepository;
 import com.educationalproject.studentlms.repository.EnrollmentRepository;
 import com.educationalproject.studentlms.repository.MaterialRepository;
@@ -45,6 +47,7 @@ class StudentEnrollmentServiceTest {
     @Mock CourseSectionRepository courseSectionRepository;
     @Mock EnrollmentRepository enrollmentRepository;
     @Mock MaterialRepository materialRepository;
+    @Mock ClassScheduleRepository classScheduleRepository;
 
     @InjectMocks StudentEnrollmentService service;
 
@@ -69,6 +72,10 @@ class StudentEnrollmentServiceTest {
         section.setCourse(course);
         section.setStatus("ACTIVE");
         section.setCapacity(30);
+        course.setId(3);
+        Semester fall = new Semester();
+        fall.setId(7);
+        section.setSemester(fall);
     }
 
     // ---------- enroll ----------

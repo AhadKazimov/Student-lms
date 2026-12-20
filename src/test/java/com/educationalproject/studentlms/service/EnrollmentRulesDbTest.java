@@ -1,0 +1,161 @@
+package com.educationalproject.studentlms.service;
+
+import com.educationalproject.studentlms.dto.EnrollRequest;
+import com.educationalproject.studentlms.entity.ClassSchedule;
+import com.educationalproject.studentlms.entity.Classroom;
+import com.educationalproject.studentlms.entity.Course;
+import com.educationalproject.studentlms.entity.CourseSection;
+import com.educationalproject.studentlms.entity.Enrollment;
+import com.educationalproject.studentlms.entity.Semester;
+import com.educationalproject.studentlms.entity.Student;
+import com.educationalproject.studentlms.entity.User;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Within one semester a student is in one section per course and never in two classes at once: when they enroll,
+ * and when an admin reinstates them. Runs against the configured MySQL database in a transaction that is rolled back.
+ */
+@SpringBootTest
+@Transactional
+class EnrollmentRulesDbTest {
+
+    @Autowired StudentEnrollmentService enrollments;
+    @Autowired AdminAcademicService admin;
+    @Autowired EntityManager em;
+
+    DbFixture f;
+    Student ali;
+    Classroom room;
+    Course calculus;
+    CourseSection calculusA;
+    CourseSection calculusB;
+
+    @BeforeEach
+    void fixtures() {
+        f = new DbFixture(em);
+        ali = f.student("Ali");
+        room = f.room("R1");
+        calculus = f.course("MATH");
+        calculusA = f.section(calculus, "A");
+        calculusB = f.section(calculus, "B");
+        at(calculusA, "MONDAY", 9, 0, 10, 30);
+        at(calculusB, "TUESDAY", 9, 0, 10, 30);
+        f.enroll(ali, calculusA, "ACTIVE");
+        f.flushAndClear();
+    }
+
+    private ClassSchedule at(CourseSection s, String day, int h1, int m1, int h2, int m2) {
+        ClassSchedule c = f.schedule(s, room, day);
+        c.setStartTime(LocalTime.of(h1, m1));
+        c.setEndTime(LocalTime.of(h2, m2));
+        return c;
+    }
+
+    private void enroll(CourseSection s) {
+        EnrollRequest r = new EnrollRequest();
+        r.setCourseSectionId(s.getId());
+        enrollments.enroll(ali.getUser().getEmail(), r);
+    }
+
+    private long activeIn(CourseSection s) {
+        return em.createQuery("select count(e) from Enrollment e where e.student.id = :st and e.courseSection.id = :s"
+                        + " and e.status = 'ACTIVE'", Long.class)
+                .setParameter("st", ali.getId()).setParameter("s", s.getId()).getSingleResult();
+    }
+
+    @Test
+    void oneSectionOfACoursePerSemester() {
+        assertThatThrownBy(() -> enroll(calculusB))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Already enrolled in " + calculus.getCourseCode()
+                        + " section A this semester: only one section of a course at a time");
+        assertThat(activeIn(calculusB)).isZero();
+    }
+
+    @Test
+    void theSameCourseCanBeTakenAgainInAnotherSemester() {
+        Semester spring = f.persist(new Semester(), s -> {
+            s.setAcademicYear(f.year);
+            s.setName("Spring " + calculus.getCourseCode());
+            s.setStartDate(LocalDate.of(2027, 2, 1));
+            s.setEndDate(LocalDate.of(2027, 6, 15));
+        });
+        CourseSection later = f.section(calculus, "S");
+        later.setSemester(spring);
+        // Same day and time as this term's class: other terms never meet.
+        at(later, "MONDAY", 9, 0, 10, 30);
+        f.flushAndClear();
+
+        enroll(later);
+        assertThat(activeIn(later)).isEqualTo(1);
+    }
+
+    @Test
+    void refusesAClassAtTheSameTime() {
+        CourseSection physics = f.section(f.course("PHYS"), "A");
+        at(physics, "WEDNESDAY", 13, 0, 14, 30);
+        at(physics, "MONDAY", 10, 0, 11, 30);
+        f.flushAndClear();
+
+        assertThatThrownBy(() -> enroll(physics))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Clashes with the class of " + calculus.getCourseCode() + " section A on MONDAY 09:00-10:30");
+        assertThat(activeIn(physics)).isZero();
+    }
+
+    @Test
+    void backToBackClassesAreFine() {
+        CourseSection physics = f.section(f.course("PHYS"), "A");
+        at(physics, "MONDAY", 10, 30, 12, 0);
+        f.flushAndClear();
+
+        enroll(physics);
+        assertThat(activeIn(physics)).isEqualTo(1);
+    }
+
+    @Test
+    void droppedCoursesAndCancelledSectionsDoNotCount() {
+        CourseSection chemistry = f.section(f.course("CHEM"), "A");
+        at(chemistry, "THURSDAY", 9, 0, 10, 30);
+        f.enroll(ali, chemistry, "DROPPED");
+        CourseSection biology = f.section(f.course("BIO"), "A");
+        biology.setStatus("CANCELLED");
+        at(biology, "FRIDAY", 9, 0, 10, 30);
+        f.enroll(ali, biology, "ACTIVE");
+        CourseSection physics = f.section(f.course("PHYS"), "A");
+        at(physics, "THURSDAY", 9, 0, 10, 30);
+        at(physics, "FRIDAY", 9, 0, 10, 30);
+        f.flushAndClear();
+
+        enroll(physics);
+        assertThat(activeIn(physics)).isEqualTo(1);
+    }
+
+    @Test
+    void reinstatingFollowsTheSameRules() {
+        // Ali dropped section A and moved to B; putting A back would give him both.
+        Enrollment a = em.createQuery("select e from Enrollment e where e.student.id = :st and e.courseSection.id = :s",
+                        Enrollment.class)
+                .setParameter("st", ali.getId()).setParameter("s", calculusA.getId()).getSingleResult();
+        a.setStatus("DROPPED");
+        f.enroll(em.find(Student.class, ali.getId()), em.find(CourseSection.class, calculusB.getId()), "ACTIVE");
+        f.flushAndClear();
+        DbFixture.loginAs(f.user("Admin", User.Role.ADMIN));
+
+        assertThatThrownBy(() -> admin.reinstateEnrollment(a.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageStartingWith("Already enrolled in " + calculus.getCourseCode() + " section B");
+        assertThat(activeIn(calculusA)).isZero();
+    }
+}

@@ -1025,6 +1025,16 @@
    "en": "{0} sent you a message in Student LMS.",
    "az": "{0} Student LMS-də sizə mesaj göndərdi.",
    "ru": "{0} отправил(а) вам сообщение в Student LMS."
+  },
+  {
+   "en": "Already enrolled in {0} section {1} this semester: only one section of a course at a time",
+   "az": "Bu semestr artıq {0} kursunun {1} qrupuna yazılıb: bir kursun yalnız bir qrupunda oxumaq olar",
+   "ru": "Уже записан(а) в группу {1} курса {0} в этом семестре: можно учиться только в одной группе курса"
+  },
+  {
+   "en": "Clashes with the class of {0} section {1} on {2} {3}-{4}",
+   "az": "{0} kursunun {1} qrupunun dərsi ilə üst-üstə düşür: {2}, {3}-{4}",
+   "ru": "Совпадает по времени с занятием курса {0}, группа {1}: {2}, {3}-{4}"
   }
  ],
  "words": [

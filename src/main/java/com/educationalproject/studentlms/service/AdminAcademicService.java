@@ -495,6 +495,8 @@ public class AdminAcademicService {
                 && enrollmentRepository.countByCourseSectionIdAndStatus(section.getId(), "ACTIVE") >= section.getCapacity()) {
             throw new IllegalStateException("Section " + section.getSectionCode() + " is full");
         }
+        // Since the drop, they may have joined another section of the course, or a class at the same time.
+        EnrollmentRules.requireFits(enrollmentRepository, classScheduleRepository, e.getStudent(), section);
         e.setStatus("ACTIVE");
         enrollmentRepository.save(e);
         audit.record(event("ENROLLMENT_REINSTATED", "enrollment", e.getId()).section(section.getId())

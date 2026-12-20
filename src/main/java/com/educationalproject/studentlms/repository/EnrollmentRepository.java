@@ -13,6 +13,22 @@ import java.util.Optional;
 
 public interface EnrollmentRepository extends JpaRepository<Enrollment, Integer> {
 
+    /** The student's active enrollments in other sections of the same course in the same semester. */
+    @Query("""
+            select e from Enrollment e
+            join fetch e.courseSection sec
+            join fetch sec.course
+            where e.student.id = :studentId
+              and e.status = 'ACTIVE'
+              and sec.course.id = :courseId
+              and sec.semester.id = :semesterId
+              and sec.id <> :sectionId
+            """)
+    List<Enrollment> findActiveInOtherSectionsOfCourse(@Param("studentId") Integer studentId,
+                                                       @Param("courseId") Integer courseId,
+                                                       @Param("semesterId") Integer semesterId,
+                                                       @Param("sectionId") Integer sectionId);
+
     /** Active enrollments of this student in sections whose final grades are not submitted yet. */
     @Query("""
             select count(e) from Enrollment e

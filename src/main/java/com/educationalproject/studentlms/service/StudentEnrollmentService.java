@@ -23,17 +23,20 @@ public class StudentEnrollmentService {
     private final CourseSectionRepository courseSectionRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final MaterialRepository materialRepository;
+    private final ClassScheduleRepository classScheduleRepository;
 
     public StudentEnrollmentService(UserRepository userRepository,
                                     StudentRepository studentRepository,
                                     CourseSectionRepository courseSectionRepository,
                                     EnrollmentRepository enrollmentRepository,
-                                    MaterialRepository materialRepository) {
+                                    MaterialRepository materialRepository,
+                                    ClassScheduleRepository classScheduleRepository) {
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.courseSectionRepository = courseSectionRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.materialRepository = materialRepository;
+        this.classScheduleRepository = classScheduleRepository;
     }
 
     // READ COMMITTED: once the section lock is granted, the count must see what others committed meanwhile.
@@ -58,6 +61,7 @@ public class StudentEnrollmentService {
         if (enrollmentRepository.existsByStudentIdAndCourseSectionId(student.getId(), courseSection.getId())) {
             throw new IllegalStateException("Already enrolled in this course section");
         }
+        EnrollmentRules.requireFits(enrollmentRepository, classScheduleRepository, student, courseSection);
         Integer capacity = courseSection.getCapacity();
         if (capacity != null
                 && enrollmentRepository.countByCourseSectionIdAndStatus(courseSection.getId(), ENROLLMENT_ACTIVE) >= capacity) {

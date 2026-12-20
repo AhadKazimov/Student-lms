@@ -12,6 +12,7 @@ import com.educationalproject.studentlms.entity.Course;
 import com.educationalproject.studentlms.entity.CourseSection;
 import com.educationalproject.studentlms.entity.Department;
 import com.educationalproject.studentlms.entity.Enrollment;
+import com.educationalproject.studentlms.entity.Student;
 import com.educationalproject.studentlms.entity.Semester;
 import com.educationalproject.studentlms.entity.TeacherCourseSection;
 import com.educationalproject.studentlms.repository.*;
@@ -344,6 +345,15 @@ class AdminEditDeleteTest {
             enrollment.setId(300);
             enrollment.setCourseSection(section);
             enrollment.setStatus("ACTIVE");
+            Student student = new Student();
+            student.setId(40);
+            enrollment.setStudent(student);
+            if (section.getCourse() == null) {
+                Course course = new Course();
+                course.setId(2);
+                course.setCourseCode("CS101");
+                section.setCourse(course);
+            }
             lenient().when(enrollmentRepository.findById(300)).thenReturn(Optional.of(enrollment));
         }
 
