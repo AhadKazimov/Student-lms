@@ -1,13 +1,25 @@
--- What the sample data (seed.sql) builds on: the 2026-2027 year with its Fall 2026 semester, the Computer
+-- What the sample data (seed.sql) builds on: an academic year with its current semester, the Computer
 -- Engineering department with Software Engineering, room 101 in the Main Building, teacher Nigar Huseynova,
 -- student Ali Valiyev, and CS101 section A (Mondays 09:00 in room 101) taught by Nigar with Ali enrolled. Each row is added only when it is missing, so on a database that
 -- already has them nothing changes. New accounts get the sample password (@hash, set by SampleDataLoader).
+-- Dates: written for a term that started on 1 September 2026, seen from the week of 14 December 2026. Every date
+-- is moved by whole weeks (@shift) so that this week is the week of loading (@today, set by SampleDataLoader):
+-- weekdays stay right for the timetable and attendance. The year and semester are named after the moved dates.
+SET @shift = 7 * FLOOR(DATEDIFF(@today, '2026-12-14') / 7);
+SET @term_start = DATE_ADD('2026-09-01', INTERVAL @shift DAY);
+SET @sem_name = CONCAT(CASE WHEN MONTH(@term_start) >= 8 THEN 'Fall' WHEN MONTH(@term_start) >= 6 THEN 'Summer' ELSE 'Spring' END,
+                       ' ', YEAR(@term_start));
+SET @year_first = IF(MONTH(@term_start) >= 8, YEAR(@term_start), YEAR(@term_start) - 1);
+SET @year_name = CONCAT(@year_first, '-', @year_first + 1);
 INSERT INTO academic_years (name, start_date, end_date)
-  SELECT '2026-2027', '2026-09-01', '2027-06-30' FROM DUAL
-  WHERE NOT EXISTS (SELECT 1 FROM academic_years WHERE name = '2026-2027');
+  SELECT @year_name, DATE_ADD('2026-09-01', INTERVAL @shift DAY), DATE_ADD('2027-06-30', INTERVAL @shift DAY) FROM DUAL
+  WHERE NOT EXISTS (SELECT 1 FROM academic_years WHERE name = @year_name);
 INSERT INTO semesters (academic_year_id, name, start_date, end_date)
-  SELECT (SELECT id FROM academic_years WHERE name = '2026-2027' ORDER BY id LIMIT 1), 'Fall 2026', '2026-09-01', '2027-01-15' FROM DUAL
-  WHERE NOT EXISTS (SELECT 1 FROM semesters WHERE name = 'Fall 2026');
+  SELECT (SELECT id FROM academic_years WHERE name = @year_name ORDER BY id LIMIT 1), @sem_name, DATE_ADD('2026-09-01', INTERVAL @shift DAY), DATE_ADD('2027-01-15', INTERVAL @shift DAY) FROM DUAL
+  WHERE NOT EXISTS (SELECT 1 FROM semesters WHERE name = @sem_name);
+-- A semester of that name that was already there keeps its dates: the sample data is dated by its start instead.
+SET @shift = 7 * ROUND(DATEDIFF(COALESCE((SELECT start_date FROM semesters WHERE name = @sem_name ORDER BY id LIMIT 1),
+                                         '2026-09-01'), '2026-09-01') / 7);
 INSERT INTO departments (name, code)
   SELECT 'Computer Engineering', 'CE' FROM DUAL
   WHERE NOT EXISTS (SELECT 1 FROM departments WHERE code = 'CE');
@@ -42,7 +54,7 @@ INSERT INTO courses (department_id, course_code, course_name, description, credi
   SELECT (SELECT id FROM departments WHERE code = 'CE'), 'CS101', 'Intro to Programming', 'Basics of programming', 3 FROM DUAL
   WHERE NOT EXISTS (SELECT 1 FROM courses WHERE course_code = 'CS101');
 INSERT INTO course_sections (course_id, semester_id, section_code, capacity, status)
-  SELECT c.id, (SELECT id FROM semesters WHERE name = 'Fall 2026' ORDER BY id LIMIT 1), 'A', 30, 'ACTIVE'
+  SELECT c.id, (SELECT id FROM semesters WHERE name = @sem_name ORDER BY id LIMIT 1), 'A', 30, 'ACTIVE'
   FROM courses c WHERE c.course_code = 'CS101'
     AND NOT EXISTS (SELECT 1 FROM course_sections cs WHERE cs.course_id = c.id);
 INSERT INTO teacher_course_sections (teacher_id, course_section_id, role)
@@ -52,7 +64,7 @@ INSERT INTO teacher_course_sections (teacher_id, course_section_id, role)
   WHERE u.email = 'nigar.huseynova@university.edu'
     AND NOT EXISTS (SELECT 1 FROM teacher_course_sections x WHERE x.course_section_id = cs.id);
 INSERT INTO enrollments (student_id, course_section_id, enrollment_date, status)
-  SELECT s.id, cs.id, '2026-09-01', 'ACTIVE'
+  SELECT s.id, cs.id, DATE_ADD('2026-09-01', INTERVAL @shift DAY), 'ACTIVE'
   FROM students s JOIN users u ON u.id = s.user_id
   JOIN courses c ON c.course_code = 'CS101' JOIN course_sections cs ON cs.course_id = c.id AND cs.section_code = 'A'
   WHERE u.email = 'ali.valiyev@university.edu'

@@ -11,6 +11,7 @@ public enum EmailKind {
     ABSENT(User.Role.STUDENT, true, "You were marked absent"),
     GRADES_REOPENED(User.Role.TEACHER, true, "Final grades of your section were reopened"),
     EXAM_REVIEWED(User.Role.TEACHER, true, "Your exam paper was approved or rejected"),
+    STUDENT_DROPPED(User.Role.TEACHER, true, "A student left one of your sections"),
     NEW_MESSAGE(null, true, "A new message (at most one email per conversation per hour)");
 
     /** Who can get it; null for everyone. */

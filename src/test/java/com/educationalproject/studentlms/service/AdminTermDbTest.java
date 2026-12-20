@@ -112,6 +112,35 @@ class AdminTermDbTest {
         }
 
         @Test
+        void ownLastDayToDropInsideTheSemesterElseTheDefault() {
+            SemesterRequest withDeadline = semester("Fall", "2030-09-01", "2031-01-15");
+            withDeadline.setDropDeadline("2030-09-30");
+            Semester fall = terms.createSemester(withDeadline);
+            Semester spring = terms.createSemester(semester("Spring", "2031-02-01", "2031-05-31"));
+            flushAndClear();
+
+            assertThat(catalog.semesters()).anySatisfy(s -> {
+                assertThat(s.id()).isEqualTo(fall.getId());
+                assertThat(s.dropDeadline()).isEqualTo(LocalDate.of(2030, 9, 30));
+                assertThat(s.dropUntil()).isEqualTo(LocalDate.of(2030, 9, 30));
+            });
+            assertThat(catalog.semesters()).anySatisfy(s -> {
+                assertThat(s.id()).isEqualTo(spring.getId());
+                assertThat(s.dropDeadline()).isNull();
+                assertThat(s.dropUntil()).isEqualTo(LocalDate.of(2031, 2, 15));
+            });
+
+            SemesterRequest outside = semester("Summer", "2031-06-01", "2031-07-31");
+            outside.setDropDeadline("2031-08-01");
+            assertThatThrownBy(() -> terms.createSemester(outside))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("dropDeadline must be between startDate and endDate");
+            outside.setDropDeadline("soon");
+            assertThatThrownBy(() -> terms.createSemester(outside))
+                    .isInstanceOf(IllegalArgumentException.class).hasMessageStartingWith("dropDeadline must be a date");
+        }
+
+        @Test
         void mustLieInsideTheYear() {
             assertThatThrownBy(() -> terms.createSemester(semester("Fall", "2030-08-31", "2031-01-15")))
                     .isInstanceOf(IllegalArgumentException.class)

@@ -43,6 +43,7 @@ public class AdminAcademicService {
     private final AttendanceRepository attendanceRepository;
 
     private final AuditService audit;
+    private final DropNotice dropNotice;
 
     public AdminAcademicService(CourseRepository courseRepository,
                                 DepartmentRepository departmentRepository,
@@ -59,7 +60,9 @@ public class AdminAcademicService {
                                 ExamSubmissionRepository examSubmissionRepository,
                                 TeacherFeedbackRepository teacherFeedbackRepository,
                                 AttendanceRepository attendanceRepository,
-                                AuditService audit) {
+                                AuditService audit,
+                                DropNotice dropNotice) {
+        this.dropNotice = dropNotice;
         this.audit = audit;
         this.courseRepository = courseRepository;
         this.departmentRepository = departmentRepository;
@@ -477,6 +480,7 @@ public class AdminAcademicService {
         audit.record(event("ENROLLMENT_DROPPED", "enrollment", e.getId()).section(e.getCourseSection().getId())
                 .student(e.getStudent())
                 .before(values("status", "ACTIVE")).after(values("status", "DROPPED")));
+        dropNotice.studentLeft(e, false);
     }
 
     /** Puts a dropped student back, if the section still has room. */

@@ -63,6 +63,7 @@ public class AdminCatalogService {
     private final UserRepository userRepository;
     private final StudentRepository studentRepository;
     private final TeacherRepository teacherRepository;
+    private final DropDeadline dropDeadline;
 
     public AdminCatalogService(DepartmentRepository departmentRepository,
                                SpecializationRepository specializationRepository,
@@ -77,7 +78,8 @@ public class AdminCatalogService {
                                AcademicYearRepository academicYearRepository,
                                UserRepository userRepository,
                                StudentRepository studentRepository,
-                               TeacherRepository teacherRepository) {
+                               TeacherRepository teacherRepository,
+                               DropDeadline dropDeadline) {
         this.departmentRepository = departmentRepository;
         this.specializationRepository = specializationRepository;
         this.semesterRepository = semesterRepository;
@@ -92,6 +94,7 @@ public class AdminCatalogService {
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.teacherRepository = teacherRepository;
+        this.dropDeadline = dropDeadline;
     }
 
     public List<DepartmentView> departments() {
@@ -113,7 +116,8 @@ public class AdminCatalogService {
                 .map(s -> new SemesterView(s.getId(), s.getName(),
                         s.getAcademicYear() == null ? null : s.getAcademicYear().getName(),
                         s.getStartDate(), s.getEndDate(),
-                        s.getAcademicYear() == null ? null : s.getAcademicYear().getId(), s.getVersion()))
+                        s.getAcademicYear() == null ? null : s.getAcademicYear().getId(), s.getVersion(),
+                        s.getDropDeadline(), dropDeadline.lastDay(s)))
                 .toList();
     }
 

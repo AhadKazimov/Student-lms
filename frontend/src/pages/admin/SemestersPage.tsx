@@ -14,6 +14,9 @@ const dateFields = () => [
   { name: 'endDate', label: t('sem.ends'), type: 'date' as const, required: true },
 ]
 const endAfterStart = (v: Values) => v.startDate && v.endDate && v.endDate <= v.startDate ? t('sem.endAfterStart') : null
+const semesterCheck = (v: Values) => endAfterStart(v)
+  ?? (v.dropDeadline && ((v.startDate && v.dropDeadline < v.startDate) || (v.endDate && v.dropDeadline > v.endDate))
+    ? t('sem.dropInside') : null)
 
 export function SemestersPage() {
   const years = useAcademicYears()
@@ -26,7 +29,7 @@ export function SemestersPage() {
       return editing.y ? { method: 'PUT', path: admin(`/academic-years/${editing.y.id}`), body: { ...body, version: editing.y.version } } : { method: 'POST', path: admin('/academic-years'), body }
     }
     const e = editing as Extract<Editing, { kind: 'semester' }>
-    const body = { academicYearId: e.yearId, name: v.name.trim(), ...dates }
+    const body = { academicYearId: e.yearId, name: v.name.trim(), ...dates, dropDeadline: v.dropDeadline || null }
     return e.s ? { method: 'PUT', path: admin(`/semesters/${e.s.id}`), body: { ...body, version: e.s.version } } : { method: 'POST', path: admin('/semesters'), body }
   })
   const remove = useWrite((id: number) => ({ method: 'DELETE', path: admin(`/semesters/${id}`) }))
@@ -42,10 +45,14 @@ export function SemestersPage() {
                   : editing.s && (() => setEditing({ ...editing, s: semesters.data?.find((x) => x.id === editing.s?.id) ?? editing.s }))}
                 initial={editing.kind === 'year'
                   ? { name: editing.y?.name ?? '', startDate: editing.y?.startDate ?? '', endDate: editing.y?.endDate ?? '' }
-                  : { name: editing.s?.name ?? '', startDate: editing.s?.startDate ?? '', endDate: editing.s?.endDate ?? '' }}
+                  : { name: editing.s?.name ?? '', startDate: editing.s?.startDate ?? '', endDate: editing.s?.endDate ?? '',
+                     dropDeadline: editing.s?.dropDeadline ?? '' }}
                 fields={[{ name: 'name', label: t('field.name'), required: true, maxLength: editing.kind === 'year' ? 20 : 30,
-                           placeholder: editing.kind === 'year' ? '2027-2028' : t('sem.namePlaceholder') }, ...dateFields()]}
-                check={endAfterStart}
+                           placeholder: editing.kind === 'year' ? '2027-2028' : t('sem.namePlaceholder') }, ...dateFields(),
+                         ...(editing.kind === 'semester'
+                           ? [{ name: 'dropDeadline', label: t('sem.dropDeadline'), type: 'date' as const, hint: t('sem.dropDeadlineHint') }]
+                           : [])]}
+                check={editing.kind === 'year' ? endAfterStart : semesterCheck}
                 onSubmit={(v) => save.mutate(v, { onSuccess: () => setEditing(null) })} onCancel={() => setEditing(null)} />
   )
 
@@ -76,7 +83,8 @@ export function SemestersPage() {
                 <ul className="list plain">
                   {own.map((s) => (
                     <li key={s.id} className="row-between">
-                      <span><strong>{s.name}</strong> <span className="muted">{date(s.startDate)} – {date(s.endDate)}</span></span>
+                      <span><strong>{s.name}</strong> <span className="muted">{date(s.startDate)} – {date(s.endDate)}</span>
+                        {s.dropUntil && <span className="muted small"> · {t(s.dropDeadline ? 'sem.dropUntil' : 'sem.dropUntilDefault', { date: date(s.dropUntil) })}</span>}</span>
                       <span className="row">
                         <button type="button" className="link" onClick={() => start({ kind: 'semester', yearId: y.id, s })}>{t('common.edit')}</button>
                         <ConfirmButton label={t('common.delete')} danger question={t('common.deletePlain', { name: s.name })} confirmLabel={t('common.delete')}

@@ -482,11 +482,14 @@ describe('rooms', () => {
 
 describe('semesters', () => {
   it('adds a semester to a year and explains a refused delete', async () => {
-    let semesters: Semester[] = [fall]
+    let semesters: Semester[] = [{ ...fall, dropUntil: '2026-09-15' }]
     const server = adminBackend({
       'GET /api/admin/academic-years': () => ok([year]),
       'GET /api/admin/semesters': () => ok(semesters),
-      'POST /api/admin/semesters': () => { semesters = [...semesters, spring]; return ok({ id: 2, message: 'Semester created' }) },
+      'POST /api/admin/semesters': () => {
+        semesters = [...semesters, { ...spring, dropDeadline: '2027-02-20', dropUntil: '2027-02-20' }]
+        return ok({ id: 2, message: 'Semester created' })
+      },
       'DELETE /api/admin/semesters/1': () => fail(409, 'Semester Fall 2026 has course sections; delete or move them first'),
     })
     renderApp('/admin/semesters')
@@ -500,11 +503,18 @@ describe('semesters', () => {
     expect(within(form).getByText('The end date must be after the start date.')).toBeInTheDocument()
     await user.clear(within(form).getByLabelText('Ends'))
     await user.type(within(form).getByLabelText('Ends'), '2027-06-15')
+    // The last day to drop is optional, but must lie inside the semester.
+    await user.type(within(form).getByLabelText(/Last day to drop/), '2027-07-01')
+    expect(within(form).getByText('The last day to drop must be between the start and end dates.')).toBeInTheDocument()
+    await user.clear(within(form).getByLabelText(/Last day to drop/))
+    await user.type(within(form).getByLabelText(/Last day to drop/), '2027-02-20')
     await user.click(within(form).getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('Spring 2027')).toBeInTheDocument()
     expect(server.calls.find((c) => c.method === 'POST')?.body)
-      .toEqual({ academicYearId: 1, name: 'Spring 2027', startDate: '2027-02-01', endDate: '2027-06-15' })
+      .toEqual({ academicYearId: 1, name: 'Spring 2027', startDate: '2027-02-01', endDate: '2027-06-15', dropDeadline: '2027-02-20' })
+    expect(screen.getByText(/drop until Feb 20, 2027$/)).toBeInTheDocument()
+    expect(screen.getByText(/drop until Sep 15, 2026 \(default\)/)).toBeInTheDocument()
 
     const fallRow = screen.getByText('Fall 2026').closest('li')!
     await user.click(within(fallRow).getByRole('button', { name: 'Delete' }))

@@ -11,6 +11,8 @@ public class SemesterRequest {
     private String name;
     private String startDate;
     private String endDate;
+    /** Optional: the last day students may drop a course themselves, between startDate and endDate. */
+    private String dropDeadline;
 
     /** For edits: the version of the record this change starts from (from when it was read). */
     private Integer version;

@@ -57,7 +57,8 @@ function SectionCard({ s, schedule }: { s: OpenSection; schedule: TimetableEntry
       queryClient.invalidateQueries({ queryKey: keys.attendance }),
     ]),
   })
-  const clashes = s.myEnrollmentStatus ? [] : clashesWith(s, schedule)
+  // Only classes of the same semester can clash: next term's timetable is a different week plan.
+  const clashes = s.myEnrollmentStatus ? [] : clashesWith(s, schedule.filter((mine) => mine.semester === s.semester))
   const full = s.seatsLeft === 0
 
   let action

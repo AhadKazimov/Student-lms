@@ -11,6 +11,8 @@ export interface Field {
   /** Takes the whole row. */
   wide?: boolean
   placeholder?: string
+  /** A short explanation under the field. */
+  hint?: string
   maxLength?: number
   min?: number
   max?: number
@@ -72,6 +74,7 @@ export function SimpleForm({ title, fields, initial = {}, submitLabel, busy, err
                      autoComplete={f.type === 'password' ? 'new-password' : 'off'}
                      onChange={(e) => set(e.target.value)} />
             )}
+            {f.hint && <span className="muted small">{f.hint}</span>}
           </label>
         )
       })}

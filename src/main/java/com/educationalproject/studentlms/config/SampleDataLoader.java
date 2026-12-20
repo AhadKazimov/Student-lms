@@ -21,11 +21,15 @@ import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.time.Clock;
+import java.time.LocalDate;
 
 /**
  * Loads the sample data (src/main/resources/sample-data) at startup when {@code app.sample-data.password} is set,
  * for trying the LMS by hand, for example in Docker (SAMPLE_PASSWORD in .env). Every sample account gets that
- * password. Loaded once: if any sample account exists, nothing is done. All of it goes in, or none of it.
+ * password. Loaded once: if any sample account exists, it is not loaded again. All of it goes in, or none of it.
+ * Its dates are moved to the week it is loaded (see base.sql). After it, at every start, extras.sql adds what is
+ * missing of the later additions (a sample admin and registrar, next semester's open sections).
  * Off by default; never set it on a real university's database.
  */
 @Component
@@ -39,15 +43,17 @@ public class SampleDataLoader implements ApplicationRunner {
     private final PasswordEncoder passwordEncoder;
     private final TransactionTemplate tx;
     private final String password;
+    private final Clock clock;
 
     public SampleDataLoader(DataSource dataSource, JdbcTemplate jdbc, PasswordEncoder passwordEncoder,
                             PlatformTransactionManager transactionManager,
-                            @Value("${app.sample-data.password:}") String password) {
+                            @Value("${app.sample-data.password:}") String password, Clock clock) {
         this.dataSource = dataSource;
         this.jdbc = jdbc;
         this.passwordEncoder = passwordEncoder;
         this.tx = new TransactionTemplate(transactionManager);
         this.password = password;
+        this.clock = clock;
     }
 
     @Override
@@ -56,7 +62,12 @@ public class SampleDataLoader implements ApplicationRunner {
             return;
         }
         if (isLoaded()) {
-            log.info("Sample data is already loaded: nothing to do.");
+            try {
+                addExtras(password);
+                log.info("Sample data is already loaded; anything missing of the later additions was added.");
+            } catch (RuntimeException e) {
+                log.error("Sample data additions not loaded: {}", e.getMessage());
+            }
             return;
         }
         try {
@@ -76,18 +87,33 @@ public class SampleDataLoader implements ApplicationRunner {
         return count != null && count > 0;
     }
 
-    /** Loads base.sql and seed.sql in one transaction, with every new account on the given password. */
+    /** Loads base.sql, seed.sql and extras.sql in one transaction, with every new account on the given password. */
     public void load(String password) {
+        load(password, LocalDate.now(clock));
+    }
+
+    /** As if loaded on that day: the dates are moved to its week. */
+    void load(String password, LocalDate today) {
+        run(password, today, "sample-data/base.sql", "sample-data/seed.sql", "sample-data/extras.sql");
+    }
+
+    /** Adds what is missing of extras.sql (to sample data loaded before it was written), in one transaction. */
+    public void addExtras(String password) {
+        run(password, LocalDate.now(clock), "sample-data/extras.sql");
+    }
+
+    private void run(String password, LocalDate today, String... files) {
         InputValidation.requirePassword(password, "The sample password (app.sample-data.password)");
         String hash = passwordEncoder.encode(password);
         tx.executeWithoutResult(status -> {
             Connection connection = DataSourceUtils.getConnection(dataSource);
             try {
-                try (PreparedStatement set = connection.prepareStatement("SET @hash = ?")) {
+                try (PreparedStatement set = connection.prepareStatement("SET @hash = ?, @today = ?")) {
                     set.setString(1, hash);
+                    set.setObject(2, today);
                     set.execute();
                 }
-                for (String file : new String[]{"sample-data/base.sql", "sample-data/seed.sql"}) {
+                for (String file : files) {
                     ScriptUtils.executeSqlScript(connection,
                             new EncodedResource(new ClassPathResource(file), StandardCharsets.UTF_8));
                 }

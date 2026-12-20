@@ -26,6 +26,7 @@ public class StudentEnrollmentService {
     private final ClassScheduleRepository classScheduleRepository;
     private final DropDeadline dropDeadline;
     private final AuditService audit;
+    private final DropNotice dropNotice;
 
     public StudentEnrollmentService(UserRepository userRepository,
                                     StudentRepository studentRepository,
@@ -34,7 +35,8 @@ public class StudentEnrollmentService {
                                     MaterialRepository materialRepository,
                                     ClassScheduleRepository classScheduleRepository,
                                     DropDeadline dropDeadline,
-                                    AuditService audit) {
+                                    AuditService audit,
+                                    DropNotice dropNotice) {
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.courseSectionRepository = courseSectionRepository;
@@ -43,6 +45,7 @@ public class StudentEnrollmentService {
         this.classScheduleRepository = classScheduleRepository;
         this.dropDeadline = dropDeadline;
         this.audit = audit;
+        this.dropNotice = dropNotice;
     }
 
     /**
@@ -75,6 +78,7 @@ public class StudentEnrollmentService {
         audit.record(AuditService.event("ENROLLMENT_DROPPED", "enrollment", e.getId()).section(section.getId())
                 .student(student)
                 .before(AuditService.values("status", "ACTIVE")).after(AuditService.values("status", "DROPPED")));
+        dropNotice.studentLeft(e, true);
     }
 
     // READ COMMITTED: once the section lock is granted, the count must see what others committed meanwhile.

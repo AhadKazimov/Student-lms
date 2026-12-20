@@ -31,7 +31,9 @@ The database starts empty and the app builds its tables on the first start (see 
 To try the LMS with realistic data, set `SAMPLE_PASSWORD` in `.env` (at least 8 characters) **before the first start**. The app then loads, once:
 
 - 5 teachers and 61 students, all logging in with `SAMPLE_PASSWORD`;
-- 9 courses in 11 sections of Fall 2026, with class times, assessments, handed-in work (some graded, some waiting) and four weeks of attendance;
+- 9 courses in 11 sections of the current semester, with class times, assessments, handed-in work (some graded, some waiting) and four weeks of attendance. The dates follow the day it is loaded: the semester is about three and a half months under way, the last homework was due a few days ago and the final exam is due in about four weeks;
+- the next semester, with CS201, MATH201 and PHYS102 open for enrollment, so students can enroll and drop a course again;
+- a sample admin and a sample registrar, for trying those screens without the real admin account;
 - sections to try the limits on: CS102-A has one place left, CS201-A is full, PHYS102-L is nearly full, BUS101-B is closed, and all work in BUS210-A is graded, ready to submit final grades.
 
 | Who | Login |
@@ -40,8 +42,10 @@ To try the LMS with realistic data, set `SAMPLE_PASSWORD` in `.env` (at least 8 
 | Teacher with 35 students in MATH101-A and work to grade | `leyla.mammadova@sample.university.edu` |
 | Student in three courses | `ali.valiyev@university.edu` |
 | Student with graded and waiting work | `aysel.mammadli@sample.university.edu` |
+| Admin | `rauf.ismayilov@sample.university.edu` |
+| Registrar | `sevda.karimli@sample.university.edu` |
 
-The other sample accounts are under **Users** as admin; their emails end in `@sample.university.edu`. To start again without it, or with a different password, run `docker compose down -v` (this deletes all data) and start again. The sample data is in `src/main/resources/sample-data`; outside Docker it is loaded the same way when `app.sample-data.password` is set. Never set it on a real university's database.
+The other sample accounts are under **Users** as admin; their emails end in `@sample.university.edu`. To start again without it, or with a different password, run `docker compose down -v` (this deletes all data) and start again. The sample data is in `src/main/resources/sample-data`; outside Docker it is loaded the same way when `app.sample-data.password` is set. Sample data loaded before the next semester and the admin and registrar were added gets them at the next start with the password set; nothing else changes. Never set it on a real university's database: the sample admin would log in with the sample password.
 
 | What | Command |
 |---|---|
@@ -289,7 +293,7 @@ A registrar (`REGISTRAR`) may use these too, except the admin-only ones listed u
 | GET | `/api/admin/specializations` | | With their department |
 | GET | `/api/admin/users?role=&q=&page=&size=` | optional filters | Paged, by name. Role, active or not, and the student or teacher id. `q` matches name, email or university number |
 | GET | `/api/admin/academic-years` | | Newest first, with the number of semesters |
-| GET | `/api/admin/semesters` | | Newest first, with academic year and dates |
+| GET | `/api/admin/semesters` | | Newest first, with academic year and dates, its own `dropDeadline` and the last day to drop that applies (`dropUntil`) |
 | GET | `/api/admin/courses?q=&page=&size=` | optional filters | Paged, by code. `q` matches the code or name |
 | GET | `/api/admin/course-sections?semesterId=&courseId=&teacherId=&q=&page=&size=` | optional filters | Paged, newest semester first. With status, capacity, number actively enrolled, and teachers (id and name). `teacherId` keeps that teacher's sections; `q` matches the course code or name, or `CS101-A` |
 | GET | `/api/admin/course-sections/{id}` | | One section, the same fields |
@@ -299,7 +303,7 @@ A registrar (`REGISTRAR`) may use these too, except the admin-only ones listed u
 | GET | `/api/admin/class-schedules?semesterId=&courseSectionId=&classroomId=` | optional filters | The timetable, Monday to Sunday, with room and teachers (id and name) |
 | POST | `/api/admin/academic-years` | `name`, `startDate`, `endDate` | Name unique (up to 20 characters); end after start |
 | PUT | `/api/admin/academic-years/{id}` | same as create | Its semesters must still fit inside the new dates. Years cannot be deleted |
-| POST | `/api/admin/semesters` | `academicYearId`, `name`, `startDate`, `endDate` | Inside its academic year; does not overlap another semester of that year; name unique within the year |
+| POST | `/api/admin/semesters` | `academicYearId`, `name`, `startDate`, `endDate`, optional `dropDeadline` | Inside its academic year; does not overlap another semester of that year; name unique within the year. `dropDeadline`: the last day students can drop a course themselves, between the start and end; empty for the default (`app.enrollment.drop-days` after the start) |
 | PUT | `/api/admin/semesters/{id}` | same as create | Same rules |
 | DELETE | `/api/admin/semesters/{id}` | | Only a semester with no sections and no transcript rows |
 | POST | `/api/admin/courses` | `departmentId`, `courseCode`, `courseName`, `description`, `credits` | Code stored uppercase and must be unique; credits 0–30 |
@@ -371,7 +375,7 @@ Students can only act on sections they are enrolled in.
 | Method | Path | Body | Notes |
 |---|---|---|---|
 | POST | `/api/student/enroll` | `courseSectionId` | Section must be `ACTIVE` and not full. 409 if the student is already in another section of the course this semester, or has a class at the same time (back-to-back is fine). An admin reinstating a dropped student is held to the same rules |
-| POST | `/api/student/drop` | `courseSectionId` | The student leaves the section (status `DROPPED`; grades, submissions and attendance are kept, and the audit log records it). Allowed until `app.enrollment.drop-days` (14) days after the semester starts, that day included, and while grades are open; after that 409 and only an admin or registrar can drop them. Joining again goes through an admin (reinstate) |
+| POST | `/api/student/drop` | `courseSectionId` | The student leaves the section (status `DROPPED`; grades, submissions and attendance are kept, and the audit log records it). Allowed until the semester's last day to drop (set by an admin), else `app.enrollment.drop-days` (14) days after it starts, that day included, and while grades are open. The section's teachers get an email; after that 409 and only an admin or registrar can drop them. Joining again goes through an admin (reinstate) |
 | GET | `/api/student/materials/{courseSectionId}` | | |
 | POST | `/api/student/submit` | `assessmentId`, `fileUrl` and/or `textAnswer` | One submission per assessment; see [Late work](#late-work) |
 | GET | `/api/student/grade/{courseSectionId}` | | Current grade with a per-assessment breakdown |
@@ -460,7 +464,7 @@ How it works:
 - **An outbox, so mail never holds up work.** An email is written to the `email_outbox` table in the same transaction as the change it is about, like the audit log: a refused change queues nothing. A background job sends waiting emails every minute. A failed send is tried again after 1, 5 and 30 minutes, then every hour, and given up a day after the email was queued. The admin's **Email** page shows what is waiting, sent and failed, and why.
 - **What is sent:**
   - students: final grades available (when grades are submitted), a new assessment, an assessment due within 24 hours that they have not handed in (once per assessment), marked absent;
-  - teachers: final grades reopened (with the admin's reason), exam paper approved or rejected;
+  - teachers: final grades reopened (with the admin's reason), exam paper approved or rejected, a student left a section (dropped it, or taken out by an admin);
   - everyone: a new message, at most one email per conversation per hour;
   - login codes, only when the admin chooses to email them (Users page, new accounts, CSV import). The code is still shown on screen too.
 - **Privacy:** emails say *that* something happened and link to it; they never contain a grade, a message's text or an admin's comment. Login-code emails lose their text once sent or given up, so the code is not kept readable.
@@ -526,7 +530,7 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 601 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-seven test classes need MySQL running with the settings above:
+Backend: 605 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-seven test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
 - `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `RoleChangeDbTest`, `RegistrarAccessTest`, `ServerLanguageTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `SampleDataDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRulesDbTest` checks that a student cannot be in two sections of one course or two classes at once in a semester. `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.

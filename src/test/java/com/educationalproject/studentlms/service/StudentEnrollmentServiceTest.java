@@ -50,6 +50,7 @@ class StudentEnrollmentServiceTest {
     @Mock ClassScheduleRepository classScheduleRepository;
     @Mock DropDeadline dropDeadline;
     @Mock AuditService audit;
+    @Mock DropNotice dropNotice;
 
     @InjectMocks StudentEnrollmentService service;
 

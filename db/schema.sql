@@ -276,6 +276,7 @@ CREATE TABLE `semesters` (
   `name` varchar(30) NOT NULL,
   `start_date` date DEFAULT NULL,
   `end_date` date DEFAULT NULL,
+  `drop_deadline` date DEFAULT NULL,
   `version` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `academic_year_id` (`academic_year_id`),

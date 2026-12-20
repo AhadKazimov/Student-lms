@@ -102,6 +102,23 @@ class StudentDropDbTest {
     }
 
     @Test
+    void theSemesterOwnLastDayWins() {
+        // Started 30 days ago, but the admin set today as the last day: still allowed.
+        CourseSection extended = sectionStarted(30);
+        em.find(Semester.class, extended.getSemester().getId()).setDropDeadline(LocalDate.now(clock));
+        // Started yesterday, but the admin set yesterday as the last day: already over.
+        CourseSection shortened = sectionStarted(1);
+        em.find(Semester.class, shortened.getSemester().getId()).setDropDeadline(LocalDate.now(clock).minusDays(1));
+        f.flushAndClear();
+
+        assertThat(mine(extended).canDrop()).isTrue();
+        assertThat(mine(shortened).canDrop()).isFalse();
+        assertThatThrownBy(() -> enrollments.drop(email, shortened.getId())).isInstanceOf(IllegalStateException.class);
+        enrollments.drop(email, extended.getId());
+        assertThat(status(extended)).isEqualTo("DROPPED");
+    }
+
+    @Test
     void notOnceGradesAreSubmitted() {
         CourseSection graded = sectionStarted(1);
         em.find(CourseSection.class, graded.getId()).setGradesSubmittedAt(LocalDateTime.now(clock));

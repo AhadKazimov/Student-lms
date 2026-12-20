@@ -35,4 +35,8 @@ public class Semester {
 
     @Column(name = "end_date")
     private LocalDate endDate;
+
+    /** The last day students may drop a course themselves; null: the default (see DropDeadline). */
+    @Column(name = "drop_deadline")
+    private LocalDate dropDeadline;
 }

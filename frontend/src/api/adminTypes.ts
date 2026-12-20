@@ -23,6 +23,10 @@ export interface Semester {
   academicYearId: number | null
   /** Send it back with an edit: a save based on an older version is refused. */
   version: number
+  /** The semester's own last day for students to drop a course; null: the default. */
+  dropDeadline?: string | null
+  /** The last day that applies, own or default (14 days after the start); null: none. */
+  dropUntil?: string | null
 }
 export interface Department { id: number; code: string; name: string }
 export interface Specialization { id: number; code: string | null; name: string; departmentId: number; departmentCode: string }

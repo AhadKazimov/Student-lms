@@ -1065,6 +1065,26 @@
    "en": "The last day to drop this course was {0}. Ask an admin to take you out of it.",
    "az": "Bu kursdan çıxmağın son günü {0} idi. Sizi kursdan çıxarmaq üçün administratora müraciət edin.",
    "ru": "Последний день для отказа от этого курса был {0}. Попросите администратора отчислить вас из него."
+  },
+  {
+   "en": "dropDeadline must be between startDate and endDate",
+   "az": "Kursdan çıxmağın son günü (dropDeadline) başlanğıc və son tarixlər arasında olmalıdır",
+   "ru": "Последний день отказа (dropDeadline) должен быть между датами начала и окончания"
+  },
+  {
+   "en": "Student left {0}",
+   "az": "Tələbə qrupu tərk etdi: {0}",
+   "ru": "Студент покинул курс: {0}"
+  },
+  {
+   "en": "{0} dropped {1}. Their work, grades and attendance so far are kept.",
+   "az": "{0} {1} kursundan çıxdı. İndiyədək işləri, qiymətləri və davamiyyəti saxlanılır.",
+   "ru": "{0} отказался(-ась) от курса {1}. Работы, оценки и посещаемость на данный момент сохраняются."
+  },
+  {
+   "en": "{0} was taken out of {1} by an administrator. Their work, grades and attendance so far are kept.",
+   "az": "{0} administrator tərəfindən {1} kursundan çıxarıldı. İndiyədək işləri, qiymətləri və davamiyyəti saxlanılır.",
+   "ru": "Администратор отчислил(а) {0} из курса {1}. Работы, оценки и посещаемость на данный момент сохраняются."
   }
  ],
  "words": [

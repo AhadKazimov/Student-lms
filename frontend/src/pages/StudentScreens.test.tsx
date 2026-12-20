@@ -198,6 +198,8 @@ describe('enroll', () => {
         section(2, 'MA201', { seatsLeft: 0, capacity: 20, enrolled: 20 }),
         section(3, 'PH101', { classes: [{ dayOfWeek: 'MONDAY', startTime: '10:00:00', endTime: '11:00:00', building: 'B', roomNumber: '2' }] }),
         section(4, 'HI101', { myEnrollmentStatus: 'DROPPED' }),
+        section(5, 'PH102', { semester: 'Spring 2027', semesterId: 2,
+          classes: [{ dayOfWeek: 'MONDAY', startTime: '09:00:00', endTime: '10:30:00', building: 'B', roomNumber: '2' }] }),
       ]),
     })
     renderApp('/enroll')
@@ -211,6 +213,10 @@ describe('enroll', () => {
     expect(within(ph).getByText('Time clash')).toBeInTheDocument()
     expect(within(ph).getByText('25 of 30 seats left', { exact: false })).toBeInTheDocument()
     expect(within(screen.getByRole('article', { name: 'HI101 Section A' })).getByText(/Ask an admin to reinstate you/)).toBeInTheDocument()
+    // Same time as CS101, but next semester: no clash.
+    const next = screen.getByRole('article', { name: 'PH102 Section A' })
+    expect(within(next).queryByText(/Time clash/)).not.toBeInTheDocument()
+    expect(within(next).getByRole('button', { name: 'Enroll' })).toBeInTheDocument()
   })
 
   it('enrolls and refreshes the list', async () => {

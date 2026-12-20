@@ -94,6 +94,9 @@ class EmailDbTest {
     @Autowired ExamSubmissionService exams;
     @Autowired MessagingService messaging;
     @Autowired AccountService accounts;
+    @Autowired StudentEnrollmentService studentEnrollments;
+    @Autowired AdminAcademicService academic;
+    @Autowired java.time.Clock clock;
 
     DbFixture f;
     Teacher nigar;
@@ -179,6 +182,42 @@ class EmailDbTest {
         assertThat(queuedFor(nigar.getUser(), EmailKind.GRADES_REOPENED)).singleElement()
                 .satisfies(e -> assertThat(e.getBody()).contains("Ali's regrade request")
                         .contains("https://lms.example.test/sections/" + a.getId()));
+    }
+
+    @Test
+    void aStudentLeavingTellsTheTeachersInTheirLanguage() {
+        em.find(com.educationalproject.studentlms.entity.Semester.class, a.getSemester().getId())
+                .setDropDeadline(java.time.LocalDate.now(clock));
+        em.find(User.class, nigar.getUser().getId()).setLanguage("az");
+        em.flush();
+        String course = a.getCourse().getCourseCode() + " Course CS, section A";
+        User aliUser = ali.getUser();
+        String aliName = aliUser.getFirstName() + " " + aliUser.getLastName()
+                + (aliUser.getUniversityNumber() == null ? "" : " (" + aliUser.getUniversityNumber() + ")");
+
+        DbFixture.loginAs(aliUser);
+        studentEnrollments.drop(aliUser.getEmail(), a.getId());
+
+        assertThat(queuedFor(nigar.getUser(), EmailKind.STUDENT_DROPPED)).singleElement().satisfies(e -> {
+            assertThat(e.getSubject()).isEqualTo("Tələbə qrupu tərk etdi: " + course);
+            assertThat(e.getBody()).contains(aliName + " " + course + " kursundan çıxdı.")
+                    .contains("https://lms.example.test/sections/" + a.getId());
+        });
+        assertThat(queuedFor(aliUser)).as("not the student").isEmpty();
+
+        // Taken out by an admin: said so.
+        em.find(User.class, nigar.getUser().getId()).setLanguage("en");
+        em.flush();
+        DbFixture.loginAs(f.user("Admin", User.Role.ADMIN));
+        Integer leylaEnrollment = em.createQuery("select e.id from Enrollment e where e.student.id = :s", Integer.class)
+                .setParameter("s", leyla.getId()).getSingleResult();
+        academic.dropEnrollment(leylaEnrollment);
+        assertThat(queuedFor(nigar.getUser(), EmailKind.STUDENT_DROPPED)).hasSize(2)
+                .anySatisfy(e -> assertThat(e.getBody()).contains(" was taken out of " + course + " by an administrator."));
+
+        // Teachers can turn it off.
+        assertThat(EmailKind.STUDENT_DROPPED.canTurnOff()).isTrue();
+        assertThat(EmailKind.STUDENT_DROPPED.isFor(User.Role.STUDENT)).isFalse();
     }
 
     @Test

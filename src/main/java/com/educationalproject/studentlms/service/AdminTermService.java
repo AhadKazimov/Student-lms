@@ -133,6 +133,12 @@ public class AdminTermService {
         LocalDate start = RequestParsing.parseDate(request.getStartDate(), "startDate");
         LocalDate end = RequestParsing.parseDate(request.getEndDate(), "endDate");
         requireEndAfterStart(start, end);
+        String dropText = request.getDropDeadline();
+        LocalDate dropDeadline = dropText == null || dropText.isBlank() ? null
+                : RequestParsing.parseDate(dropText, "dropDeadline");
+        if (dropDeadline != null && (dropDeadline.isBefore(start) || dropDeadline.isAfter(end))) {
+            throw new IllegalArgumentException("dropDeadline must be between startDate and endDate");
+        }
 
         if (year.getStartDate() != null && start.isBefore(year.getStartDate())
                 || year.getEndDate() != null && end.isAfter(year.getEndDate())) {
@@ -156,6 +162,7 @@ public class AdminTermService {
         semester.setName(name);
         semester.setStartDate(start);
         semester.setEndDate(end);
+        semester.setDropDeadline(dropDeadline);
     }
 
     private static void requireEndAfterStart(LocalDate start, LocalDate end) {

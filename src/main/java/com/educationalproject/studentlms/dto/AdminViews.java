@@ -18,7 +18,9 @@ public final class AdminViews {
 
     /** Every view of an editable record carries its version: send it back with an edit. */
     public record SemesterView(Integer id, String name, String academicYear, LocalDate startDate, LocalDate endDate,
-                               Integer academicYearId, Integer version) {
+                               Integer academicYearId, Integer version,
+                               // The semester's own last day to drop; null: the default (dropUntil says which day that is)
+                               LocalDate dropDeadline, LocalDate dropUntil) {
     }
 
     public record AcademicYearView(Integer id, String name, LocalDate startDate, LocalDate endDate, long semesters,
