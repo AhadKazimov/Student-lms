@@ -1085,6 +1085,51 @@
    "en": "{0} was taken out of {1} by an administrator. Their work, grades and attendance so far are kept.",
    "az": "{0} administrator tərəfindən {1} kursundan çıxarıldı. İndiyədək işləri, qiymətləri və davamiyyəti saxlanılır.",
    "ru": "Администратор отчислил(а) {0} из курса {1}. Работы, оценки и посещаемость на данный момент сохраняются."
+  },
+  {
+   "en": "Already on the waitlist for this section",
+   "az": "Artıq bu qrupun gözləmə siyahısındasınız",
+   "ru": "Вы уже в листе ожидания этой группы"
+  },
+  {
+   "en": "This section has free seats: enroll instead",
+   "az": "Bu qrupda boş yer var: əvəzində yazılın",
+   "ru": "В этой группе есть свободные места: запишитесь сразу"
+  },
+  {
+   "en": "You were enrolled in this section before; ask an admin to reinstate you",
+   "az": "Siz əvvəllər bu qrupa yazılmısınız; bərpa olunmaq üçün administratora müraciət edin",
+   "ru": "Вы уже были записаны в эту группу; попросите администратора восстановить вас"
+  },
+  {
+   "en": "You are not on the waitlist for this section",
+   "az": "Siz bu qrupun gözləmə siyahısında deyilsiniz",
+   "ru": "Вас нет в листе ожидания этой группы"
+  },
+  {
+   "en": "This student is not on the section's waitlist",
+   "az": "Bu tələbə qrupun gözləmə siyahısında deyil",
+   "ru": "Этого студента нет в листе ожидания группы"
+  },
+  {
+   "en": "You are enrolled: {0}",
+   "az": "Siz yazıldınız: {0}",
+   "ru": "Вы записаны: {0}"
+  },
+  {
+   "en": "A seat opened in {0} and you were next on the waitlist, so you are now enrolled. If you no longer want it, you can drop it yourself until {1}.",
+   "az": "{0} kursunda yer boşaldı və gözləmə siyahısında növbəti siz idiniz, ona görə artıq yazılmısınız. Əgər artıq istəmirsinizsə, {1} tarixinədək özünüz kursdan çıxa bilərsiniz.",
+   "ru": "В курсе {0} освободилось место, и вы были следующим в листе ожидания, поэтому теперь вы записаны. Если курс вам больше не нужен, вы можете сами отказаться от него до {1}."
+  },
+  {
+   "en": "A seat opened in {0} and you were next on the waitlist, so you are now enrolled. If you no longer want it, ask an admin to take you out.",
+   "az": "{0} kursunda yer boşaldı və gözləmə siyahısında növbəti siz idiniz, ona görə artıq yazılmısınız. Əgər artıq istəmirsinizsə, sizi çıxarmaq üçün administratora müraciət edin.",
+   "ru": "В курсе {0} освободилось место, и вы были следующим в листе ожидания, поэтому теперь вы записаны. Если курс вам больше не нужен, попросите администратора отчислить вас."
+  },
+  {
+   "en": "You get this email because it changes which courses you are enrolled in.",
+   "az": "Bu məktubu ona görə alırsınız ki, o, yazıldığınız kurslarda dəyişiklik edir.",
+   "ru": "Вы получили это письмо, потому что оно меняет список курсов, на которые вы записаны."
   }
  ],
  "words": [

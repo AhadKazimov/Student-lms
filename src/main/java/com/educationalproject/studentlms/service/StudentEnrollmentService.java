@@ -27,6 +27,7 @@ public class StudentEnrollmentService {
     private final DropDeadline dropDeadline;
     private final AuditService audit;
     private final DropNotice dropNotice;
+    private final WaitlistService waitlist;
 
     public StudentEnrollmentService(UserRepository userRepository,
                                     StudentRepository studentRepository,
@@ -36,7 +37,8 @@ public class StudentEnrollmentService {
                                     ClassScheduleRepository classScheduleRepository,
                                     DropDeadline dropDeadline,
                                     AuditService audit,
-                                    DropNotice dropNotice) {
+                                    DropNotice dropNotice,
+                                    WaitlistService waitlist) {
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.courseSectionRepository = courseSectionRepository;
@@ -46,6 +48,7 @@ public class StudentEnrollmentService {
         this.dropDeadline = dropDeadline;
         this.audit = audit;
         this.dropNotice = dropNotice;
+        this.waitlist = waitlist;
     }
 
     /**
@@ -79,6 +82,7 @@ public class StudentEnrollmentService {
                 .student(student)
                 .before(AuditService.values("status", "ACTIVE")).after(AuditService.values("status", "DROPPED")));
         dropNotice.studentLeft(e, true);
+        waitlist.fillFreeSeats(section.getId());
     }
 
     // READ COMMITTED: once the section lock is granted, the count must see what others committed meanwhile.
@@ -116,6 +120,7 @@ public class StudentEnrollmentService {
         enrollment.setEnrollmentDate(LocalDate.now());
         enrollment.setStatus(ENROLLMENT_ACTIVE);
         enrollment = enrollmentRepository.save(enrollment);
+        waitlist.forget(student.getId(), courseSection.getId());
 
         EnrollmentResponse response = new EnrollmentResponse();
         response.setEnrollmentId(enrollment.getId());

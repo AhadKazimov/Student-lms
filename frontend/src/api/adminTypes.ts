@@ -84,6 +84,15 @@ export interface Schedule {
   /** Send it back with an edit: a save based on an older version is refused. */
   version: number
 }
+/** A student on a section's waitlist; position 1 is next. */
+export interface Waiting {
+  position: number
+  studentId: number
+  name: string
+  universityNumber: string | null
+  email: string
+  joinedAt: string
+}
 export interface Enrollment {
   id: number
   studentId: number

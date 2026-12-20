@@ -715,5 +715,21 @@
   "users.never.REGISTRAR": "Bu şəxs heç vaxt qeydiyyatçı olmayıb, ona görə qeydiyyatçı məlumatları lazımdır.",
   "users.makeAs.ADMIN": "{name} administrator et",
   "users.nowRole.ADMIN": "{name} artıq administratordur.",
-  "users.never.ADMIN": "Bu şəxs heç vaxt administrator olmayıb, ona görə administrator məlumatları lazımdır."
+  "users.never.ADMIN": "Bu şəxs heç vaxt administrator olmayıb, ona görə administrator məlumatları lazımdır.",
+  "enroll.joinWaitlist": "Gözləmə siyahısına yazıl",
+  "enroll.joinWaitlistQ": "{name} üçün gözləmə siyahısına yazılırsınız? Yer boşalanda və növbədə birinci olanda avtomatik yazılacaq və e-poçt alacaqsınız.",
+  "enroll.onWaitlist": "Gözləmə siyahısı: {total} nəfərdən #{n}",
+  "enroll.leaveWaitlist": "Gözləmə siyahısından çıx",
+  "enroll.leaveWaitlistQ": "{name} üçün gözləmə siyahısından çıxırsınız? Növbədəki yerinizi itirəcəksiniz.",
+  "enroll.waiting_one": "{n} nəfər gözləyir",
+  "enroll.waiting_other": "{n} nəfər gözləyir",
+  "asp.waitlist": "Gözləmə siyahısı",
+  "asp.waitlistNote": "Yer boşalanda növbədə birinci olan və cədvəlinə uyğun gələn tələbə avtomatik yazılır və ona e-poçt göndərilir.",
+  "asp.waitlistEmpty": "Heç kim gözləmir.",
+  "asp.joined": "Qoşulub",
+  "asp.removeWaiting": "Çıxar",
+  "asp.removeWaitingQ": "{name} gözləmə siyahısından çıxarılsın?",
+  "enum.ENROLLED_FROM_WAITLIST": "Gözləmə siyahısından yazıldı",
+  "enum.WAITLIST_REMOVED": "Gözləmə siyahısından çıxarıldı",
+  "emailKind.WAITLIST_ENROLLED": "Yer boşaldı və siz gözləmə siyahısından yazıldınız"
 }

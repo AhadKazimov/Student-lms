@@ -67,12 +67,14 @@ class AdminAcademicControllerTest {
     @Mock ClassScheduleRepository classScheduleRepository;
 
     @Mock AuditService audit;
+    @Mock com.educationalproject.studentlms.service.DropNotice dropNotice;
+    @Mock com.educationalproject.studentlms.service.WaitlistService waitlist;
     @InjectMocks AdminAcademicService service;
     AdminAcademicController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new AdminAcademicController(service);
+        controller = new AdminAcademicController(service, waitlist);
         Department dept = new Department();
         dept.setId(1);
         Course course = new Course();

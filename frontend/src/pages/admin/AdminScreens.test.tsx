@@ -383,6 +383,39 @@ describe('sections', () => {
   })
 })
 
+describe('section waitlist', () => {
+  it('lists who waits in order and takes someone off after confirming', async () => {
+    let waiting = [
+      { position: 1, studentId: 4, name: 'Aysel Mammadli', universityNumber: 'S1', email: 'aysel@uni.edu', joinedAt: '2026-12-01T10:00:00' },
+      { position: 2, studentId: 5, name: 'Murad Aliyev', universityNumber: 'S2', email: 'murad@uni.edu', joinedAt: '2026-12-02T11:30:00' },
+    ]
+    const server = adminBackend({
+      'GET /api/admin/course-sections/1': () => ok(section(1, { capacity: 1, enrolled: 1 })),
+      'GET /api/admin/teachers': () => ok([]),
+      'GET /api/admin/class-schedules?courseSectionId=1': () => ok([]),
+      'GET /api/admin/course-sections/1/enrollments': () => paged([]),
+      'GET /api/admin/course-sections/1/waitlist': () => ok(waiting),
+      'DELETE /api/admin/course-sections/1/waitlist/4': () => {
+        waiting = [{ ...waiting[1], position: 1 }]
+        return { status: 204 }
+      },
+    })
+    renderApp('/admin/sections/1')
+    const user = userEvent.setup()
+
+    const first = (await screen.findByRole('link', { name: 'Aysel Mammadli' })).closest('tr') as HTMLElement
+    expect(within(first).getByText('1')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Murad Aliyev' })).toHaveAttribute('href', '/admin/students/5')
+
+    await user.click(within(first).getByRole('button', { name: 'Remove' }))
+    expect(screen.getByText('Take Aysel Mammadli off the waitlist?')).toBeInTheDocument()
+    await user.click(within(first).getByRole('button', { name: 'Remove' }))
+
+    await vi.waitFor(() => expect(screen.queryByRole('link', { name: 'Aysel Mammadli' })).not.toBeInTheDocument())
+    expect(server.calls.some((c) => c.method === 'DELETE' && c.path === '/api/admin/course-sections/1/waitlist/4')).toBe(true)
+  })
+})
+
 describe('timetable', () => {
   it('shows the week, filters by teacher, and shows a clash when adding', async () => {
     const list: Schedule[] = [slot(1), slot(2, { dayOfWeek: 'WEDNESDAY', courseCode: 'MA101', courseSectionId: 2,

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useDeferredValue, useState } from 'react'
 import { Link } from 'react-router'
-import { enroll } from '../api/endpoints'
+import { enroll, joinWaitlist, leaveWaitlist } from '../api/endpoints'
 import { keys, useOpenSections, useSchedule } from '../api/queries'
 import type { OpenSection, TimetableEntry } from '../api/types'
 import { ConfirmButton } from '../components/ConfirmButton'
@@ -57,22 +57,42 @@ function SectionCard({ s, schedule }: { s: OpenSection; schedule: TimetableEntry
       queryClient.invalidateQueries({ queryKey: keys.attendance }),
     ]),
   })
+  const queue = useMutation({
+    mutationFn: async (join: boolean) => { await (join ? joinWaitlist(s.courseSectionId) : leaveWaitlist(s.courseSectionId)) },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.openSections }),
+  })
   // Only classes of the same semester can clash: next term's timetable is a different week plan.
   const clashes = s.myEnrollmentStatus ? [] : clashesWith(s, schedule.filter((mine) => mine.semester === s.semester))
   const full = s.seatsLeft === 0
+  const name = `${s.courseCode} ${t('common.sectionCode', { code: s.sectionCode })}`
 
   let action
   if (s.myEnrollmentStatus === 'ACTIVE') {
     action = <span className="status status-active">{t('enroll.enrolled')} · <Link to={`/courses/${s.courseSectionId}`}>{t('enroll.open')}</Link></span>
   } else if (s.myEnrollmentStatus) {
     action = <span className="muted small">{t('enroll.before', { status: label(s.myEnrollmentStatus).toLowerCase() })}</span>
-  } else if (full) {
-    action = <span className="status status-absent">{t('enroll.full')}</span>
   } else if (clashes.length > 0) {
-    // The server refuses a clash: say why here instead of offering a button that fails.
+    // The server refuses a clash (for the waitlist too): say why here instead of offering a button that fails.
     action = <span className="status status-absent">{t('enroll.clashShort')}</span>
+  } else if (full && s.myWaitlistPosition != null) {
+    action = (
+      <span className="row">
+        <span className="status status-submitted">{t('enroll.onWaitlist', { n: s.myWaitlistPosition, total: s.waitlistLength ?? s.myWaitlistPosition })}</span>
+        <ConfirmButton label={t('enroll.leaveWaitlist')} danger busy={queue.isPending}
+                       question={t('enroll.leaveWaitlistQ', { name })} confirmLabel={t('enroll.leaveWaitlist')}
+                       onConfirm={() => queue.mutate(false)} />
+      </span>
+    )
+  } else if (full) {
+    action = (
+      <span className="row">
+        <span className="status status-absent">{t('enroll.full')}</span>
+        <ConfirmButton solid label={t('enroll.joinWaitlist')} busy={queue.isPending}
+                       question={t('enroll.joinWaitlistQ', { name })} confirmLabel={t('enroll.joinWaitlist')}
+                       onConfirm={() => queue.mutate(true)} />
+      </span>
+    )
   } else {
-    const name = `${s.courseCode} ${t('common.sectionCode', { code: s.sectionCode })}`
     // Past the drop deadline, joining is for the rest of the term: only an admin can take the student out.
     const question = !s.dropUntil ? t('enroll.confirm', { name })
       : s.dropUntil >= today ? t('enroll.confirmUntil', { name, date: date(s.dropUntil) })
@@ -98,6 +118,7 @@ function SectionCard({ s, schedule }: { s: OpenSection; schedule: TimetableEntry
       <p className="small">
         {s.semester}{s.credits != null && <> · {tn('common.credits', s.credits)}</>}
         {' · '}{s.seatsLeft === null ? t('enroll.noLimit', { n: s.enrolled }) : t('enroll.seatsLeft', { left: s.seatsLeft, capacity: s.capacity ?? '' })}
+        {(s.waitlistLength ?? 0) > 0 && <> · {tn('enroll.waiting', s.waitlistLength ?? 0)}</>}
         {s.teachers.length > 0 && <> · {s.teachers.map((x) => x.name).join(', ')}</>}
       </p>
       {s.classes.length === 0 ? <p className="muted small">{t('enroll.noTimes')}</p> : (
@@ -113,6 +134,7 @@ function SectionCard({ s, schedule }: { s: OpenSection; schedule: TimetableEntry
         </p>
       )}
       {mutation.isError && <p className="error" role="alert">{mutation.error.message}</p>}
+      {queue.isError && <p className="error" role="alert">{queue.error.message}</p>}
     </article>
   )
 }

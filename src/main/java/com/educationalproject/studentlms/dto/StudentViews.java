@@ -34,7 +34,9 @@ public final class StudentViews {
                               Integer capacity, long enrolled, Integer seatsLeft, String myEnrollmentStatus,
                               List<TeacherRef> teachers, List<ClassTime> classes,
                               // The last day a student who joins can drop it themselves (null: no deadline).
-                              LocalDate dropUntil) {
+                              LocalDate dropUntil,
+                              // How many wait for a seat, and this student's place in line (1 is next; null: not waiting).
+                              long waitlistLength, Long myWaitlistPosition) {
     }
 
     /** The student's own submission for an assessment. score and feedback are set once it is graded. */

@@ -241,6 +241,52 @@ describe('enroll', () => {
     expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ courseSectionId: 5 })
   })
 
+  it('joins the waitlist of a full section, shows the place in line, and leaves it', async () => {
+    let sections: OpenSection[] = [section(5, 'CS201', { seatsLeft: 0, capacity: 20, enrolled: 20, waitlistLength: 2, myWaitlistPosition: null })]
+    const server = studentBackend({
+      'GET /api/student/sections/open': () => paged(sections),
+      'POST /api/student/waitlist': () => {
+        sections = [{ ...sections[0], waitlistLength: 3, myWaitlistPosition: 3 }]
+        return ok({ courseSectionId: 5, position: 3, waiting: 3 })
+      },
+      'DELETE /api/student/waitlist/5': () => {
+        sections = [{ ...sections[0], waitlistLength: 2, myWaitlistPosition: null }]
+        return { status: 204 }
+      },
+    })
+    renderApp('/enroll')
+    const user = userEvent.setup()
+
+    const card = await screen.findByRole('article', { name: 'CS201 Section A' })
+    expect(within(card).getByText('Full')).toBeInTheDocument()
+    expect(within(card).getByText('2 waiting', { exact: false })).toBeInTheDocument()
+    await user.click(within(card).getByRole('button', { name: 'Join waitlist' }))
+    expect(within(card).getByText(/you are enrolled automatically and get an email/)).toBeInTheDocument()
+    await user.click(within(card).getByRole('button', { name: 'Join waitlist' }))
+
+    expect(await within(card).findByText('Waitlist: #3 of 3')).toBeInTheDocument()
+    expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ courseSectionId: 5 })
+
+    await user.click(within(card).getByRole('button', { name: 'Leave waitlist' }))
+    await user.click(within(card).getByRole('button', { name: 'Leave waitlist' }))
+    expect(await within(card).findByRole('button', { name: 'Join waitlist' })).toBeInTheDocument()
+    expect(server.calls.some((c) => c.method === 'DELETE' && c.path === '/api/student/waitlist/5')).toBe(true)
+  })
+
+  it('offers no waitlist for a full section that clashes', async () => {
+    studentBackend({
+      'GET /api/student/sections/open': () => paged([
+        section(1, 'CS101', { myEnrollmentStatus: 'ACTIVE' }),
+        section(3, 'PH101', { seatsLeft: 0, capacity: 20, enrolled: 20,
+          classes: [{ dayOfWeek: 'MONDAY', startTime: '10:00:00', endTime: '11:00:00', building: 'B', roomNumber: '2' }] }),
+      ]),
+    })
+    renderApp('/enroll')
+    const ph = await screen.findByRole('article', { name: 'PH101 Section A' })
+    expect(within(ph).getByText('Time clash')).toBeInTheDocument()
+    expect(within(ph).queryByRole('button', { name: 'Join waitlist' })).not.toBeInTheDocument()
+  })
+
   it('says before enrolling when the drop deadline has already passed', async () => {
     studentBackend({ 'GET /api/student/sections/open': () => paged([section(5, 'CS201', { dropUntil: '2020-09-15' })]) })
     renderApp('/enroll')

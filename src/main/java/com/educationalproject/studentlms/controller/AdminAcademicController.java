@@ -21,9 +21,12 @@ import java.util.Map;
 public class AdminAcademicController {
 
     private final AdminAcademicService service;
+    private final com.educationalproject.studentlms.service.WaitlistService waitlist;
 
-    public AdminAcademicController(AdminAcademicService service) {
+    public AdminAcademicController(AdminAcademicService service,
+                                   com.educationalproject.studentlms.service.WaitlistService waitlist) {
         this.service = service;
+        this.waitlist = waitlist;
     }
 
     @PostMapping("/courses")
@@ -92,6 +95,19 @@ public class AdminAcademicController {
     }
 
     /** A section's enrollments (every status), by student name. */
+    /** The section's waitlist, first in line first. */
+    @GetMapping("/course-sections/{id}/waitlist")
+    public List<com.educationalproject.studentlms.service.WaitlistService.Waiting> waitlist(@PathVariable Integer id) {
+        return waitlist.queueOf(id);
+    }
+
+    /** Takes a student off the section's waitlist. */
+    @DeleteMapping("/course-sections/{id}/waitlist/{studentId}")
+    public ResponseEntity<Void> removeFromWaitlist(@PathVariable Integer id, @PathVariable Integer studentId) {
+        waitlist.remove(id, studentId);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/course-sections/{id}/enrollments")
     public com.educationalproject.studentlms.dto.PageView<EnrollmentView> sectionEnrollments(
             @PathVariable Integer id,

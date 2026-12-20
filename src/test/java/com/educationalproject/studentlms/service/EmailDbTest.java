@@ -97,6 +97,7 @@ class EmailDbTest {
     @Autowired StudentEnrollmentService studentEnrollments;
     @Autowired AdminAcademicService academic;
     @Autowired java.time.Clock clock;
+    @Autowired WaitlistService waitlist;
 
     DbFixture f;
     Teacher nigar;
@@ -218,6 +219,29 @@ class EmailDbTest {
         // Teachers can turn it off.
         assertThat(EmailKind.STUDENT_DROPPED.canTurnOff()).isTrue();
         assertThat(EmailKind.STUDENT_DROPPED.isFor(User.Role.STUDENT)).isFalse();
+    }
+
+    @Test
+    void aSeatFromTheWaitlistIsEmailedInTheStudentsLanguage() {
+        em.find(com.educationalproject.studentlms.entity.Semester.class, a.getSemester().getId())
+                .setDropDeadline(java.time.LocalDate.now(clock));
+        em.find(com.educationalproject.studentlms.entity.CourseSection.class, a.getId()).setCapacity(2);
+        Student waiting = f.student("Waiting");
+        em.find(User.class, waiting.getUser().getId()).setLanguage("ru");
+        em.flush();
+        waitlist.join(waiting.getUser().getEmail(), a.getId());
+
+        DbFixture.loginAs(ali.getUser());
+        studentEnrollments.drop(ali.getUser().getEmail(), a.getId());
+
+        String course = a.getCourse().getCourseCode() + " Course CS, section A";
+        assertThat(queuedFor(waiting.getUser(), EmailKind.WAITLIST_ENROLLED)).singleElement().satisfies(e -> {
+            assertThat(e.getSubject()).isEqualTo("Вы записаны: " + course);
+            assertThat(e.getBody()).contains("освободилось место").contains(java.time.LocalDate.now(clock).toString())
+                    .contains("https://lms.example.test/courses/" + a.getId())
+                    .contains("меняет список курсов").doesNotContain("код");
+        });
+        assertThat(EmailKind.WAITLIST_ENROLLED.canTurnOff()).isFalse();
     }
 
     @Test
@@ -387,7 +411,7 @@ class EmailDbTest {
         var s = settings.update(ali.getUser().getEmail(), new UpdateEmailSettings(List.of("absent", "NEW_MESSAGE")));
         assertThat(s.emailEnabled()).isTrue();
         assertThat(s.kinds()).extracting(EmailSettingsService.KindSetting::kind)
-                .containsExactly("ACCOUNT_CODE", "GRADES_AVAILABLE", "NEW_ASSESSMENT", "DUE_SOON", "ABSENT", "NEW_MESSAGE");
+                .containsExactly("ACCOUNT_CODE", "GRADES_AVAILABLE", "NEW_ASSESSMENT", "DUE_SOON", "ABSENT", "WAITLIST_ENROLLED", "NEW_MESSAGE");
         assertThat(s.kinds()).filteredOn(k -> !k.on()).extracting(EmailSettingsService.KindSetting::kind)
                 .containsExactlyInAnyOrder("ABSENT", "NEW_MESSAGE");
         // Turning one back on.

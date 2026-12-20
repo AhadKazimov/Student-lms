@@ -49,6 +49,12 @@ export const enroll = (courseSectionId: number) =>
   api<unknown>('/api/student/enroll', { method: 'POST', body: { courseSectionId } })
 
 /** Until the drop deadline: takes the student out of the section. Joining again goes through an admin. */
+export const joinWaitlist = (courseSectionId: number) =>
+  api<{ courseSectionId: number; position: number; waiting: number }>('/api/student/waitlist', { method: 'POST', body: { courseSectionId } })
+
+export const leaveWaitlist = (courseSectionId: number) =>
+  api<void>(`/api/student/waitlist/${courseSectionId}`, { method: 'DELETE' })
+
 export const dropCourse = (courseSectionId: number) =>
   api<void>('/api/student/drop', { method: 'POST', body: { courseSectionId } })
 

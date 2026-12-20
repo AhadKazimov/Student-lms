@@ -98,6 +98,10 @@ export interface OpenSection {
   classes: ClassTime[]
   /** The last day a student who joins can drop it themselves; null: no deadline. */
   dropUntil?: string | null
+  /** How many students wait for a seat. */
+  waitlistLength?: number
+  /** This student's place in the waitlist (1 is next); null: not waiting. */
+  myWaitlistPosition?: number | null
 }
 
 export interface MySubmission {

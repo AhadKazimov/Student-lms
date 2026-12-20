@@ -44,6 +44,7 @@ public class AdminAcademicService {
 
     private final AuditService audit;
     private final DropNotice dropNotice;
+    private final WaitlistService waitlist;
 
     public AdminAcademicService(CourseRepository courseRepository,
                                 DepartmentRepository departmentRepository,
@@ -61,8 +62,10 @@ public class AdminAcademicService {
                                 TeacherFeedbackRepository teacherFeedbackRepository,
                                 AttendanceRepository attendanceRepository,
                                 AuditService audit,
-                                DropNotice dropNotice) {
+                                DropNotice dropNotice,
+                                WaitlistService waitlist) {
         this.dropNotice = dropNotice;
+        this.waitlist = waitlist;
         this.audit = audit;
         this.courseRepository = courseRepository;
         this.departmentRepository = departmentRepository;
@@ -299,6 +302,8 @@ public class AdminAcademicService {
         if (AuditService.differs(before, after)) {
             audit.record(event("SECTION_CHANGED", "section", id).section(id).before(before).after(after));
         }
+        // More seats, or the section open again: the waitlist goes first.
+        waitlist.fillFreeSeats(id);
     }
 
     /**
@@ -481,6 +486,7 @@ public class AdminAcademicService {
                 .student(e.getStudent())
                 .before(values("status", "ACTIVE")).after(values("status", "DROPPED")));
         dropNotice.studentLeft(e, false);
+        waitlist.fillFreeSeats(e.getCourseSection().getId());
     }
 
     /** Puts a dropped student back, if the section still has room. */

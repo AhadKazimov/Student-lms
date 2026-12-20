@@ -9,6 +9,7 @@ public enum EmailKind {
     NEW_ASSESSMENT(User.Role.STUDENT, true, "A new assessment in one of your courses"),
     DUE_SOON(User.Role.STUDENT, true, "An assessment is due within 24 hours and you have not handed it in"),
     ABSENT(User.Role.STUDENT, true, "You were marked absent"),
+    WAITLIST_ENROLLED(User.Role.STUDENT, false, "A seat opened and you were enrolled from the waitlist"),
     GRADES_REOPENED(User.Role.TEACHER, true, "Final grades of your section were reopened"),
     EXAM_REVIEWED(User.Role.TEACHER, true, "Your exam paper was approved or rejected"),
     STUDENT_DROPPED(User.Role.TEACHER, true, "A student left one of your sections"),

@@ -51,6 +51,8 @@ public class StudentCourseService {
     private final AssessmentRepository assessmentRepository;
     private final SubmissionRepository submissionRepository;
     private final DropDeadline dropDeadline;
+    private final WaitlistService waitlist;
+    private final com.educationalproject.studentlms.repository.WaitlistRepository waitlistRepository;
 
     public StudentCourseService(UserRepository userRepository,
                                 StudentRepository studentRepository,
@@ -60,7 +62,9 @@ public class StudentCourseService {
                                 ClassScheduleRepository classScheduleRepository,
                                 AssessmentRepository assessmentRepository,
                                 SubmissionRepository submissionRepository,
-                                DropDeadline dropDeadline) {
+                                DropDeadline dropDeadline,
+                                WaitlistService waitlist,
+                                com.educationalproject.studentlms.repository.WaitlistRepository waitlistRepository) {
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.enrollmentRepository = enrollmentRepository;
@@ -70,6 +74,8 @@ public class StudentCourseService {
         this.assessmentRepository = assessmentRepository;
         this.submissionRepository = submissionRepository;
         this.dropDeadline = dropDeadline;
+        this.waitlist = waitlist;
+        this.waitlistRepository = waitlistRepository;
     }
 
     /** Every section the student is or was enrolled in, newest semester first, then by course code. */
@@ -123,6 +129,10 @@ public class StudentCourseService {
                         Collectors.mapping(c -> new ClassTime(c.getDayOfWeek(), c.getStartTime(), c.getEndTime(),
                                 c.getClassroom().getBuilding().getName(), c.getClassroom().getRoomNumber()),
                                 Collectors.toList())));
+        Map<Integer, Long> waiting = ids.isEmpty() ? Map.of() : waitlistRepository.countBySection(ids).stream()
+                .collect(Collectors.toMap(r -> (Integer) r[0], r -> (Long) r[1]));
+        Map<Integer, Long> myPlaces = waitlist.placesOf(student.getId()).stream()
+                .collect(Collectors.toMap(WaitlistService.Place::courseSectionId, WaitlistService.Place::position));
         Map<Integer, String> mine = enrollmentRepository.findByStudentId(student.getId()).stream()
                 .collect(Collectors.toMap(e -> e.getCourseSection().getId(), Enrollment::getStatus, (a, b) -> a));
 
@@ -134,7 +144,8 @@ public class StudentCourseService {
                             s.getCourse().getCredits(), s.getCourse().getDescription(), s.getSectionCode(),
                             s.getSemester().getId(), s.getSemester().getName(), s.getCapacity(), count, seatsLeft,
                             mine.get(s.getId()), teachers.getOrDefault(s.getId(), List.of()),
-                            classes.getOrDefault(s.getId(), List.of()), dropDeadline.lastDay(s.getSemester()));
+                            classes.getOrDefault(s.getId(), List.of()), dropDeadline.lastDay(s.getSemester()),
+                            waiting.getOrDefault(s.getId(), 0L), myPlaces.get(s.getId()));
                 })
                 .toList();
     }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { admin, optNum, useEnrollments, useSchedules, useSection, useTeachers, useWrite } from '../../api/adminApi'
+import { admin, optNum, useEnrollments, useSchedules, useSection, useTeachers, useWaitlist, useWrite } from '../../api/adminApi'
 import type { Section } from '../../api/adminTypes'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { Pager } from '../../components/Pager'
@@ -71,6 +71,7 @@ function SectionDetail({ s }: { s: Section }) {
         <ClassTimes sectionId={s.id} />
       </div>
       <Enrollments sectionId={s.id} />
+      <Waitlist sectionId={s.id} />
     </>
   )
 }
@@ -196,6 +197,40 @@ function Enrollments({ sectionId }: { sectionId: number }) {
           </table>
           <Pager page={page} size={size} total={total} shown={rows.length} onPage={setPage} />
           </>
+        )}
+      </QueryState>
+    </>
+  )
+}
+
+/** Who waits for a seat, first in line first; an admin or registrar can take someone off. */
+function Waitlist({ sectionId }: { sectionId: number }) {
+  const list = useWaitlist(sectionId)
+  const remove = useWrite((studentId: number) => ({ method: 'DELETE', path: admin(`/course-sections/${sectionId}/waitlist/${studentId}`) }))
+  return (
+    <>
+      <h2>{t('asp.waitlist')}</h2>
+      <p className="muted small">{t('asp.waitlistNote')}</p>
+      {remove.isError && <p className="error" role="alert">{remove.error.message}</p>}
+      <QueryState query={list} empty={(d) => d.length === 0} emptyText={t('asp.waitlistEmpty')}>
+        {(rows) => (
+          <table>
+            <thead><tr><th>#</th><th>{t('col.student')}</th><th>{t('login.email')}</th><th>{t('asp.joined')}</th><th /></tr></thead>
+            <tbody>
+              {rows.map((w) => (
+                <tr key={w.studentId}>
+                  <td>{w.position}</td>
+                  <td><Link to={`/admin/students/${w.studentId}`}>{w.name}</Link></td>
+                  <td>{w.email}</td>
+                  <td>{dateTime(w.joinedAt)}</td>
+                  <td className="actions">
+                    <ConfirmButton label={t('asp.removeWaiting')} danger question={t('asp.removeWaitingQ', { name: w.name })}
+                                   confirmLabel={t('asp.removeWaiting')} busy={remove.isPending} onConfirm={() => remove.mutate(w.studentId)} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
       </QueryState>
     </>

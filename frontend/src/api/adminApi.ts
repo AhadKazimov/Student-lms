@@ -6,6 +6,7 @@ import type {
   AcademicYear, AdminUser, AuditFilter, AuditPage, Building, Classroom, Course, Dashboard, Department, Enrollment, Schedule, Section,
   Semester, Specialization, StudentDetail, TeacherInfo, TeacherRating, UserAccount,
 } from './adminTypes'
+import type { Waiting } from './adminTypes'
 import type { ExamPaper } from './teacherTypes'
 import type { Page, Transcript } from './types'
 
@@ -52,6 +53,8 @@ export const useClassrooms = () => useRead<Classroom[]>(['classrooms'], `${A}/cl
 export const useSchedules = (semesterId?: number | null, courseSectionId?: number | null) =>
   useRead<Schedule[]>(['schedules', semesterId ?? null, courseSectionId ?? null],
     `${A}/class-schedules${query({ semesterId, courseSectionId })}`, semesterId !== undefined || courseSectionId !== undefined)
+export const useWaitlist = (sectionId: number) =>
+  useRead<Waiting[]>(['waitlist', sectionId], `${A}/course-sections/${sectionId}/waitlist`)
 export const useEnrollments = (sectionId: number, page = 0) =>
   useRead<Page<Enrollment>>(['enrollments', sectionId, page], `${A}/course-sections/${sectionId}/enrollments${query({ page: pageParam(page) })}`)
 

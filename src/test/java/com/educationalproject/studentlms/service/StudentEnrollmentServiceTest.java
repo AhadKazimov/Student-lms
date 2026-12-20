@@ -51,6 +51,7 @@ class StudentEnrollmentServiceTest {
     @Mock DropDeadline dropDeadline;
     @Mock AuditService audit;
     @Mock DropNotice dropNotice;
+    @Mock WaitlistService waitlist;
 
     @InjectMocks StudentEnrollmentService service;
 

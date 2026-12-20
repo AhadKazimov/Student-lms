@@ -4,6 +4,7 @@ import com.educationalproject.studentlms.dto.EnrollRequest;
 import com.educationalproject.studentlms.dto.EnrollmentResponse;
 import com.educationalproject.studentlms.dto.MaterialResponse;
 import com.educationalproject.studentlms.service.StudentEnrollmentService;
+import com.educationalproject.studentlms.service.WaitlistService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -15,15 +16,29 @@ import java.util.List;
 public class StudentEnrollmentController {
 
     private final StudentEnrollmentService studentEnrollmentService;
+    private final WaitlistService waitlist;
 
-    public StudentEnrollmentController(StudentEnrollmentService studentEnrollmentService) {
+    public StudentEnrollmentController(StudentEnrollmentService studentEnrollmentService, WaitlistService waitlist) {
         this.studentEnrollmentService = studentEnrollmentService;
+        this.waitlist = waitlist;
     }
 
     @PostMapping("/enroll")
     public ResponseEntity<EnrollmentResponse> enroll(@RequestBody EnrollRequest request, Authentication authentication) {
         EnrollmentResponse response = studentEnrollmentService.enroll(authentication.getName(), request);
         return ResponseEntity.ok(response);
+    }
+
+    /** Joins the waitlist of a full section; returns the place in line (1 is next). */
+    @PostMapping("/waitlist")
+    public WaitlistService.Place joinWaitlist(@RequestBody EnrollRequest request, Authentication authentication) {
+        return waitlist.join(authentication.getName(), request.getCourseSectionId());
+    }
+
+    @DeleteMapping("/waitlist/{courseSectionId}")
+    public ResponseEntity<Void> leaveWaitlist(@PathVariable Integer courseSectionId, Authentication authentication) {
+        waitlist.leave(authentication.getName(), courseSectionId);
+        return ResponseEntity.noContent().build();
     }
 
     /** The student drops the course themselves, until the drop deadline. */

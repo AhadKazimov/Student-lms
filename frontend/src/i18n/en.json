@@ -715,5 +715,21 @@
   "users.never.REGISTRAR": "They have never been a registrar, so their registrar details are needed.",
   "users.makeAs.ADMIN": "Make {name} an admin",
   "users.nowRole.ADMIN": "{name} is now an admin.",
-  "users.never.ADMIN": "They have never been an admin, so their admin details are needed."
+  "users.never.ADMIN": "They have never been an admin, so their admin details are needed.",
+  "enroll.joinWaitlist": "Join waitlist",
+  "enroll.joinWaitlistQ": "Join the waitlist for {name}? When a seat opens and you are first in line, you are enrolled automatically and get an email.",
+  "enroll.onWaitlist": "Waitlist: #{n} of {total}",
+  "enroll.leaveWaitlist": "Leave waitlist",
+  "enroll.leaveWaitlistQ": "Leave the waitlist for {name}? You lose your place in line.",
+  "enroll.waiting_one": "{n} waiting",
+  "enroll.waiting_other": "{n} waiting",
+  "asp.waitlist": "Waitlist",
+  "asp.waitlistNote": "When a seat opens, the first student in line who still fits their timetable is enrolled automatically and emailed.",
+  "asp.waitlistEmpty": "Nobody is waiting.",
+  "asp.joined": "Joined",
+  "asp.removeWaiting": "Remove",
+  "asp.removeWaitingQ": "Take {name} off the waitlist?",
+  "enum.ENROLLED_FROM_WAITLIST": "Enrolled from waitlist",
+  "enum.WAITLIST_REMOVED": "Removed from waitlist",
+  "emailKind.WAITLIST_ENROLLED": "A seat opened and you were enrolled from the waitlist"
 }

@@ -36,6 +36,8 @@ export function adminBackend(routes: Record<string, (body: unknown) => Reply>) {
     'GET /api/admin/semesters': () => ok([spring, fall]),
     'GET /api/admin/email/counts': () => ok({ emailEnabled: false, waiting: 0, failed: 0, sentLastDay: 0 }),
     'GET /api/account/email-settings': () => ok({ emailEnabled: false, kinds: [] }),
+    'GET /api/admin/course-sections/1/waitlist': () => ok([]),
+    'GET /api/admin/course-sections/2/waitlist': () => ok([]),
     ...routes,
   })
 }
