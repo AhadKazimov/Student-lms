@@ -731,5 +731,10 @@
   "asp.removeWaitingQ": "Take {name} off the waitlist?",
   "enum.ENROLLED_FROM_WAITLIST": "Enrolled from waitlist",
   "enum.WAITLIST_REMOVED": "Removed from waitlist",
-  "emailKind.WAITLIST_ENROLLED": "A seat opened and you were enrolled from the waitlist"
+  "emailKind.WAITLIST_ENROLLED": "A seat opened and you were enrolled from the waitlist",
+  "enroll.inOtherShort": "In Section {code}",
+  "enroll.inOther": "You are already in {course} Section {code} this semester. Only one section of a course at a time.",
+  "dash.waitlists": "Waitlists",
+  "dash.waitlistPlace": "#{n} of {total} in line",
+  "dash.waitlistNote": "When a seat opens and you are first in line, you are enrolled automatically and get an email."
 }

@@ -1,7 +1,6 @@
 import { api } from './client'
 import type {
-  Conversation, FinalGrade, LoginResponse, Material, Me, Message, MessageSlice, MyAssessment, MyEnrollment, OpenSection, Page,
-  SectionAttendance, SubmissionResult, TaskLink, TimetableEntry, Transcript, UserSummary,
+  Conversation, FinalGrade, LoginResponse, Material, Me, Message, MessageSlice, MyAssessment, MyEnrollment, MyWaitlist, OpenSection, Page, SectionAttendance, SubmissionResult, TaskLink, TimetableEntry, Transcript, UserSummary,
 } from './types'
 
 export const login = (email: string, password: string) =>
@@ -51,6 +50,8 @@ export const enroll = (courseSectionId: number) =>
 /** Until the drop deadline: takes the student out of the section. Joining again goes through an admin. */
 export const joinWaitlist = (courseSectionId: number) =>
   api<{ courseSectionId: number; position: number; waiting: number }>('/api/student/waitlist', { method: 'POST', body: { courseSectionId } })
+
+export const fetchMyWaitlists = () => api<MyWaitlist[]>('/api/student/waitlist')
 
 export const leaveWaitlist = (courseSectionId: number) =>
   api<void>(`/api/student/waitlist/${courseSectionId}`, { method: 'DELETE' })

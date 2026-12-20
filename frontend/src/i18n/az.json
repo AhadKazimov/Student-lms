@@ -731,5 +731,10 @@
   "asp.removeWaitingQ": "{name} gözləmə siyahısından çıxarılsın?",
   "enum.ENROLLED_FROM_WAITLIST": "Gözləmə siyahısından yazıldı",
   "enum.WAITLIST_REMOVED": "Gözləmə siyahısından çıxarıldı",
-  "emailKind.WAITLIST_ENROLLED": "Yer boşaldı və siz gözləmə siyahısından yazıldınız"
+  "emailKind.WAITLIST_ENROLLED": "Yer boşaldı və siz gözləmə siyahısından yazıldınız",
+  "enroll.inOtherShort": "{code} qrupundasınız",
+  "enroll.inOther": "Bu semestr artıq {course} kursunun {code} qrupundasınız. Bir kursun eyni anda yalnız bir qrupunda ola bilərsiniz.",
+  "dash.waitlists": "Gözləmə siyahıları",
+  "dash.waitlistPlace": "növbədə {total} nəfərdən #{n}",
+  "dash.waitlistNote": "Yer boşalanda və növbədə birinci olanda avtomatik yazılacaq və e-poçt alacaqsınız."
 }

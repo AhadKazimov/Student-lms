@@ -761,5 +761,10 @@
   "asp.removeWaitingQ": "Убрать {name} из листа ожидания?",
   "enum.ENROLLED_FROM_WAITLIST": "Записан из листа ожидания",
   "enum.WAITLIST_REMOVED": "Убран из листа ожидания",
-  "emailKind.WAITLIST_ENROLLED": "Освободилось место, и вас записали из листа ожидания"
+  "emailKind.WAITLIST_ENROLLED": "Освободилось место, и вас записали из листа ожидания",
+  "enroll.inOtherShort": "Вы в группе {code}",
+  "enroll.inOther": "В этом семестре вы уже в группе {code} курса {course}. Одновременно можно быть только в одной группе курса.",
+  "dash.waitlists": "Листы ожидания",
+  "dash.waitlistPlace": "№{n} из {total} в очереди",
+  "dash.waitlistNote": "Когда освободится место и вы будете первым в очереди, вас запишут автоматически и пришлют письмо."
 }

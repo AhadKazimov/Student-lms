@@ -65,8 +65,13 @@ public class LoginAttemptLimiter {
         if (c == null) return 0;
         synchronized (c) {
             return c.blockedUntil == null || !now.isBefore(c.blockedUntil) ? 0
-                    : Duration.between(now, c.blockedUntil).toSeconds() + 1;
+                    : ceilSeconds(Duration.between(now, c.blockedUntil));
         }
+    }
+
+    /** Whole seconds, rounded up: 900.0 s stays 900 (shown as 15 minutes), 899.2 s becomes 900. */
+    static long ceilSeconds(Duration d) {
+        return d.toSeconds() + (d.toNanosPart() > 0 ? 1 : 0);
     }
 
     private void fail(String key, int max, Instant now) {

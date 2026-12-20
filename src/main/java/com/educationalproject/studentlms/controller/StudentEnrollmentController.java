@@ -35,6 +35,12 @@ public class StudentEnrollmentController {
         return waitlist.join(authentication.getName(), request.getCourseSectionId());
     }
 
+    /** The waitlists the student is in, with their place in each. */
+    @GetMapping("/waitlist")
+    public java.util.List<WaitlistService.MyWaitlist> myWaitlists(Authentication authentication) {
+        return waitlist.mine(authentication.getName());
+    }
+
     @DeleteMapping("/waitlist/{courseSectionId}")
     public ResponseEntity<Void> leaveWaitlist(@PathVariable Integer courseSectionId, Authentication authentication) {
         waitlist.leave(authentication.getName(), courseSectionId);

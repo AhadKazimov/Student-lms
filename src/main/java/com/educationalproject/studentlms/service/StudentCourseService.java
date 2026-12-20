@@ -133,8 +133,14 @@ public class StudentCourseService {
                 .collect(Collectors.toMap(r -> (Integer) r[0], r -> (Long) r[1]));
         Map<Integer, Long> myPlaces = waitlist.placesOf(student.getId()).stream()
                 .collect(Collectors.toMap(WaitlistService.Place::courseSectionId, WaitlistService.Place::position));
-        Map<Integer, String> mine = enrollmentRepository.findByStudentId(student.getId()).stream()
+        List<Enrollment> myEnrollments = enrollmentRepository.findByStudentId(student.getId());
+        Map<Integer, String> mine = myEnrollments.stream()
                 .collect(Collectors.toMap(e -> e.getCourseSection().getId(), Enrollment::getStatus, (a, b) -> a));
+        // One section per course and semester: where the student already is, by course and semester.
+        Map<String, CourseSection> activeByCourse = myEnrollments.stream()
+                .filter(e -> "ACTIVE".equals(e.getStatus()))
+                .map(Enrollment::getCourseSection)
+                .collect(Collectors.toMap(cs -> courseTerm(cs), Function.identity(), (a, b) -> a));
 
         return sections.stream()
                 .map(s -> {
@@ -145,9 +151,18 @@ public class StudentCourseService {
                             s.getSemester().getId(), s.getSemester().getName(), s.getCapacity(), count, seatsLeft,
                             mine.get(s.getId()), teachers.getOrDefault(s.getId(), List.of()),
                             classes.getOrDefault(s.getId(), List.of()), dropDeadline.lastDay(s.getSemester()),
-                            waiting.getOrDefault(s.getId(), 0L), myPlaces.get(s.getId()));
+                            waiting.getOrDefault(s.getId(), 0L), myPlaces.get(s.getId()),
+                            otherSection(activeByCourse.get(courseTerm(s)), s));
                 })
                 .toList();
+    }
+
+    private static String courseTerm(CourseSection s) {
+        return s.getCourse().getId() + "/" + s.getSemester().getId();
+    }
+
+    private static String otherSection(CourseSection mine, CourseSection s) {
+        return mine == null || mine.getId().equals(s.getId()) ? null : mine.getSectionCode();
     }
 
     /**

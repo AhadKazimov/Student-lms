@@ -102,6 +102,19 @@ export interface OpenSection {
   waitlistLength?: number
   /** This student's place in the waitlist (1 is next); null: not waiting. */
   myWaitlistPosition?: number | null
+  /** The student's section of the same course this semester, when it is another one: they cannot join this one. */
+  inOtherSection?: string | null
+}
+
+/** A waitlist the student is in; position 1 is next. */
+export interface MyWaitlist {
+  courseSectionId: number
+  courseCode: string
+  courseName: string
+  sectionCode: string
+  semester: string
+  position: number
+  waiting: number
 }
 
 export interface MySubmission {

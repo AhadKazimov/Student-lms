@@ -55,14 +55,18 @@ function SectionCard({ s, schedule }: { s: OpenSection; schedule: TimetableEntry
       queryClient.invalidateQueries({ queryKey: keys.enrollments }),
       queryClient.invalidateQueries({ queryKey: keys.schedule }),
       queryClient.invalidateQueries({ queryKey: keys.attendance }),
+      queryClient.invalidateQueries({ queryKey: keys.waitlists }),
     ]),
   })
   const queue = useMutation({
     mutationFn: async (join: boolean) => { await (join ? joinWaitlist(s.courseSectionId) : leaveWaitlist(s.courseSectionId)) },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.openSections }),
+    onSettled: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: keys.openSections }),
+      queryClient.invalidateQueries({ queryKey: keys.waitlists }),
+    ]),
   })
   // Only classes of the same semester can clash: next term's timetable is a different week plan.
-  const clashes = s.myEnrollmentStatus ? [] : clashesWith(s, schedule.filter((mine) => mine.semester === s.semester))
+  const clashes = s.myEnrollmentStatus || s.inOtherSection ? [] : clashesWith(s, schedule.filter((mine) => mine.semester === s.semester))
   const full = s.seatsLeft === 0
   const name = `${s.courseCode} ${t('common.sectionCode', { code: s.sectionCode })}`
 
@@ -71,6 +75,9 @@ function SectionCard({ s, schedule }: { s: OpenSection; schedule: TimetableEntry
     action = <span className="status status-active">{t('enroll.enrolled')} · <Link to={`/courses/${s.courseSectionId}`}>{t('enroll.open')}</Link></span>
   } else if (s.myEnrollmentStatus) {
     action = <span className="muted small">{t('enroll.before', { status: label(s.myEnrollmentStatus).toLowerCase() })}</span>
+  } else if (s.inOtherSection) {
+    // One section of a course per semester: the server refuses this one, so say why instead of offering a button.
+    action = <span className="status status-absent">{t('enroll.inOtherShort', { code: s.inOtherSection })}</span>
   } else if (clashes.length > 0) {
     // The server refuses a clash (for the waitlist too): say why here instead of offering a button that fails.
     action = <span className="status status-absent">{t('enroll.clashShort')}</span>
@@ -127,6 +134,9 @@ function SectionCard({ s, schedule }: { s: OpenSection; schedule: TimetableEntry
             <li key={i}>{dayName(c.dayOfWeek)} {time(c.startTime)}–{time(c.endTime)}, {t('common.roomIn', { room: c.roomNumber, building: c.building })}</li>
           ))}
         </ul>
+      )}
+      {s.inOtherSection && (
+        <p className="notice">{t('enroll.inOther', { course: s.courseCode, code: s.inOtherSection })}</p>
       )}
       {clashes.length > 0 && (
         <p className="notice">

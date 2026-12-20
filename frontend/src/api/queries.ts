@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import {
   fetchAssessments, fetchAttendance, fetchEnrollments, fetchGrade, fetchMaterials, fetchOpenSections,
-  fetchSchedule, fetchTranscript,
+  fetchMyWaitlists, fetchSchedule, fetchTranscript,
 } from './endpoints'
 
 // One hook per API read, so every screen shares the same cache keys.
@@ -10,6 +10,7 @@ export const keys = {
   schedule: ['schedule'] as const,
   enrollments: ['enrollments'] as const,
   openSections: ['open-sections'] as const,
+  waitlists: ['waitlists'] as const,
   assessments: (id: number) => ['assessments', id] as const,
   materials: (id: number) => ['materials', id] as const,
   grade: (id: number) => ['grade', id] as const,
@@ -20,6 +21,7 @@ export const keys = {
 }
 
 export const useSchedule = () => useQuery({ queryKey: keys.schedule, queryFn: fetchSchedule })
+export const useMyWaitlists = () => useQuery({ queryKey: keys.waitlists, queryFn: fetchMyWaitlists })
 export const useEnrollments = () => useQuery({ queryKey: keys.enrollments, queryFn: fetchEnrollments })
 export const useOpenSections = (q = '', page = 0) =>
   useQuery({ queryKey: [...keys.openSections, q, page], queryFn: () => fetchOpenSections(q, page) })

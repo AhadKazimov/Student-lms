@@ -41,6 +41,11 @@ public class WaitlistService {
     public record Place(Integer courseSectionId, long position, long waiting) {
     }
 
+    /** A queue the student is in, for their dashboard. */
+    public record MyWaitlist(Integer courseSectionId, String courseCode, String courseName, String sectionCode,
+                             String semester, long position, long waiting) {
+    }
+
     /** A queue as an admin sees it. */
     public record Waiting(long position, Integer studentId, String name, String universityNumber, String email,
                           LocalDateTime joinedAt) {
@@ -118,6 +123,20 @@ public class WaitlistService {
     @Transactional(readOnly = true)
     public List<Place> placesOf(Integer studentId) {
         return waitlist.findByStudentId(studentId).stream().map(this::place).toList();
+    }
+
+    /** The queues the student is in, with their place in each. */
+    @Transactional(readOnly = true)
+    public List<MyWaitlist> mine(String email) {
+        Student student = student(email);
+        return waitlist.findByStudentId(student.getId()).stream()
+                .sorted(java.util.Comparator.comparing(WaitlistEntry::getCreatedAt).thenComparing(WaitlistEntry::getId))
+                .map(w -> {
+                    CourseSection s = w.getCourseSection();
+                    Place p = place(w);
+                    return new MyWaitlist(s.getId(), s.getCourse().getCourseCode(), s.getCourse().getCourseName(),
+                            s.getSectionCode(), s.getSemester().getName(), p.position(), p.waiting());
+                }).toList();
     }
 
     // ---------- admins ----------

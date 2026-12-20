@@ -102,6 +102,34 @@ class WaitlistDbTest {
     }
 
     @Test
+    void theStudentSeesTheirWaitlistsAndPlaces() {
+        waitlist.join(mail(first), full.getId());
+        waitlist.join(mail(second), full.getId());
+
+        assertThat(waitlist.mine(mail(second))).singleElement().satisfies(w -> {
+            assertThat(w.courseSectionId()).isEqualTo(full.getId());
+            assertThat(w.sectionCode()).isEqualTo("A");
+            assertThat(w.position()).isEqualTo(2);
+            assertThat(w.waiting()).isEqualTo(2);
+        });
+        assertThat(waitlist.mine(mail(inside))).isEmpty();
+    }
+
+    @Test
+    void theEnrollListNamesTheSectionOfTheCourseTheStudentIsAlreadyIn() {
+        CourseSection sibling = f.section(em.find(CourseSection.class, full.getId()).getCourse(), "B");
+        f.flushAndClear();
+        var sections = courses.openSections(mail(inside), null, "FULL", 0, 20).items();
+        assertThat(sections).filteredOn(s -> s.courseSectionId().equals(sibling.getId())).singleElement()
+                .extracting(com.educationalproject.studentlms.dto.StudentViews.OpenSection::inOtherSection).isEqualTo("A");
+        // Not for the section they are in, nor for a student in neither.
+        assertThat(sections).filteredOn(s -> s.courseSectionId().equals(full.getId())).singleElement()
+                .extracting(com.educationalproject.studentlms.dto.StudentViews.OpenSection::inOtherSection).isNull();
+        assertThat(courses.openSections(mail(first), null, "FULL", 0, 20).items())
+                .allSatisfy(s -> assertThat(s.inOtherSection()).isNull());
+    }
+
+    @Test
     void whoeverNoLongerFitsIsSkippedAndTakenOff() {
         waitlist.join(mail(first), full.getId());
         waitlist.join(mail(second), full.getId());

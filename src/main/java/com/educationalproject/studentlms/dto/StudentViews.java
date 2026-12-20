@@ -36,7 +36,9 @@ public final class StudentViews {
                               // The last day a student who joins can drop it themselves (null: no deadline).
                               LocalDate dropUntil,
                               // How many wait for a seat, and this student's place in line (1 is next; null: not waiting).
-                              long waitlistLength, Long myWaitlistPosition) {
+                              long waitlistLength, Long myWaitlistPosition,
+                              // The student's section of the same course this semester, if another one: they cannot join this.
+                              String inOtherSection) {
     }
 
     /** The student's own submission for an assessment. score and feedback are set once it is graded. */

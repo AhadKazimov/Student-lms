@@ -273,6 +273,17 @@ describe('enroll', () => {
     expect(server.calls.some((c) => c.method === 'DELETE' && c.path === '/api/student/waitlist/5')).toBe(true)
   })
 
+  it('says which section of the course the student is already in, instead of an Enroll button', async () => {
+    studentBackend({
+      'GET /api/student/sections/open': () => paged([section(2, 'CS101', { sectionCode: 'B', inOtherSection: 'A' })]),
+    })
+    renderApp('/enroll')
+    const card = await screen.findByRole('article', { name: 'CS101 Section B' })
+    expect(within(card).getByText('In Section A')).toBeInTheDocument()
+    expect(within(card).getByText('You are already in CS101 Section A this semester. Only one section of a course at a time.')).toBeInTheDocument()
+    expect(within(card).queryByRole('button')).not.toBeInTheDocument()
+  })
+
   it('offers no waitlist for a full section that clashes', async () => {
     studentBackend({
       'GET /api/student/sections/open': () => paged([
@@ -410,6 +421,21 @@ describe('courses and dashboard', () => {
 
     expect(await screen.findByRole('link', { name: 'CS101: Essay' })).toBeInTheDocument()
     expect(screen.getByText('18 / 20')).toBeInTheDocument()
+    // Not on any waitlist: no waitlist card.
+    expect(screen.queryByRole('heading', { name: 'Waitlists' })).not.toBeInTheDocument()
+  })
+
+  it('shows the waitlists the student is in and their place in line', async () => {
+    studentBackend({
+      'GET /api/student/assessments/1': () => ok([]),
+      'GET /api/student/waitlist': () => ok([{ courseSectionId: 9, courseCode: 'CS201', courseName: 'Databases', sectionCode: 'A',
+        semester: 'Fall 2026', position: 2, waiting: 5 }]),
+    })
+    renderApp('/')
+
+    expect(await screen.findByRole('heading', { name: 'Waitlists' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'CS201 Section A' })).toHaveAttribute('href', '/enroll')
+    expect(screen.getByText(/#2 of 5 in line/)).toBeInTheDocument()
   })
 })
 

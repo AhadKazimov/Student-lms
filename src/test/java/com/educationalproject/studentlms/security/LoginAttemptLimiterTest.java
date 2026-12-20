@@ -33,7 +33,8 @@ class LoginAttemptLimiterTest {
         limiter.recordFailure("ALI@uni.edu ", "1.1.1.1");
         assertThatThrownBy(() -> limiter.checkAllowed("ali@uni.edu", "2.2.2.2"))
                 .isInstanceOf(TooManyAttemptsException.class)
-                .satisfies(e -> org.assertj.core.api.Assertions.assertThat(((TooManyAttemptsException) e).retryAfterSeconds()).isEqualTo(901));
+                .satisfies(e -> org.assertj.core.api.Assertions.assertThat(((TooManyAttemptsException) e).retryAfterSeconds()).isEqualTo(900));
+        assertThatThrownBy(() -> limiter.checkAllowed("ali@uni.edu", "2.2.2.2")).hasMessage("Too many failed logins. Try again in 15 minutes.");
         assertThatCode(() -> limiter.checkAllowed("bob@uni.edu", "2.2.2.2")).doesNotThrowAnyException();
 
         clock.advance(Duration.ofMinutes(15));
@@ -65,5 +66,13 @@ class LoginAttemptLimiterTest {
         assertThatThrownBy(() -> limiter.checkAllowed("someone-new@uni.edu", "6.6.6.6"))
                 .isInstanceOf(TooManyAttemptsException.class);
         assertThatCode(() -> limiter.checkAllowed("someone-new@uni.edu", "7.7.7.7")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void theWaitIsRoundedUpOnlyOnce() {
+        org.assertj.core.api.Assertions.assertThat(LoginAttemptLimiter.ceilSeconds(Duration.ofMinutes(15))).isEqualTo(900);
+        org.assertj.core.api.Assertions.assertThat(LoginAttemptLimiter.ceilSeconds(Duration.ofMillis(899_200))).isEqualTo(900);
+        org.assertj.core.api.Assertions.assertThat(new TooManyAttemptsException(900).getMessage())
+                .isEqualTo("Too many failed logins. Try again in 15 minutes.");
     }
 }
