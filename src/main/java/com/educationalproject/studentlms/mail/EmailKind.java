@@ -9,10 +9,12 @@ public enum EmailKind {
     NEW_ASSESSMENT(User.Role.STUDENT, true, "A new assessment in one of your courses"),
     DUE_SOON(User.Role.STUDENT, true, "An assessment is due within 24 hours and you have not handed it in"),
     ABSENT(User.Role.STUDENT, true, "You were marked absent"),
+    ATTENDANCE_WARNING(User.Role.STUDENT, true, "Your absences in a course passed the limit"),
     WAITLIST_ENROLLED(User.Role.STUDENT, false, "A seat opened and you were enrolled from the waitlist"),
     GRADES_REOPENED(User.Role.TEACHER, true, "Final grades of your section were reopened"),
     EXAM_REVIEWED(User.Role.TEACHER, true, "Your exam paper was approved or rejected"),
     STUDENT_DROPPED(User.Role.TEACHER, true, "A student left one of your sections"),
+    STUDENT_ABSENCES(User.Role.TEACHER, true, "A student's absences in your section passed the limit"),
     NEW_MESSAGE(null, true, "A new message (at most one email per conversation per hour)");
 
     /** Who can get it; null for everyone. */

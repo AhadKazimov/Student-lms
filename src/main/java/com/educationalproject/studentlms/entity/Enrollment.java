@@ -40,4 +40,8 @@ public class Enrollment {
 
     @Column(name = "letter_grade", length = 5)
     private String letterGrade;
+
+    /** When the student and teachers were warned about too many absences; null: not over the limit now. */
+    @Column(name = "attendance_warned_at")
+    private java.time.LocalDateTime attendanceWarnedAt;
 }

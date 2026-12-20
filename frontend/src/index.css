@@ -206,6 +206,8 @@ a.button.sso {
 .stack { display: grid; gap: 0.75rem; }
 .row { display: flex; gap: 0.5rem; align-items: center; }
 .row-between { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; }
+/* An open confirm question on a card: on its own line under the heading. */
+.row-between.asking > :last-child { flex-basis: 100%; }
 .grid-2 { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 .cards { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .narrow { max-width: 460px; margin-bottom: 1rem; }

@@ -57,6 +57,7 @@ class StudentTimetableServiceTest {
     @Mock ClassScheduleRepository classScheduleRepository;
     @Mock TeacherCourseSectionRepository teacherCourseSectionRepository;
     @Mock AttendanceRepository attendanceRepository;
+    @Mock AttendanceWarning warning;
     @InjectMocks StudentTimetableService service;
 
     Student student;

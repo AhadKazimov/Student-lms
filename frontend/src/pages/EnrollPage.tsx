@@ -47,6 +47,8 @@ export function EnrollPage() {
 
 function SectionCard({ s, schedule }: { s: OpenSection; schedule: TimetableEntry[] }) {
   const today = isoDate(useNow())
+  // While a question is open it gets a line of its own, without the status label beside it.
+  const [asking, setAsking] = useState(false)
   const queryClient = useQueryClient()
   const mutation = useMutation({
     mutationFn: () => enroll(s.courseSectionId),
@@ -84,8 +86,8 @@ function SectionCard({ s, schedule }: { s: OpenSection; schedule: TimetableEntry
   } else if (full && s.myWaitlistPosition != null) {
     action = (
       <span className="row">
-        <span className="status status-submitted">{t('enroll.onWaitlist', { n: s.myWaitlistPosition, total: s.waitlistLength ?? s.myWaitlistPosition })}</span>
-        <ConfirmButton label={t('enroll.leaveWaitlist')} danger busy={queue.isPending}
+        {!asking && <span className="status status-submitted">{t('enroll.onWaitlist', { n: s.myWaitlistPosition, total: s.waitlistLength ?? s.myWaitlistPosition })}</span>}
+        <ConfirmButton onAskingChange={setAsking} label={t('enroll.leaveWaitlist')} danger busy={queue.isPending}
                        question={t('enroll.leaveWaitlistQ', { name })} confirmLabel={t('enroll.leaveWaitlist')}
                        onConfirm={() => queue.mutate(false)} />
       </span>
@@ -93,8 +95,8 @@ function SectionCard({ s, schedule }: { s: OpenSection; schedule: TimetableEntry
   } else if (full) {
     action = (
       <span className="row">
-        <span className="status status-absent">{t('enroll.full')}</span>
-        <ConfirmButton solid label={t('enroll.joinWaitlist')} busy={queue.isPending}
+        {!asking && <span className="status status-absent">{t('enroll.full')}</span>}
+        <ConfirmButton onAskingChange={setAsking} solid label={t('enroll.joinWaitlist')} busy={queue.isPending}
                        question={t('enroll.joinWaitlistQ', { name })} confirmLabel={t('enroll.joinWaitlist')}
                        onConfirm={() => queue.mutate(true)} />
       </span>
@@ -105,7 +107,7 @@ function SectionCard({ s, schedule }: { s: OpenSection; schedule: TimetableEntry
       : s.dropUntil >= today ? t('enroll.confirmUntil', { name, date: date(s.dropUntil) })
       : t('enroll.confirmNoDrop', { name })
     action = (
-      <ConfirmButton solid busy={mutation.isPending}
+      <ConfirmButton onAskingChange={setAsking} solid busy={mutation.isPending}
                      label={mutation.isPending ? t('enroll.enrolling') : t('enroll.enroll')}
                      question={question}
                      confirmLabel={t('enroll.enroll')} onConfirm={() => mutation.mutate()} />
@@ -114,7 +116,7 @@ function SectionCard({ s, schedule }: { s: OpenSection; schedule: TimetableEntry
 
   return (
     <article className="card" aria-label={`${s.courseCode} ${t('common.sectionCode', { code: s.sectionCode })}`}>
-      <div className="row-between">
+      <div className={asking ? 'row-between asking' : 'row-between'}>
         <div>
           <h3>{s.courseCode} <span className="muted">{t('common.sectionCode', { code: s.sectionCode })}</span></h3>
           <p>{s.courseName}</p>

@@ -21,5 +21,8 @@ public class SectionAttendanceResponse {
     private int total;
     /** Percentage of marked classes attended (present or late); null when nothing is marked yet. */
     private BigDecimal attendanceRate;
+    /** Whether the absences are at or over the limit (warnPercent of the marked classes, after enough are marked). */
+    private boolean overAbsenceLimit;
+    private int warnPercent;
     private List<AttendanceRecordResponse> records;
 }

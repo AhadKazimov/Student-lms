@@ -98,6 +98,8 @@ class EmailDbTest {
     @Autowired AdminAcademicService academic;
     @Autowired java.time.Clock clock;
     @Autowired WaitlistService waitlist;
+    @Autowired StudentTimetableService timetable;
+    @Autowired TeacherWorkspaceService workspace;
 
     DbFixture f;
     Teacher nigar;
@@ -309,6 +311,53 @@ class EmailDbTest {
     }
 
     @Test
+    void tooManyAbsencesWarnOnceUntilBackUnderTheLimit() {
+        em.find(User.class, ali.getUser().getId()).setLanguage("ru");
+        ClassSchedule mon = f.schedule(a, f.room("102"), "MONDAY");
+        // 1 absence of 3 marked classes: fewer than 4 marked, so no warning yet.
+        attendance.markAttendance(teacherEmail, mark(mon, "2026-09-07", "ABSENT"));
+        attendance.markAttendance(teacherEmail, mark(mon, "2026-09-14", "PRESENT"));
+        attendance.markAttendance(teacherEmail, mark(mon, "2026-09-21", "LATE"));
+        assertThat(queuedFor(ali.getUser(), EmailKind.ATTENDANCE_WARNING)).isEmpty();
+
+        // 1 of 4 is 25%: at the limit.
+        attendance.markAttendance(teacherEmail, mark(mon, "2026-09-28", "EXCUSED"));
+        assertThat(queuedFor(ali.getUser(), EmailKind.ATTENDANCE_WARNING)).singleElement().satisfies(e -> {
+            assertThat(e.getSubject()).startsWith("Слишком много пропусков: ");
+            assertThat(e.getBody()).contains("Вы пропустили 1 из 4").contains("25%").contains("/attendance");
+        });
+        assertThat(queuedFor(nigar.getUser(), EmailKind.STUDENT_ABSENCES)).singleElement().satisfies(e -> {
+            assertThat(e.getSubject()).startsWith("Too many absences: " + ali.getUser().getFirstName());
+            assertThat(e.getBody()).contains("was absent from 1 of the 4 classes").contains("/sections/" + a.getId());
+        });
+
+        // Still over: no new email.
+        attendance.markAttendance(teacherEmail, mark(mon, "2026-10-05", "ABSENT"));
+        assertThat(queuedFor(ali.getUser(), EmailKind.ATTENDANCE_WARNING)).hasSize(1);
+        em.flush();
+        assertThat(timetable.getAttendance(ali.getUser().getEmail(), a.getId())).singleElement().satisfies(r -> {
+            assertThat(r.isOverAbsenceLimit()).isTrue();
+            assertThat(r.getWarnPercent()).isEqualTo(25);
+        });
+        assertThat(workspace.students(teacherEmail, a.getId())).filteredOn(s -> s.studentId().equals(ali.getId()))
+                .singleElement().satisfies(s -> {
+                    assertThat(s.absent()).isEqualTo(2);
+                    assertThat(s.marked()).isEqualTo(5);
+                    assertThat(s.overAbsenceLimit()).isTrue();
+                });
+
+        // Corrected to present: back under, so the warning is forgotten...
+        attendance.markAttendance(teacherEmail, mark(mon, "2026-09-07", "PRESENT"));
+        attendance.markAttendance(teacherEmail, mark(mon, "2026-10-05", "PRESENT"));
+        assertThat(timetable.getAttendance(ali.getUser().getEmail(), a.getId()).get(0).isOverAbsenceLimit()).isFalse();
+        // ...and going over again warns again: 2 of 7.
+        attendance.markAttendance(teacherEmail, mark(mon, "2026-10-12", "ABSENT"));
+        attendance.markAttendance(teacherEmail, mark(mon, "2026-10-19", "ABSENT"));
+        assertThat(queuedFor(ali.getUser(), EmailKind.ATTENDANCE_WARNING)).hasSize(2);
+        assertThat(queuedFor(nigar.getUser(), EmailKind.STUDENT_ABSENCES)).hasSize(2);
+    }
+
+    @Test
     void aReviewedExamPaperTellsItsTeacher() {
         ExamSubmission paper = f.persist(new ExamSubmission(), x -> {
             x.setTeacher(nigar);
@@ -411,7 +460,7 @@ class EmailDbTest {
         var s = settings.update(ali.getUser().getEmail(), new UpdateEmailSettings(List.of("absent", "NEW_MESSAGE")));
         assertThat(s.emailEnabled()).isTrue();
         assertThat(s.kinds()).extracting(EmailSettingsService.KindSetting::kind)
-                .containsExactly("ACCOUNT_CODE", "GRADES_AVAILABLE", "NEW_ASSESSMENT", "DUE_SOON", "ABSENT", "WAITLIST_ENROLLED", "NEW_MESSAGE");
+                .containsExactly("ACCOUNT_CODE", "GRADES_AVAILABLE", "NEW_ASSESSMENT", "DUE_SOON", "ABSENT", "ATTENDANCE_WARNING", "WAITLIST_ENROLLED", "NEW_MESSAGE");
         assertThat(s.kinds()).filteredOn(k -> !k.on()).extracting(EmailSettingsService.KindSetting::kind)
                 .containsExactlyInAnyOrder("ABSENT", "NEW_MESSAGE");
         // Turning one back on.

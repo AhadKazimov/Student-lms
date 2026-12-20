@@ -262,6 +262,8 @@ describe('enroll', () => {
     expect(within(card).getByText('2 waiting', { exact: false })).toBeInTheDocument()
     await user.click(within(card).getByRole('button', { name: 'Join waitlist' }))
     expect(within(card).getByText(/you are enrolled automatically and get an email/)).toBeInTheDocument()
+    // The question gets a line of its own, without the Full label squeezed beside it.
+    expect(within(card).queryByText('Full')).not.toBeInTheDocument()
     await user.click(within(card).getByRole('button', { name: 'Join waitlist' }))
 
     expect(await within(card).findByText('Waitlist: #3 of 3')).toBeInTheDocument()
@@ -369,6 +371,17 @@ describe('attendance and transcript', () => {
     expect(screen.getByText('3 present')).toBeInTheDocument()
     expect(screen.getByText('1 absent')).toBeInTheDocument()
     expect(screen.getByText('sick')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('warns when absences are over the limit', async () => {
+    studentBackend({
+      'GET /api/student/attendance': () => ok([{ courseSectionId: 1, courseCode: 'CS101', courseName: 'Intro', sectionCode: 'A',
+        present: 5, late: 0, excused: 0, absent: 3, total: 8, attendanceRate: 62.5, overAbsenceLimit: true, warnPercent: 25, records: [] }]),
+    })
+    renderApp('/attendance')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('You were absent from 3 of 8 marked classes, which is at or over the limit of 25%.')
   })
 
   it('shows GPA, credits and courses', async () => {

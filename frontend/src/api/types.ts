@@ -211,6 +211,9 @@ export interface SectionAttendance {
   absent: number
   total: number
   attendanceRate: number | null
+  /** Absences at or over the limit: warnPercent of the marked classes, once enough are marked. */
+  overAbsenceLimit?: boolean
+  warnPercent?: number
   records: AttendanceRecord[]
 }
 

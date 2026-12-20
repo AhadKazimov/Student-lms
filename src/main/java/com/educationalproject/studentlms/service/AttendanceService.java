@@ -28,6 +28,7 @@ public class AttendanceService {
 
     private final AuditService audit;
     private final Notifications notifications;
+    private final AttendanceWarning warning;
 
     public AttendanceService(UserRepository userRepository,
                              TeacherRepository teacherRepository,
@@ -36,8 +37,10 @@ public class AttendanceService {
                              AttendanceRepository attendanceRepository,
                              TeacherCourseSectionRepository teacherCourseSectionRepository,
                              AuditService audit,
-                             Notifications notifications) {
+                             Notifications notifications,
+                             AttendanceWarning warning) {
         this.notifications = notifications;
+        this.warning = warning;
         this.audit = audit;
         this.userRepository = userRepository;
         this.teacherRepository = teacherRepository;
@@ -94,6 +97,8 @@ public class AttendanceService {
         attendance.setStatus(status);
         attendance.setNote(note);
         attendanceRepository.save(attendance);
+        attendanceRepository.flush();
+        warning.check(enrollment);
         boolean wasAbsent = before != null && "ABSENT".equals(before.get("status"));
         if (status == Attendance.AttendanceStatus.ABSENT && !wasAbsent && notifications.on()) {
             var section = schedule.getCourseSection();

@@ -42,7 +42,7 @@ export function StudentsTab({ sectionId, locked }: { sectionId: number; locked: 
           {submit.isSuccess && <p className="ok-text" role="status">{tn('students.submitted', submit.data.grades.length)}</p>}
           {calc.isSuccess && <p className="ok-text" role="status">{tn('students.saved', calc.data.length)}</p>}
           <table>
-            <thead><tr><th>{t('col.student')}</th><th>{t('col.number')}</th><th>{t('login.email')}</th><th>{t('col.status')}</th><th>{t('col.finalGrade')}</th></tr></thead>
+            <thead><tr><th>{t('col.student')}</th><th>{t('col.number')}</th><th>{t('login.email')}</th><th>{t('col.status')}</th><th>{t('students.absences')}</th><th>{t('col.finalGrade')}</th></tr></thead>
             <tbody>
               {list.map((s) => (
                 <tr key={s.enrollmentId} className={s.status !== 'ACTIVE' ? 'dim' : undefined}>
@@ -50,6 +50,10 @@ export function StudentsTab({ sectionId, locked }: { sectionId: number; locked: 
                   <td>{s.universityNumber ?? '–'}</td>
                   <td><a href={`mailto:${s.email}`}>{s.email}</a></td>
                   <td><span className={`status status-${s.status.toLowerCase()}`}>{label(s.status)}</span></td>
+                  <td className="nowrap">
+                    {s.marked ? t('students.absentOf', { n: s.absent ?? 0, total: s.marked }) : '–'}
+                    {s.overAbsenceLimit && <> <span className="chip bad">{t('students.overLimit')}</span></>}
+                  </td>
                   <td>{s.finalGrade == null ? '–' : <strong>{num(s.finalGrade)} {s.letterGrade}</strong>}</td>
                 </tr>
               ))}

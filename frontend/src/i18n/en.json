@@ -736,5 +736,11 @@
   "enroll.inOther": "You are already in {course} Section {code} this semester. Only one section of a course at a time.",
   "dash.waitlists": "Waitlists",
   "dash.waitlistPlace": "#{n} of {total} in line",
-  "dash.waitlistNote": "When a seat opens and you are first in line, you are enrolled automatically and get an email."
+  "dash.waitlistNote": "When a seat opens and you are first in line, you are enrolled automatically and get an email.",
+  "attendance.overLimit": "You were absent from {n} of {total} marked classes, which is at or over the limit of {percent}%. Please talk to your teacher about catching up.",
+  "students.absences": "Absences",
+  "students.absentOf": "{n} of {total}",
+  "students.overLimit": "Over limit",
+  "emailKind.ATTENDANCE_WARNING": "Your absences in a course passed the limit",
+  "emailKind.STUDENT_ABSENCES": "A student's absences in your section passed the limit"
 }

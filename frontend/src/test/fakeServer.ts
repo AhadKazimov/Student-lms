@@ -19,7 +19,8 @@ export function fakeServer(routes: Record<string, Handler>) {
     const handler = routes[`${method} ${path}`]
     const res = handler ? handler(body, headers) : { status: 404, body: { error: `No fake route for ${method} ${path}` } }
     if (res.text) {
-      return new Response(String(res.body), { status: res.status, headers: { 'Content-Type': 'text/plain;charset=UTF-8' } })
+      // As the real server does: asked for JSON, it labels a plain-text reply as JSON.
+      return new Response(String(res.body), { status: res.status, headers: { 'Content-Type': 'application/json;charset=UTF-8' } })
     }
     return new Response(res.body === undefined ? null : JSON.stringify(res.body), {
       status: res.status,
@@ -36,7 +37,7 @@ export const fail = (status: number, error: string): Reply => ({ status, body: {
 export const stale = (): Reply => ({
   status: 409, body: { error: 'Someone else changed this since you opened it. Reload to see their change.', code: 'STALE_VERSION' },
 })
-/** A plain-text reply, like the admin create endpoints send. */
+/** A plain-text reply, like the admin create endpoints and attendance marking send. */
 export const text = (body: string): Reply => ({ status: 200, body, text: true })
 
 /** A paged reply ({ items, page, size, total }), as the list endpoints send. */

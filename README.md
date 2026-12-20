@@ -364,7 +364,7 @@ Teachers can only act on sections they are assigned to.
 | POST | `/api/teacher/exams` | `courseSectionId`, `examType`, `fileUrl` | Sent to the admin for review |
 | GET | `/api/teacher/exams` | | Your exam papers and their review status |
 | GET | `/api/teacher/sections` | | Your sections: course, semester (with dates), status, your role, active students, class times (with `scheduleId`) |
-| GET | `/api/teacher/sections/{id}/students` | | Everyone enrolled: name, email, university number, status, saved final grade. Active first |
+| GET | `/api/teacher/sections/{id}/students` | | Everyone enrolled: name, email, university number, status, saved final grade, `absent` of `marked` classes and `overAbsenceLimit`. Active first |
 | GET | `/api/teacher/sections/{id}/assessments` | | Assessments with submitted and graded counts, the total weight and the weight left |
 | GET | `/api/teacher/sections/{id}/materials` | | Posted materials, newest first |
 | GET | `/api/teacher/assessments/{id}/submissions` | | Every active student with their submission (answer, link, time, late, score, feedback) or none |
@@ -390,7 +390,7 @@ Students can only act on sections they are enrolled in.
 | GET | `/api/student/sections/open?semesterId=&q=&page=&size=` | optional filters | Paged, newest semester first. ACTIVE sections with teachers, class times, seats left (`null` = no limit) and the student's own enrollment status. `q` matches the course code or name |
 | GET | `/api/student/assessments/{courseSectionId}` | | The section's assessments (soonest due first) with ids, weights, due dates and the student's own submission: status, late, score, feedback |
 | GET | `/api/student/schedule?semesterId=` | optional `semesterId` | Weekly timetable of active enrollments, Monday to Sunday: course, room, building, teachers (`{id, name}`) |
-| GET | `/api/student/attendance?courseSectionId=` | optional `courseSectionId` | Per section: present / late / excused / absent counts, attendance rate, every marked class (newest first) |
+| GET | `/api/student/attendance?courseSectionId=` | optional `courseSectionId` | Per section: present / late / excused / absent counts, attendance rate, `overAbsenceLimit` and `warnPercent`, every marked class (newest first) |
 | POST | `/api/student/feedback` | `teacherId`, `courseSectionId`, `rating` (1–5), `comment` | One per teacher per section |
 
 ### Messaging (any logged-in user)
@@ -474,12 +474,13 @@ The emails are saved about a minute after the change they are about (the outbox 
 How it works:
 - **An outbox, so mail never holds up work.** An email is written to the `email_outbox` table in the same transaction as the change it is about, like the audit log: a refused change queues nothing. A background job sends waiting emails every minute. A failed send is tried again after 1, 5 and 30 minutes, then every hour, and given up a day after the email was queued. The admin's **Email** page shows what is waiting, sent and failed, and why.
 - **What is sent:**
-  - students: final grades available (when grades are submitted), a new assessment, an assessment due within 24 hours that they have not handed in (once per assessment), marked absent;
-  - teachers: final grades reopened (with the admin's reason), exam paper approved or rejected, a student left a section (dropped it, or taken out by an admin);
+  - students: final grades available (when grades are submitted), a new assessment, an assessment due within 24 hours that they have not handed in (once per assessment), marked absent, too many absences in a course (see below), enrolled from a waitlist;
+  - teachers: final grades reopened (with the admin's reason), exam paper approved or rejected, a student left a section (dropped it, or taken out by an admin), a student's absences passed the limit;
   - everyone: a new message, at most one email per conversation per hour;
   - login codes, only when the admin chooses to email them (Users page, new accounts, CSV import). The code is still shown on screen too.
 - **Privacy:** emails say *that* something happened and link to it; they never contain a grade, a message's text or an admin's comment. Login-code emails lose their text once sent or given up, so the code is not kept readable.
-- **Opting out:** on the Account page, everyone can turn off each kind except login codes. Deactivated accounts get no email.
+- **Too many absences:** a student is over the limit when, after at least `app.attendance.warn-after-classes` (4) marked classes, their absences in a course are at least `app.attendance.warn-percent` (25) percent of them; late and excused do not count. The first time, they and the section's teachers get one email. Marking more classes sends nothing new; once corrections bring them back under the limit it is forgotten, and going over again warns again. The student's Attendance page shows a warning, and the teacher's student list shows each student's absences, marking those over the limit.
+- **Opting out:** on the Account page, everyone can turn off each kind except login codes and waitlist enrollments. Deactivated accounts get no email.
 
 ### Sign in with Microsoft
 Off until the university's IT department has registered the LMS in Microsoft Entra ID. They need the return address `<the web app's address>/login/oauth2/code/microsoft` (while developing: `http://localhost:5173/login/oauth2/code/microsoft`), and they give you three values for `application-local.properties`:
@@ -541,7 +542,7 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 618 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-seven test classes need MySQL running with the settings above:
+Backend: 619 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-seven test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
 - `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `RoleChangeDbTest`, `RegistrarAccessTest`, `ServerLanguageTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `SampleDataDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRulesDbTest` checks that a student cannot be in two sections of one course or two classes at once in a semester. `WaitlistDbTest` checks who may join a waitlist, the order, and that a drop or more capacity enrolls the first in line who still fits. `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.

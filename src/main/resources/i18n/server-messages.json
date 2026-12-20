@@ -1130,6 +1130,21 @@
    "en": "You get this email because it changes which courses you are enrolled in.",
    "az": "Bu məktubu ona görə alırsınız ki, o, yazıldığınız kurslarda dəyişiklik edir.",
    "ru": "Вы получили это письмо, потому что оно меняет список курсов, на которые вы записаны."
+  },
+  {
+   "en": "Too many absences: {0}",
+   "az": "Çoxlu qayıb: {0}",
+   "ru": "Слишком много пропусков: {0}"
+  },
+  {
+   "en": "You were absent from {0} of the {1} classes of {2} marked so far. That is at or over the limit of {3}%. Please talk to your teacher about catching up.",
+   "az": "{2} kursunun indiyədək qeyd olunmuş {1} dərsindən {0} dərsində iştirak etməmisiniz. Bu, {3}% həddinə çatır və ya onu keçir. Zəhmət olmasa, geri qalanları tamamlamaq üçün müəlliminizlə danışın.",
+   "ru": "Вы пропустили {0} из {1} отмеченных на сегодня занятий курса {2}. Это достигает предела в {3}% или превышает его. Пожалуйста, поговорите с преподавателем о том, как наверстать пропущенное."
+  },
+  {
+   "en": "{0} was absent from {1} of the {2} classes of {3} marked so far. That is at or over the limit of {4}%.",
+   "az": "{0} {3} kursunun indiyədək qeyd olunmuş {2} dərsindən {1} dərsində iştirak etməyib. Bu, {4}% həddinə çatır və ya onu keçir.",
+   "ru": "{0} пропустил(а) {1} из {2} отмеченных на сегодня занятий курса {3}. Это достигает предела в {4}% или превышает его."
   }
  ],
  "words": [

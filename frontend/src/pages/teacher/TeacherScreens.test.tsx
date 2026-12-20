@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AssessmentSummary, ExamPaper, SubmissionRow } from '../../api/teacherTypes'
-import { fail, ok } from '../../test/fakeServer'
+import { fail, ok, text } from '../../test/fakeServer'
 import { renderApp } from '../../test/renderApp'
 import { assessments, cs101Section, meeting, row, summary, teacherBackend } from '../../test/teacher'
 
@@ -78,6 +78,22 @@ describe('students tab', () => {
 
     expect(await screen.findByText('Final grades saved for 1 student.')).toBeInTheDocument()
     expect(await screen.findByText('87 B+')).toBeInTheDocument()
+  })
+
+  it('shows each student absences and marks those over the limit', async () => {
+    teacherBackend({
+      'GET /api/teacher/sections/1/students': () => ok([
+        { ...students[0], absent: 3, marked: 8, overAbsenceLimit: true },
+        { ...students[1], absent: 0, marked: 0, overAbsenceLimit: false },
+      ]),
+    })
+    renderApp('/sections/1')
+
+    const ali = (await screen.findByText('Ali Valiyev')).closest('tr') as HTMLElement
+    expect(within(ali).getByText('3 of 8')).toBeInTheDocument()
+    expect(within(ali).getByText('Over limit')).toBeInTheDocument()
+    const gone = screen.getByText('Gone Student').closest('tr') as HTMLElement
+    expect(within(gone).queryByText('Over limit')).not.toBeInTheDocument()
   })
 
   it('explains why grades cannot be calculated', async () => {
@@ -238,7 +254,7 @@ describe('attendance tab', () => {
   it('marks everyone present, changes one, and saves only the changes', async () => {
     const server = teacherBackend({
       'GET /api/teacher/attendance?scheduleId=1&date=2026-09-07': () => ok(meeting('2026-09-07', { 1: 'PRESENT' })),
-      'POST /api/teacher/attendance': () => ok('Attendance marked'),
+      'POST /api/teacher/attendance': () => text('Attendance marked: PRESENT for student 1'),
     })
     renderApp('/sections/1?tab=attendance&schedule=1&date=2026-09-07')
     const user = userEvent.setup()

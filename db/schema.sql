@@ -188,6 +188,7 @@ CREATE TABLE `enrollments` (
   `status` varchar(30) DEFAULT NULL,
   `final_grade` decimal(5,2) DEFAULT NULL,
   `letter_grade` varchar(5) DEFAULT NULL,
+  `attendance_warned_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_enrollment` (`student_id`,`course_section_id`),
   KEY `course_section_id` (`course_section_id`),

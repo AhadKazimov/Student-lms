@@ -19,6 +19,9 @@ export function AttendancePage() {
                   <span className="big">{s.attendanceRate === null ? '–' : `${num(s.attendanceRate)}%`}</span>
                 </div>
                 <p className="muted">{s.courseName}</p>
+                {s.overAbsenceLimit && (
+                  <p className="error" role="alert">{t('attendance.overLimit', { n: s.absent, total: s.total, percent: s.warnPercent ?? '' })}</p>
+                )}
                 <p className="chips">
                   <span className="chip ok">{t('attendance.present', { n: s.present })}</span>
                   <span className="chip warn">{t('attendance.late', { n: s.late })}</span>

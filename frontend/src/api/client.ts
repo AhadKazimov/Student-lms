@@ -84,7 +84,13 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   if (res.status === 204) return undefined as T
   const text = await res.text()
   if (!text) return undefined as T
-  // Some admin endpoints answer with plain text ("Course created with ID: 5").
+  // Some endpoints answer with plain text ("Course created with ID: 5"). Asked for JSON, the server may still label
+  // that text as JSON, so text that does not parse is taken as it is: the request itself succeeded.
   const isJson = (res.headers.get('Content-Type') ?? '').includes('json')
-  return (isJson ? JSON.parse(text) : text) as T
+  if (!isJson) return text as T
+  try {
+    return JSON.parse(text) as T
+  } catch {
+    return text as T
+  }
 }

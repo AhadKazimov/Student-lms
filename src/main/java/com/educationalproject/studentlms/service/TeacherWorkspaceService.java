@@ -61,6 +61,7 @@ public class TeacherWorkspaceService {
     private final AssessmentRepository assessmentRepository;
     private final SubmissionRepository submissionRepository;
     private final AttendanceRepository attendanceRepository;
+    private final AttendanceWarning warning;
     private final TeacherFeedbackRepository teacherFeedbackRepository;
 
     public TeacherWorkspaceService(TeacherAccess teacherAccess,
@@ -70,6 +71,7 @@ public class TeacherWorkspaceService {
                                    AssessmentRepository assessmentRepository,
                                    SubmissionRepository submissionRepository,
                                    AttendanceRepository attendanceRepository,
+                                   AttendanceWarning warning,
                                    TeacherFeedbackRepository teacherFeedbackRepository) {
         this.teacherAccess = teacherAccess;
         this.teacherCourseSectionRepository = teacherCourseSectionRepository;
@@ -78,6 +80,7 @@ public class TeacherWorkspaceService {
         this.assessmentRepository = assessmentRepository;
         this.submissionRepository = submissionRepository;
         this.attendanceRepository = attendanceRepository;
+        this.warning = warning;
         this.teacherFeedbackRepository = teacherFeedbackRepository;
     }
 
@@ -118,8 +121,10 @@ public class TeacherWorkspaceService {
     /** Everyone enrolled in the section, active students first, then by name. */
     public List<Student> students(String email, Integer courseSectionId) {
         teacherAccess.requireTeaches(email, courseSectionId);
-        return enrollmentRepository.findWithStudentsBySectionId(courseSectionId).stream()
-                .map(TeacherWorkspaceService::toStudent)
+        List<Enrollment> enrollments = enrollmentRepository.findWithStudentsBySectionId(courseSectionId);
+        Map<Integer, AttendanceWarning.Absences> absences = warning.of(enrollments.stream().map(Enrollment::getId).toList());
+        return enrollments.stream()
+                .map(e -> toStudent(e, absences.getOrDefault(e.getId(), new AttendanceWarning.Absences(0, 0, false))))
                 .sorted(BY_STATUS_AND_NAME)
                 .toList();
     }
@@ -223,10 +228,11 @@ public class TeacherWorkspaceService {
 
     // ---------- helpers ----------
 
-    private static Student toStudent(Enrollment e) {
+    private static Student toStudent(Enrollment e, AttendanceWarning.Absences a) {
         User u = e.getStudent().getUser();
         return new Student(e.getStudent().getId(), e.getId(), u.getFirstName(), u.getLastName(), u.getEmail(),
-                u.getUniversityNumber(), e.getStatus(), e.getFinalGrade(), e.getLetterGrade());
+                u.getUniversityNumber(), e.getStatus(), e.getFinalGrade(), e.getLetterGrade(),
+                a.absent(), a.marked(), a.over());
     }
 
     private static AssessmentSummary summary(Assessment a, long[] counts) {

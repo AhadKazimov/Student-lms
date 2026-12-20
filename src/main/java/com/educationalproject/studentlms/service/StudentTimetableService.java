@@ -39,13 +39,16 @@ public class StudentTimetableService {
     private final ClassScheduleRepository classScheduleRepository;
     private final TeacherCourseSectionRepository teacherCourseSectionRepository;
     private final AttendanceRepository attendanceRepository;
+    private final AttendanceWarning warning;
 
     public StudentTimetableService(UserRepository userRepository,
                                    StudentRepository studentRepository,
                                    EnrollmentRepository enrollmentRepository,
                                    ClassScheduleRepository classScheduleRepository,
                                    TeacherCourseSectionRepository teacherCourseSectionRepository,
-                                   AttendanceRepository attendanceRepository) {
+                                   AttendanceRepository attendanceRepository,
+                                   AttendanceWarning warning) {
+        this.warning = warning;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.enrollmentRepository = enrollmentRepository;
@@ -108,7 +111,12 @@ public class StudentTimetableService {
         return enrollments.stream()
                 .sorted(Comparator.comparing((Enrollment e) -> e.getCourseSection().getCourse().getCourseCode())
                         .thenComparing(e -> e.getCourseSection().getSectionCode()))
-                .map(e -> toSummary(e, byEnrollment.getOrDefault(e.getId(), List.of())))
+                .map(e -> {
+                    SectionAttendanceResponse r = toSummary(e, byEnrollment.getOrDefault(e.getId(), List.of()));
+                    r.setOverAbsenceLimit(warning.over(r.getAbsent(), r.getTotal()));
+                    r.setWarnPercent(warning.percent());
+                    return r;
+                })
                 .toList();
     }
 

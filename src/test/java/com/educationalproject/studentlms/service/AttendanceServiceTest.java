@@ -47,6 +47,7 @@ class AttendanceServiceTest {
 
     @Mock AuditService audit;
     @Mock com.educationalproject.studentlms.mail.Notifications notifications;
+    @Mock AttendanceWarning warning;
     @InjectMocks AttendanceService service;
 
     private ClassSchedule schedule;

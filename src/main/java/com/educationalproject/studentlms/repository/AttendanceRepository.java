@@ -13,6 +13,16 @@ import java.util.List;
 public interface AttendanceRepository extends JpaRepository<Attendance, Integer> {
     List<Attendance> findByEnrollmentId(Integer enrollmentId);
 
+    /** [enrollmentId, absences, marked classes] for the given enrollments; one with no marks is left out. */
+    @Query("""
+            select a.enrollment.id,
+                   sum(case when a.status = com.educationalproject.studentlms.entity.Attendance.AttendanceStatus.ABSENT
+                            then 1 else 0 end),
+                   count(a)
+            from Attendance a where a.enrollment.id in :enrollmentIds group by a.enrollment.id
+            """)
+    List<Object[]> countAbsences(@Param("enrollmentIds") Collection<Integer> enrollmentIds);
+
     /** Attendance for the given enrollments, newest first, with the class schedule loaded. */
     @Query("""
             select a from Attendance a

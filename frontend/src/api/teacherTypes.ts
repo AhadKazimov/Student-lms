@@ -38,6 +38,11 @@ export interface SectionStudent {
   status: string
   finalGrade: number | null
   letterGrade: string | null
+  /** Classes marked absent and classes marked so far. */
+  absent?: number
+  marked?: number
+  /** At or over the absence limit. */
+  overAbsenceLimit?: boolean
 }
 
 export interface AssessmentSummary {
