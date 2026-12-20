@@ -191,16 +191,32 @@ function GradeTab({ sectionId }: { sectionId: number }) {
         return (
         <>
           <div className="stats">
-            <div className="card stat">
-              <span className="muted">{t('course.courseGrade')}</span>
-              <span className="big">{num(g.finalGrade)} {g.letterGrade}</span>
-              <span className="muted small">{t('course.gradeNote')}</span>
-            </div>
-            {sofar && (
+            {sofar ? (
+              // Part of the work is graded: lead with how they are doing on it. The total so far counts the rest
+              // as 0, so it would read as failing mid-term; it comes second and without a letter.
+              <>
+                <div className="card stat">
+                  <span className="muted">{t('course.soFar')}</span>
+                  <span className="big">{num(g.gradedPercent ?? sofar.percent)}% {g.gradedLetter}</span>
+                  <span className="muted small">{t('course.soFarNote', { weight: num(sofar.weight) })}</span>
+                </div>
+                <div className="card stat">
+                  <span className="muted">{t('course.total')}</span>
+                  <span className="big">{num(g.finalGrade)} / 100</span>
+                  <span className="muted small">{t('course.totalNote')}</span>
+                </div>
+              </>
+            ) : g.breakdown.some((b) => b.score !== null) ? (
               <div className="card stat">
-                <span className="muted">{t('course.soFar')}</span>
-                <span className="big">{num(sofar.percent)}%</span>
-                <span className="muted small">{t('course.soFarNote', { earned: num(sofar.earned), weight: num(sofar.weight) })}</span>
+                <span className="muted">{t('course.courseGrade')}</span>
+                <span className="big">{num(g.finalGrade)} {g.letterGrade}</span>
+                <span className="muted small">{t('course.gradeNote')}</span>
+              </div>
+            ) : (
+              <div className="card stat">
+                <span className="muted">{t('course.courseGrade')}</span>
+                <span className="big">–</span>
+                <span className="muted small">{t('course.noneGraded')}</span>
               </div>
             )}
           </div>

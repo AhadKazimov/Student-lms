@@ -152,6 +152,7 @@ public class GradeCalculationService {
 
         List<AssessmentGradeDetail> breakdown = new ArrayList<>();
         BigDecimal finalGrade = BigDecimal.ZERO;
+        BigDecimal gradedWeight = BigDecimal.ZERO;
 
         for (Assessment assessment : assessments) {
             Optional<Submission> submissionOpt =
@@ -176,6 +177,7 @@ public class GradeCalculationService {
                         .multiply(assessment.getWeight());
                 detail.setContribution(contribution.setScale(2, RoundingMode.HALF_UP));
                 finalGrade = finalGrade.add(contribution);
+                gradedWeight = gradedWeight.add(assessment.getWeight());
             } else {
                 detail.setScore(null);
                 detail.setStatus(submissionOpt.isPresent() ? "SUBMITTED_NOT_GRADED" : "NOT_SUBMITTED");
@@ -192,6 +194,11 @@ public class GradeCalculationService {
         response.setCourseSectionId(courseSectionId);
         response.setFinalGrade(finalGrade);
         response.setLetterGrade(toLetterGrade(finalGrade));
+        if (gradedWeight.signum() > 0) {
+            BigDecimal percent = finalGrade.multiply(BigDecimal.valueOf(100)).divide(gradedWeight, 2, RoundingMode.HALF_UP);
+            response.setGradedPercent(percent);
+            response.setGradedLetter(toLetterGrade(percent));
+        }
         response.setBreakdown(breakdown);
         return response;
     }

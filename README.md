@@ -195,10 +195,13 @@ Every error has the same shape:
 
 | Status | Meaning |
 |---|---|
-| 400 | Bad input: a missing or invalid field, or an unknown id |
+| 400 | Bad input: a missing or invalid field, an unknown id, a body that is not valid JSON, or a field of the wrong type (`recipientId has a value of the wrong type`) |
 | 401 | Not logged in, or the token is invalid or expired |
 | 403 | Logged in, but not allowed (wrong role, not your course, account deactivated), or `Change your password first` |
+| 404 | No such address (`Not found: /api/...`) |
+| 405 | The address exists, but not for this method; the `Allow` header lists the ones that work |
 | 409 | Conflicts with existing data: duplicate, section full, room already booked, ... — or someone else saved the record first (`"code": "STALE_VERSION"`, see below) |
+| 415 | The body is not sent as JSON |
 | 429 | Too many failed logins; the `Retry-After` header says how many seconds to wait |
 
 The message is in the language of the request's `Accept-Language` header: English (`en`, also for any other language), Azerbaijani (`az`) or Russian (`ru`). The web app sends the language picked on screen. See **Languages**.
@@ -522,7 +525,7 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 595 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-six test classes need MySQL running with the settings above:
+Backend: 597 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-six test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
 - `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `RoleChangeDbTest`, `RegistrarAccessTest`, `ServerLanguageTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `SampleDataDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRulesDbTest` checks that a student cannot be in two sections of one course or two classes at once in a semester. `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.

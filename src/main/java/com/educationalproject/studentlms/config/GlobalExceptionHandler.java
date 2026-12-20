@@ -82,6 +82,48 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, "A record with this unique value already exists, or a required reference is invalid.");
     }
 
+    // ----- Requests the app cannot read. Without these, Spring answers in its own shape ({"timestamp", "status",
+    // "error": "Bad Request", "path"}), which says little and is not translated.
+
+    /** A body that is not JSON, or a field of the wrong type, e.g. "courseSectionId": "abc". */
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> handleUnreadableBody(Exception e) {
+        String field = null;
+        for (Throwable t = e; t != null && field == null; t = t.getCause()) {
+            if (t instanceof tools.jackson.databind.DatabindException d && !d.getPath().isEmpty()) {
+                field = d.getPath().stream().map(r -> r.getPropertyName() != null ? r.getPropertyName()
+                        : "[" + r.getIndex() + "]").collect(java.util.stream.Collectors.joining("."));
+            }
+        }
+        return build(HttpStatus.BAD_REQUEST, field != null ? field + " has a value of the wrong type"
+                : "The request body is not valid JSON");
+    }
+
+    @ExceptionHandler(org.springframework.web.bind.MissingServletRequestParameterException.class)
+    public ResponseEntity<Map<String, String>> handleMissingParameter(
+            org.springframework.web.bind.MissingServletRequestParameterException e) {
+        return build(HttpStatus.BAD_REQUEST, e.getParameterName() + " is required");
+    }
+
+    @ExceptionHandler(org.springframework.web.HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<Map<String, String>> handleMediaType(Exception e) {
+        return build(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Send the request body as JSON (Content-Type: application/json)");
+    }
+
+    /** The path exists, but not for this method; the Allow header lists the ones that work. */
+    @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<Map<String, String>> handleMethod(org.springframework.web.HttpRequestMethodNotSupportedException e) {
+        ResponseEntity<Map<String, String>> r = build(HttpStatus.METHOD_NOT_ALLOWED, e.getMethod() + " is not allowed here");
+        return e.getSupportedHttpMethods() == null ? r
+                : ResponseEntity.status(r.getStatusCode()).allow(e.getSupportedHttpMethods().toArray(new org.springframework.http.HttpMethod[0]))
+                .body(r.getBody());
+    }
+
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public ResponseEntity<Map<String, String>> handleNotFound(org.springframework.web.servlet.resource.NoResourceFoundException e) {
+        return build(HttpStatus.NOT_FOUND, "Not found: /" + e.getResourcePath());
+    }
+
     /** The message in the language the request asked for (see ServerMessages). */
     private ResponseEntity<Map<String, String>> build(HttpStatus status, String message) {
         String text = ServerMessages.translate(Objects.toString(message, "Request failed"), currentRequest());

@@ -12,7 +12,7 @@ export function TranscriptPage() {
         {(tr) => (
           <>
             <div className="stats">
-              <div className="card stat"><span className="muted">{t('transcript.gpa')}</span><span className="big">{num(tr.cumulativeGpa)}</span></div>
+              <div className="card stat"><span className="muted">{t('transcript.gpa')}</span><span className="big">{tr.totalCreditsCompleted ? num(tr.cumulativeGpa) : '–'}</span>{!tr.totalCreditsCompleted && <span className="muted small">{t('transcript.noGpaYet')}</span>}</div>
               <div className="card stat"><span className="muted">{t('transcript.credits')}</span><span className="big">{tr.totalCreditsCompleted ?? 0}</span><span className="muted small">{t('transcript.creditsNote')}</span></div>
             </div>
             {tr.courses.length === 0 ? <p className="muted">{t('transcript.empty')}</p> : (

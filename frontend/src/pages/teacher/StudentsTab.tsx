@@ -31,7 +31,7 @@ export function StudentsTab({ sectionId, locked }: { sectionId: number; locked: 
                 <ConfirmButton label={t('students.calc')} busy={calc.isPending}
                                question={t('students.calcQuestion')}
                                confirmLabel={t('students.calcConfirm')} onConfirm={() => calc.mutate()} />
-                <ConfirmButton label={t('students.submit')} busy={submit.isPending}
+                <ConfirmButton label={t('students.submit')} busy={submit.isPending} solid
                                question={t('students.submitQuestion')}
                                confirmLabel={t('course.submit')} onConfirm={() => submit.mutate()} />
               </div>

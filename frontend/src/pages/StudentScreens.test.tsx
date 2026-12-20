@@ -110,7 +110,7 @@ describe('course page', () => {
       'GET /api/student/assessments/1': () => ok([]),
       'GET /api/student/materials/1': () => ok([{ materialId: 1, title: 'Week 1 slides', description: 'Intro',
         fileUrl: 'https://x.test/w1.pdf', materialType: 'LECTURE', courseSectionCode: 'A' }]),
-      'GET /api/student/grade/1': () => ok({ studentId: 1, courseSectionId: 1, finalGrade: 26.1, letterGrade: 'F',
+      'GET /api/student/grade/1': () => ok({ studentId: 1, courseSectionId: 1, finalGrade: 26.1, letterGrade: 'F', gradedPercent: 87, gradedLetter: 'B',
         breakdown: [{ title: 'Midterm', type: 'MIDTERM', score: 87, maxPoints: 100, weight: 30, contribution: 26.1, status: 'GRADED' },
                     { title: 'Final', type: 'FINAL', score: null, maxPoints: 100, weight: 70, contribution: 0, status: 'NOT_SUBMITTED' }] }),
     })
@@ -121,10 +121,29 @@ describe('course page', () => {
     expect(await screen.findByRole('link', { name: 'Week 1 slides' })).toHaveAttribute('href', 'https://x.test/w1.pdf')
 
     await user.click(screen.getByRole('tab', { name: 'Grade' }))
-    expect(await screen.findByText('26.1 F')).toBeInTheDocument()
+    // Mid-term: the grade on graded work leads; the total so far (ungraded work as 0) has no alarming letter.
+    expect(await screen.findByText('87% B')).toBeInTheDocument()
+    expect(screen.getByText('on the 30% of the course graded so far')).toBeInTheDocument()
+    expect(screen.getByText('26.1 / 100')).toBeInTheDocument()
+    expect(screen.queryByText(/ F$/)).not.toBeInTheDocument()
     expect(screen.getByRole('cell', { name: '87 / 100' })).toBeInTheDocument()
-    expect(screen.getByText('87%')).toBeInTheDocument()
-    expect(screen.getByText('26.1 of 30 points graded so far')).toBeInTheDocument()
+  })
+
+  it('shows the course grade once everything is graded, and a dash before anything is', async () => {
+    let lines = [{ title: 'Final', type: 'FINAL', score: 91, maxPoints: 100, weight: 100, contribution: 91, status: 'GRADED' }]
+    studentBackend({
+      'GET /api/student/assessments/1': () => ok([]),
+      'GET /api/student/grade/1': () => ok({ studentId: 1, courseSectionId: 1, finalGrade: lines[0].contribution,
+        letterGrade: lines[0].score === null ? 'F' : 'A', breakdown: lines }),
+    })
+    const { unmount } = renderApp('/courses/1?tab=grade')
+    expect(await screen.findByText('91 A')).toBeInTheDocument()
+    unmount()
+
+    lines = [{ ...lines[0], score: null as unknown as number, contribution: 0, status: 'SUBMITTED_NOT_GRADED' }]
+    renderApp('/courses/1?tab=grade')
+    expect(await screen.findByText('Nothing graded yet')).toBeInTheDocument()
+    expect(screen.queryByText('0 F')).not.toBeInTheDocument()
   })
 
   it('rates a teacher once', async () => {
@@ -166,7 +185,7 @@ describe('enroll', () => {
     expect(await screen.findByText('1–1 of 2')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Next →' }))
 
-    expect(await screen.findByRole('article', { name: 'MA201 section A' })).toBeInTheDocument()
+    expect(await screen.findByRole('article', { name: 'MA201 Section A' })).toBeInTheDocument()
     expect(screen.getByText('2–2 of 2')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Next →' })).toBeDisabled()
     expect(server.calls.at(-1)?.path).toBe('/api/student/sections/open?page=1')
@@ -183,12 +202,12 @@ describe('enroll', () => {
     })
     renderApp('/enroll')
 
-    expect(within(await screen.findByRole('article', { name: 'CS101 section A' })).getByText(/Enrolled/)).toBeInTheDocument()
-    expect(within(screen.getByRole('article', { name: 'MA201 section A' })).getByText('Full')).toBeInTheDocument()
-    const ph = screen.getByRole('article', { name: 'PH101 section A' })
+    expect(within(await screen.findByRole('article', { name: 'CS101 Section A' })).getByText(/Enrolled/)).toBeInTheDocument()
+    expect(within(screen.getByRole('article', { name: 'MA201 Section A' })).getByText('Full')).toBeInTheDocument()
+    const ph = screen.getByRole('article', { name: 'PH101 Section A' })
     expect(within(ph).getByText(/Time clash with CS101 \(Monday 09:00–10:30\)/)).toBeInTheDocument()
     expect(within(ph).getByText('25 of 30 seats left', { exact: false })).toBeInTheDocument()
-    expect(within(screen.getByRole('article', { name: 'HI101 section A' })).getByText(/Ask an admin to reinstate you/)).toBeInTheDocument()
+    expect(within(screen.getByRole('article', { name: 'HI101 Section A' })).getByText(/Ask an admin to reinstate you/)).toBeInTheDocument()
   })
 
   it('enrolls and refreshes the list', async () => {
@@ -221,8 +240,8 @@ describe('enroll', () => {
     await user.click(await screen.findByLabelText('Search'))
     await user.paste('ma2')
 
-    expect(await screen.findByRole('article', { name: 'MA201 section A' })).toBeInTheDocument()
-    expect(screen.queryByRole('article', { name: 'CS101 section A' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('article', { name: 'MA201 Section A' })).toBeInTheDocument()
+    expect(screen.queryByRole('article', { name: 'CS101 Section A' })).not.toBeInTheDocument()
     expect(server.calls.some((c) => c.path === '/api/student/sections/open?q=ma2')).toBe(true)
   })
 })
@@ -252,6 +271,17 @@ describe('attendance and transcript', () => {
     expect(await screen.findByText('3.25')).toBeInTheDocument()
     expect(screen.getByText('12')).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: '91.5' })).toBeInTheDocument()
+  })
+
+  it('shows a dash, not a GPA of 0, before anything is graded', async () => {
+    studentBackend({
+      'GET /api/student/transcript': () => ok({ studentId: 1, cumulativeGpa: 0, totalCreditsCompleted: 0, courses: [] }),
+    })
+    renderApp('/transcript')
+
+    expect(await screen.findByText('once a course has a final grade')).toBeInTheDocument()
+    expect(screen.getByText('–')).toBeInTheDocument()
+    expect(screen.getByText('No graded courses yet.')).toBeInTheDocument()
   })
 })
 

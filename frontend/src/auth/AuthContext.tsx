@@ -10,6 +10,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [token, setToken] = useState<string | null>(() => tokenStore.get())
   const [expired, setExpired] = useState(false)
+  const [loggedOut, setLoggedOut] = useState(false)
 
   const me = useQuery({
     queryKey: ['me', token],
@@ -51,6 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const user = await fetchMe()
       queryClient.setQueryData(['me', res.token], user)
       setExpired(false)
+      setLoggedOut(false)
       setToken(res.token)
       return user
     },
@@ -73,6 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const user = await fetchMe()
       queryClient.setQueryData(['me', newToken], user)
       setExpired(false)
+      setLoggedOut(false)
       setToken(newToken)
       return user
     },
@@ -83,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     tokenStore.clear()
     setToken(null)
     setExpired(false)
+    setLoggedOut(true)
     queryClient.clear()
   }, [queryClient])
 
@@ -91,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: token ? (me.data ?? null) : null,
       loading: token !== null && me.isPending,
       expired,
+      loggedOut,
       error: token && me.isError ? me.error.message : null,
       retry: () => void me.refetch(),
       login,
@@ -98,7 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       passwordChanged,
       signedIn,
     }),
-    [token, me, expired, login, logout, passwordChanged, signedIn],
+    [token, me, expired, loggedOut, login, logout, passwordChanged, signedIn],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

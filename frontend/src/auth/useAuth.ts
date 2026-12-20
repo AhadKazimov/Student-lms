@@ -8,6 +8,8 @@ export interface AuthState {
   loading: boolean
   /** Set when the session ended on its own (token expired or account deactivated). */
   expired: boolean
+  /** Set when the user logged out themselves: the next login starts on its own home page, not the page left. */
+  loggedOut: boolean
   /** Set when the stored token could not be checked for another reason (e.g. server down). */
   error: string | null
   retry: () => void

@@ -7,7 +7,7 @@ import { t } from '../i18n'
 
 /** Shows its children only to a logged-in user with one of the given roles. */
 export function RequireAuth({ roles, children }: { roles?: Role[]; children: ReactNode }) {
-  const { user, loading, error, retry } = useAuth()
+  const { user, loading, error, retry, loggedOut } = useAuth()
   const location = useLocation()
 
   if (loading) {
@@ -22,7 +22,9 @@ export function RequireAuth({ roles, children }: { roles?: Role[]; children: Rea
     )
   }
   if (!user) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />
+    // Come back here after logging in (a bookmark, an expired session), but not after logging out on purpose:
+    // the next person to log in starts on their own home page.
+    return <Navigate to="/login" replace state={loggedOut ? undefined : { from: location.pathname }} />
   }
   if (user.mustChangePassword) {
     // Logged in with a one-time code (or a starting password): nothing else works until a new one is chosen.

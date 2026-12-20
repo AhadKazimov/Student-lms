@@ -143,8 +143,12 @@ export interface GradeLine {
 export interface FinalGrade {
   studentId: number
   courseSectionId: number
+  /** Counts work not graded yet as 0: low mid-term however well the student does. */
   finalGrade: number | null
   letterGrade: string | null
+  /** The grade on the work graded so far, in percent; null while nothing is graded. */
+  gradedPercent?: number | null
+  gradedLetter?: string | null
   breakdown: GradeLine[]
 }
 

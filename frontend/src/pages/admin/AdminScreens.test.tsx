@@ -44,7 +44,7 @@ describe('dashboard', () => {
     })
     renderApp('/')
 
-    expect(await screen.findByRole('link', { name: 'CS101 section B' })).toHaveAttribute('href', '/admin/sections/2')
+    expect(await screen.findByRole('link', { name: 'CS101 Section B' })).toHaveAttribute('href', '/admin/sections/2')
     expect(screen.getByText(/and 11 more/)).toBeInTheDocument()
     expect(screen.getByText('1,240')).toBeInTheDocument()
     expect(screen.getByText('19 of 20')).toBeInTheDocument()
@@ -256,8 +256,8 @@ describe('person pages', () => {
     renderApp('/admin/teachers/1')
 
     expect(await screen.findByRole('heading', { name: 'Dr. Nigar Huseynova' })).toBeInTheDocument()
-    expect(await screen.findByRole('link', { name: 'CS101 section A' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'CS101 section B' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'CS101 Section A' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'CS101 Section B' })).not.toBeInTheDocument()
     expect(await screen.findByText('4 / 5')).toBeInTheDocument()
   })
 })
@@ -304,7 +304,7 @@ describe('sections', () => {
     })
     renderApp('/admin/sections')
 
-    expect(await screen.findByRole('link', { name: /CS101 section B/ })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /CS101 Section B/ })).toBeInTheDocument()
     expect(screen.getByText('None')).toBeInTheDocument()
     expect(screen.getByLabelText('Semester')).toHaveValue('1')
   })
@@ -406,7 +406,7 @@ describe('timetable', () => {
     // Sections are searched, not listed: a semester may have hundreds.
     await user.click(within(form).getByLabelText('Section'))
     await user.paste('CS101')
-    await user.click(await within(form).findByRole('button', { name: /CS101 section A/ }))
+    await user.click(await within(form).findByRole('button', { name: /CS101 Section A/ }))
     expect(within(form).getByRole('button', { name: 'Change section' })).toBeInTheDocument()
     await user.selectOptions(within(form).getByLabelText('Room'), '1')
     await user.selectOptions(within(form).getByLabelText('Day'), 'MONDAY')
@@ -608,7 +608,7 @@ describe('audit log', () => {
     expect(screen.getByText('1–2 of 2')).toBeInTheDocument()
     expect(server.calls.map((c) => c.path)).toContain('/api/admin/audit?sectionId=1&page=0&size=50')
     // The section filter shows which section it is.
-    expect(screen.getByText('CS101 section A (Fall 2026)')).toBeInTheDocument()
+    expect(screen.getByText('CS101 Section A (Fall 2026)')).toBeInTheDocument()
   })
 
   it('finds a person to filter by', async () => {

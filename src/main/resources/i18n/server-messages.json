@@ -1035,6 +1035,31 @@
    "en": "Clashes with the class of {0} section {1} on {2} {3}-{4}",
    "az": "{0} kursunun {1} qrupunun dərsi ilə üst-üstə düşür: {2}, {3}-{4}",
    "ru": "Совпадает по времени с занятием курса {0}, группа {1}: {2}, {3}-{4}"
+  },
+  {
+   "en": "{0} has a value of the wrong type",
+   "az": "{0} sahəsinin dəyəri yanlış tipdədir",
+   "ru": "У поля {0} значение неверного типа"
+  },
+  {
+   "en": "The request body is not valid JSON",
+   "az": "Sorğunun gövdəsi düzgün JSON deyil",
+   "ru": "Тело запроса не является корректным JSON"
+  },
+  {
+   "en": "Send the request body as JSON (Content-Type: application/json)",
+   "az": "Sorğunun gövdəsini JSON kimi göndərin (Content-Type: application/json)",
+   "ru": "Отправьте тело запроса в формате JSON (Content-Type: application/json)"
+  },
+  {
+   "en": "{0} is not allowed here",
+   "az": "Burada {0} metoduna icazə verilmir",
+   "ru": "Метод {0} здесь не разрешён"
+  },
+  {
+   "en": "Not found: {0}",
+   "az": "Tapılmadı: {0}",
+   "ru": "Не найдено: {0}"
   }
  ],
  "words": [

@@ -88,6 +88,8 @@ class GradeCalculationServiceTest {
 
         assertThat(r.getFinalGrade()).isEqualByComparingTo("86.00");
         assertThat(r.getLetterGrade()).isEqualTo("B");
+        assertThat(r.getGradedPercent()).isEqualByComparingTo("86.00");
+        assertThat(r.getGradedLetter()).isEqualTo("B");
         assertThat(r.getStudentId()).isEqualTo(STUDENT);
         assertThat(r.getCourseSectionId()).isEqualTo(SECTION);
         assertThat(r.getBreakdown()).extracting(AssessmentGradeDetail::getContribution)
@@ -110,9 +112,24 @@ class GradeCalculationServiceTest {
 
         assertThat(r.getFinalGrade()).isEqualByComparingTo("20.00");
         assertThat(r.getLetterGrade()).isEqualTo("F");
+        // Full marks on everything graded so far: on track for an A, though the total so far is an F.
+        assertThat(r.getGradedPercent()).isEqualByComparingTo("100.00");
+        assertThat(r.getGradedLetter()).isEqualTo("A");
         assertThat(r.getBreakdown()).extracting(AssessmentGradeDetail::getStatus)
                 .containsExactly("GRADED", "SUBMITTED_NOT_GRADED", "NOT_SUBMITTED");
         assertThat(r.getBreakdown().get(1).getScore()).isNull();
+    }
+
+    @Test
+    void nothingGradedYetHasNoGradeSoFar() {
+        givenAssessments(assessment(1, "Only", Assessment.AssessmentType.PROJECT, "10", "100"));
+        givenSubmission(1, "SUBMITTED", "9");
+        studentIsEnrolled();
+
+        FinalGradeResponse r = service.studentViewGrade("student@uni.edu", SECTION);
+
+        assertThat(r.getGradedPercent()).isNull();
+        assertThat(r.getGradedLetter()).isNull();
     }
 
     @Test

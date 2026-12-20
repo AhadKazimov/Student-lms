@@ -103,6 +103,22 @@ describe('login and access', () => {
     expect(tokenStore.get()).toBeNull()
   })
 
+  it('starts the next login on its own home page, not where the last person logged out', async () => {
+    backend()
+    tokenStore.set('tok-1')
+    renderApp('/transcript')
+    const user = userEvent.setup()
+    expect(await screen.findByRole('heading', { name: 'Transcript' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Log out' }))
+    await user.type(await screen.findByLabelText('Email'), 'ali@uni.edu')
+    await user.type(screen.getByLabelText('Password'), 'secret123')
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(await screen.findByRole('heading', { name: 'Welcome, Ali' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Transcript' })).not.toBeInTheDocument()
+  })
+
   it('gives an admin the admin menu and keeps them off student pages', async () => {
     backend({ ...nigar, role: 'ADMIN', teacherId: null })
     tokenStore.set('tok-1')

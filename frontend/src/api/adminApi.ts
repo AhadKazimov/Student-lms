@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
+import { t } from '../i18n'
+import { label } from '../lib/format'
 import type {
   AcademicYear, AdminUser, AuditFilter, AuditPage, Building, Classroom, Course, Dashboard, Department, Enrollment, Schedule, Section,
   Semester, Specialization, StudentDetail, TeacherInfo, TeacherRating, UserAccount,
@@ -72,10 +74,10 @@ export function useOptions(kind: 'user' | 'course' | 'section', q: string, semes
 }
 
 function toOption(kind: 'user' | 'course' | 'section', x: AdminUser | Course | Section): Option {
-  if (kind === 'user') { const u = x as AdminUser; return { id: u.id, label: `${u.firstName} ${u.lastName}`, detail: `${u.email} · ${u.role.toLowerCase()}` } }
+  if (kind === 'user') { const u = x as AdminUser; return { id: u.id, label: `${u.firstName} ${u.lastName}`, detail: `${u.email} · ${label(u.role).toLowerCase()}` } }
   if (kind === 'course') { const c = x as Course; return { id: c.id, label: `${c.courseCode} ${c.courseName}` } }
   const s = x as Section
-  return { id: s.id, label: `${s.courseCode} section ${s.sectionCode}`, detail: s.semester }
+  return { id: s.id, label: `${s.courseCode} ${t('common.sectionCode', { code: s.sectionCode })}`, detail: s.semester }
 }
 export const useTeachers = () => useRead<TeacherInfo[]>(['teachers'], `${A}/teachers`)
 export const useStudent = (id: number) => useRead<StudentDetail>(['student', id], `${A}/students/${id}`)
