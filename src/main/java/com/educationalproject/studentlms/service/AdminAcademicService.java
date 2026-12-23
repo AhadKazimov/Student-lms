@@ -219,6 +219,9 @@ public class AdminAcademicService {
         }
 
         checkClashes(courseSection, classroom, day, start, end, null);
+        if (!request.isAllowStudentClashes() && !"CANCELLED".equals(courseSection.getStatus())) {
+            warnOfStudentClashes(studentsBusyAt(courseSection, day.name(), start, end));
+        }
 
         ClassSchedule schedule = new ClassSchedule();
         schedule.setCourseSection(courseSection);
@@ -298,10 +301,15 @@ public class AdminAcademicService {
             }
         }
         if ("CANCELLED".equals(section.getStatus()) && !"CANCELLED".equals(status)) {
+            java.util.Set<Integer> busy = new java.util.HashSet<>();
             for (ClassSchedule c : classScheduleRepository.findWithRoomBySectionIds(java.util.List.of(id)).stream()
                     .sorted(java.util.Comparator.comparing((ClassSchedule c) -> c.getClassroom().getId())).toList()) {
                 Classroom room = classroomRepository.findByIdForUpdate(c.getClassroom().getId()).orElseThrow();
                 checkClashes(section, room, DayOfWeek.valueOf(c.getDayOfWeek()), c.getStartTime(), c.getEndTime(), c.getId());
+                busy.addAll(studentsBusyAt(section, c.getDayOfWeek(), c.getStartTime(), c.getEndTime()));
+            }
+            if (!request.isAllowStudentClashes()) {
+                warnOfStudentClashes(busy);
             }
         }
         var before = values("sectionCode", section.getSectionCode(), "capacity", section.getCapacity(),
@@ -441,6 +449,12 @@ public class AdminAcademicService {
                     + schedule.getDayOfWeek() + "; the day cannot change. Create a new schedule instead");
         }
         checkClashes(section, classroom, day, start, end, id);
+        // Another room at the same time changes nothing for the students.
+        boolean moved = !day.name().equals(schedule.getDayOfWeek()) || !start.equals(schedule.getStartTime())
+                || !end.equals(schedule.getEndTime());
+        if (moved && !request.isAllowStudentClashes() && !"CANCELLED".equals(section.getStatus())) {
+            warnOfStudentClashes(studentsBusyAt(section, day.name(), start, end));
+        }
 
         schedule.setClassroom(classroom);
         schedule.setDayOfWeek(day.name());
@@ -561,6 +575,17 @@ public class AdminAcademicService {
             TeacherScheduleConflict c = teacherConflicts.get(0);
             throw new IllegalStateException(teacherName(c.teacher()) + " already teaches at that time: "
                     + slot(c.existing()) + " (section " + c.existing().getCourseSection().getSectionCode() + ")");
+        }
+    }
+
+    private java.util.List<Integer> studentsBusyAt(CourseSection section, String day, LocalTime start, LocalTime end) {
+        return classScheduleRepository.findStudentsBusyAt(section.getId(), section.getSemester().getId(), day, start, end);
+    }
+
+    /** Students cannot enroll into a clash themselves; when staff would cause one, they are told first. */
+    private static void warnOfStudentClashes(java.util.Collection<Integer> students) {
+        if (!students.isEmpty()) {
+            throw new com.educationalproject.studentlms.util.StudentClashException(students.size());
         }
     }
 

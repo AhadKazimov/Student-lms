@@ -29,8 +29,8 @@ function SectionDetail({ s }: { s: Section }) {
   const navigate = useNavigate()
   // The version the edit started from: fixed when the form opens (the page itself refreshes), changed only by Reload.
   const [editing, setEditing] = useState<number | null>(null)
-  const save = useWrite((v: Record<string, string>) => ({ method: 'PUT', path: admin(`/course-sections/${s.id}`), body: {
-    sectionCode: v.sectionCode.trim(), capacity: optNum(v.capacity), status: v.status, version: editing,
+  const save = useWrite(({ v, anyway }: { v: Record<string, string>; anyway?: boolean }) => ({ method: 'PUT', path: admin(`/course-sections/${s.id}`), body: {
+    sectionCode: v.sectionCode.trim(), capacity: optNum(v.capacity), status: v.status, version: editing, allowStudentClashes: anyway,
   } }))
   const remove = useWrite(() => ({ method: 'DELETE', path: admin(`/course-sections/${s.id}`) }))
   const isAdmin = useIsAdmin()
@@ -65,7 +65,7 @@ function SectionDetail({ s }: { s: Section }) {
                       ] },
                     ]}
                     check={(v) => v.capacity !== '' && Number(v.capacity) < s.enrolled ? t('asp.capacityBelow', { n: s.enrolled }) : null}
-                    onSubmit={(v) => save.mutate(v, { onSuccess: () => setEditing(null) })}
+                    onSubmit={(v, anyway) => save.mutate({ v, anyway }, { onSuccess: () => setEditing(null) })}
                     onCancel={() => setEditing(null)} />
       )}
       <div className="grid-2">

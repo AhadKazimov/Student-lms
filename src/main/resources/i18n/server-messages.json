@@ -697,6 +697,11 @@
    "ru": "{0} — это {1}, а это занятие проходит в день {2}"
   },
   {
+   "en": "Enrolled students who would have two classes at the same time: {0}",
+   "az": "Eyni vaxtda iki dərsi olacaq qeydiyyatlı tələbələrin sayı: {0}",
+   "ru": "Записанных студентов, у которых окажется два занятия одновременно: {0}"
+  },
+  {
    "en": "date {0} is in the future: attendance is taken once the day has come",
    "az": "{0} tarixi hələ gəlməyib: davamiyyət yalnız dərs günü və ya ondan sonra qeyd olunur",
    "ru": "Дата {0} ещё не наступила: посещаемость отмечают в день занятия или позже"

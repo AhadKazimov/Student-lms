@@ -166,13 +166,72 @@ class EnrollmentRulesDbTest {
         assertThat(em.find(CourseSection.class, calculusA.getId()).getStatus()).isEqualTo("ACTIVE");
     }
 
+    @Test
+    void anAdminIsToldBeforeStudentsGetTwoClassesAtOnce() {
+        DbFixture.loginAs(f.user("Admin", User.Role.ADMIN));
+        Classroom other = f.room("R2");
+        CourseSection physics = f.section(f.course("PHYS"), "A");
+        ClassSchedule wednesday = at(physics, "WEDNESDAY", 9, 0, 10, 30);
+        f.enroll(ali, physics, "ACTIVE");
+        Student gone = f.student("Gone");
+        f.enroll(gone, physics, "ACTIVE");
+        f.enroll(gone, calculusA, "DROPPED");
+        f.flushAndClear();
+
+        // Ali has calculus on Monday 09:00-10:30. Right after it is fine, during it is a question.
+        move(wednesday, other, "MONDAY", "10:30", "12:00", false);
+        assertThatThrownBy(() -> move(wednesday, other, "MONDAY", "10:00", "11:30", false))
+                .isInstanceOf(com.educationalproject.studentlms.util.StudentClashException.class)
+                .hasMessage("Enrolled students who would have two classes at the same time: 1");
+        em.clear();
+        assertThat(em.find(ClassSchedule.class, wednesday.getId()).getStartTime()).isEqualTo(LocalTime.of(10, 30));
+        move(wednesday, other, "MONDAY", "10:00", "11:30", true);
+        // Only the room changes: nothing new for the students, so no question.
+        Classroom third = f.room("R3");
+        move(wednesday, third, "MONDAY", "10:00", "11:30", false);
+
+        // A second class time asks the same way.
+        var extra = new com.educationalproject.studentlms.dto.ClassScheduleRequest();
+        extra.setCourseSectionId(physics.getId());
+        extra.setClassroomId(other.getId());
+        extra.setDayOfWeek("MONDAY");
+        extra.setStartTime("09:00");
+        extra.setEndTime("09:30");
+        assertThatThrownBy(() -> admin.createClassSchedule(extra)).hasMessageEndingWith("same time: 1");
+
+        // So does bringing the section back after cancelling it.
+        setStatus(physics, "CANCELLED", false);
+        assertThatThrownBy(() -> setStatus(physics, "ACTIVE", false)).hasMessageEndingWith("same time: 1");
+        em.clear();
+        setStatus(physics, "ACTIVE", true);
+        assertThat(em.find(CourseSection.class, physics.getId()).getStatus()).isEqualTo("ACTIVE");
+    }
+
+    private void move(ClassSchedule c, Classroom to, String day, String start, String end, boolean anyway) {
+        f.flushAndClear();
+        var r = new com.educationalproject.studentlms.dto.ClassScheduleRequest();
+        r.setClassroomId(to.getId());
+        r.setDayOfWeek(day);
+        r.setStartTime(start);
+        r.setEndTime(end);
+        r.setVersion(em.find(ClassSchedule.class, c.getId()).getVersion());
+        r.setAllowStudentClashes(anyway);
+        admin.updateClassSchedule(c.getId(), r);
+        f.flushAndClear();
+    }
+
     private void setStatus(CourseSection section, String status) {
+        setStatus(section, status, false);
+    }
+
+    private void setStatus(CourseSection section, String status, boolean anyway) {
         f.flushAndClear();
         CourseSection now = em.find(CourseSection.class, section.getId());
         var r = new com.educationalproject.studentlms.dto.UpdateSectionRequest();
         r.setSectionCode(now.getSectionCode());
         r.setCapacity(now.getCapacity());
         r.setStatus(status);
+        r.setAllowStudentClashes(anyway);
         r.setVersion(now.getVersion());
         admin.updateSection(section.getId(), r);
         f.flushAndClear();

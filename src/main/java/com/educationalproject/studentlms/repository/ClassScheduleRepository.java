@@ -113,6 +113,31 @@ public interface ClassScheduleRepository extends JpaRepository<ClassSchedule, In
     List<ScheduleClash> findStudentClashes(@Param("studentId") Integer studentId,
                                            @Param("sectionId") Integer sectionId);
 
+    /**
+     * Active students of the section who have a class of another, not cancelled section of the semester on that day,
+     * overlapping [start, end).
+     */
+    @Query("""
+            select distinct mine.student.id
+            from Enrollment mine, Enrollment other, ClassSchedule cs
+            where mine.courseSection.id = :sectionId
+              and mine.status = 'ACTIVE'
+              and other.student = mine.student
+              and other.status = 'ACTIVE'
+              and other.courseSection.id <> :sectionId
+              and cs.courseSection = other.courseSection
+              and (cs.courseSection.status is null or cs.courseSection.status <> 'CANCELLED')
+              and cs.courseSection.semester.id = :semesterId
+              and cs.dayOfWeek = :dayOfWeek
+              and cs.startTime < :end
+              and cs.endTime > :start
+            """)
+    List<Integer> findStudentsBusyAt(@Param("sectionId") Integer sectionId,
+                                     @Param("semesterId") Integer semesterId,
+                                     @Param("dayOfWeek") String dayOfWeek,
+                                     @Param("start") LocalTime start,
+                                     @Param("end") LocalTime end);
+
     /** Weekly classes of every non-cancelled section the student is actively enrolled in, optionally for one semester. */
     @Query("""
             select cs from ClassSchedule cs

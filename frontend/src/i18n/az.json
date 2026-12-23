@@ -135,6 +135,7 @@
   "common.cancel": "Ləğv et",
   "form.staleLoaded": "Onların dəyişikliyi yükləndi, sizinki isə formada qalır. Onlarınkını əvəz etmək üçün yenidən yadda saxlayın və ya saxlamaq üçün Ləğv edin.",
   "form.reload": "Yenilə",
+  "form.saveAnyway": "Yenə də yadda saxla",
   "picker.changeLabel": "{label} dəyiş",
   "picker.change": "Dəyiş",
   "picker.typeToSearch": "Axtarmaq üçün yazın",

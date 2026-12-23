@@ -67,6 +67,14 @@ public class GlobalExceptionHandler {
                 "code", com.educationalproject.studentlms.util.StaleVersionException.CODE));
     }
 
+    /** A warning the admin may override. */
+    @ExceptionHandler(com.educationalproject.studentlms.util.StudentClashException.class)
+    public ResponseEntity<Map<String, String>> handleStudentClash(com.educationalproject.studentlms.util.StudentClashException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                "error", ServerMessages.translate(e.getMessage(), currentRequest()),
+                "code", com.educationalproject.studentlms.util.StudentClashException.CODE));
+    }
+
     @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
     public ResponseEntity<Map<String, String>> handleTooLarge(org.springframework.web.multipart.MaxUploadSizeExceededException e) {
         boolean csv = e.getMaxUploadSize() == com.educationalproject.studentlms.controller.AdminImportController.MAX_BYTES;

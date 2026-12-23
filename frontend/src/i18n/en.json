@@ -135,6 +135,7 @@
   "common.cancel": "Cancel",
   "form.staleLoaded": "Their change is loaded and yours is still in the form. Save again to replace theirs, or Cancel to keep it.",
   "form.reload": "Reload",
+  "form.saveAnyway": "Save anyway",
   "picker.changeLabel": "Change {label}",
   "picker.change": "Change",
   "picker.typeToSearch": "Type to search",

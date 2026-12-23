@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { isStudentClash } from '../api/client'
 import { FormError } from './FormError'
 import { t } from '../i18n'
 
@@ -25,6 +26,7 @@ export type Values = Record<string, string>
 /**
  * A form built from a field list. Values are strings; required fields must be filled before it can be sent.
  * `check` may return a message that explains why the values cannot be sent yet.
+ * After a warning about students' classes, `onSubmit` gets `anyway` when the user saves the same values regardless.
  * When someone else saved the record first (a stale version), `onReload` takes their version: what was typed stays.
  */
 export function SimpleForm({ title, fields, initial = {}, submitLabel, busy, error, check, onSubmit, onCancel, onReload }: {
@@ -35,17 +37,20 @@ export function SimpleForm({ title, fields, initial = {}, submitLabel, busy, err
   busy: boolean
   error: string | Error | null
   check?: (v: Values) => string | null
-  onSubmit: (v: Values) => void
+  onSubmit: (v: Values, anyway?: boolean) => void
   onCancel?: () => void
   onReload?: () => void
 }) {
   const [values, setValues] = useState<Values>(() =>
     Object.fromEntries(fields.map((f) => [f.name, initial[f.name] ?? ''])))
+  // What was sent last: a warning is about those values, not about what was typed since.
+  const [sent, setSent] = useState<Values | null>(null)
   const missing = fields.some((f) => f.required && values[f.name].trim() === '')
   const problem = check?.(values) ?? null
 
   function submit(e: FormEvent) {
     e.preventDefault()
+    setSent(values)
     onSubmit(values)
   }
 
@@ -79,7 +84,8 @@ export function SimpleForm({ title, fields, initial = {}, submitLabel, busy, err
         )
       })}
       {problem && <p className="error span-2" role="alert">{problem}</p>}
-      <FormError error={error} onReload={onReload} className="span-2" />
+      <FormError error={isStudentClash(error) && sent !== values ? null : error} onReload={onReload}
+                 onAnyway={busy ? undefined : () => onSubmit(values, true)} className="span-2" />
       <div className="row span-2">
         <button type="submit" disabled={busy || missing || problem !== null}>{busy ? t('form.saving') : submitLabel}</button>
         {onCancel && <button type="button" className="link" onClick={onCancel}>{t('common.cancel')}</button>}

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminUser, AuditEntry, Enrollment, Schedule, Section, Semester } from '../../api/adminTypes'
@@ -479,6 +479,36 @@ describe('timetable', () => {
     expect(await within(form).findByRole('alert')).toHaveTextContent('already booked')
     expect(server.calls.find((c) => c.method === 'POST')?.body)
       .toEqual({ courseSectionId: 1, classroomId: 1, dayOfWeek: 'MONDAY', startTime: '10:00', endTime: '11:00' })
+  })
+
+  it('warns about students with two classes at once, and saves the same values anyway', async () => {
+    const server = adminBackend({
+      'GET /api/admin/semesters': () => ok([{ id: 1, name: 'Fall 2026', academicYearId: 1, academicYear: '2026-2027', startDate: '2026-09-01', endDate: '2027-01-15' }]),
+      'GET /api/admin/class-schedules?semesterId=1': () => ok([slot(1)]),
+      'GET /api/admin/classrooms': () => ok([{ id: 1, buildingId: 1, building: 'Main', roomNumber: '101', capacity: 30, roomType: null }]),
+      [`PUT /api/admin/class-schedules/${slot(1).id}`]: (b) => (b as { allowStudentClashes?: boolean }).allowStudentClashes
+        ? ok({ message: 'done' })
+        : { status: 409, body: { error: 'Enrolled students who would have two classes at the same time: 3', code: 'STUDENT_CLASHES' } },
+    })
+    renderApp('/admin/timetable')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: /^Edit/ }))
+    const form = screen.getByRole('form')
+    expect(form).toContainElement(document.activeElement as HTMLElement)
+    await user.selectOptions(within(form).getByLabelText('Day'), 'TUESDAY')
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }))
+    expect(await within(form).findByRole('alert')).toHaveTextContent('two classes at the same time: 3')
+
+    // Another day is another question: the old warning goes.
+    await user.selectOptions(within(form).getByLabelText('Day'), 'FRIDAY')
+    expect(within(form).queryByRole('button', { name: 'Save anyway' })).not.toBeInTheDocument()
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }))
+    await user.click(await within(form).findByRole('button', { name: 'Save anyway' }))
+
+    await waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument())
+    expect(server.calls.filter((c) => c.method === 'PUT').map((c) => c.body)).toMatchObject([
+      { dayOfWeek: 'TUESDAY' }, { dayOfWeek: 'FRIDAY' }, { dayOfWeek: 'FRIDAY', allowStudentClashes: true }])
   })
 })
 

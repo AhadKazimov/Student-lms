@@ -205,7 +205,7 @@ Every error has the same shape:
 | 403 | Logged in, but not allowed (wrong role, not your course, account deactivated), or `Change your password first` |
 | 404 | No such address (`Not found: /api/...`) |
 | 405 | The address exists, but not for this method; the `Allow` header lists the ones that work |
-| 409 | Conflicts with existing data: duplicate, section full, room already booked, ... — or someone else saved the record first (`"code": "STALE_VERSION"`, see below) |
+| 409 | Conflicts with existing data: duplicate, section full, room already booked, ... — or someone else saved the record first (`"code": "STALE_VERSION"`, see below), or enrolled students would have two classes at once (`"code": "STUDENT_CLASHES"`, see [Timetable rules](#timetable)) |
 | 415 | The body is not sent as JSON |
 | 429 | Too many failed logins; the `Retry-After` header says how many seconds to wait |
 
@@ -316,7 +316,7 @@ A registrar (`REGISTRAR`) may use these too, except the admin-only ones listed u
 | POST | `/api/admin/class-schedules` | `courseSectionId`, `classroomId`, `dayOfWeek`, `startTime`, `endTime` | See [Timetable rules](#timetable) |
 | PUT | `/api/admin/courses/{id}` | same as create | Code must stay unique. Changing credits changes the GPAs that use this course |
 | DELETE | `/api/admin/courses/{id}` | | Only a course with no sections |
-| PUT | `/api/admin/course-sections/{id}` | `sectionCode`, optional `capacity`, `status` | `status`: `ACTIVE` (open), `CLOSED` (no new enrollments), `CANCELLED`. Capacity cannot go below the number enrolled. Course and semester cannot change |
+| PUT | `/api/admin/course-sections/{id}` | `sectionCode`, optional `capacity`, `status` | `status`: `ACTIVE` (open), `CLOSED` (no new enrollments), `CANCELLED`. Capacity cannot go below the number enrolled. Course and semester cannot change. A cancelled section gives up its rooms and hours, and comes back only while they are free; it asks about students like [the timetable](#timetable) |
 | DELETE | `/api/admin/course-sections/{id}` | | Only an empty section (see [Deleting](#deleting)) |
 | DELETE | `/api/admin/course-sections/{sectionId}/teachers/{teacherId}` | | Removes a teacher from a section |
 | GET | `/api/admin/course-sections/{id}/enrollments?page=&size=` | | Paged, by student name. Every enrollment, including dropped ones, with final grades |
@@ -330,7 +330,7 @@ A registrar (`REGISTRAR`) may use these too, except the admin-only ones listed u
 | DELETE | `/api/admin/buildings/{id}` | | Only a building with no classrooms |
 | PUT | `/api/admin/classrooms/{id}` | `roomNumber`, optional `capacity`, `roomType` | The building cannot change |
 | DELETE | `/api/admin/classrooms/{id}` | | Only a room not used in the timetable |
-| PUT | `/api/admin/class-schedules/{id}` | `classroomId`, `dayOfWeek`, `startTime`, `endTime` | Same clash checks as creating. The day cannot change once attendance has been taken |
+| PUT | `/api/admin/class-schedules/{id}` | `classroomId`, `dayOfWeek`, `startTime`, `endTime` | Same clash checks as creating, and the same question about students when the day or time changes. The day cannot change once attendance has been taken |
 | DELETE | `/api/admin/class-schedules/{id}` | | Only a class with no attendance records |
 | GET | `/api/admin/exams?status=` | optional `status`: `PENDING`, `APPROVED`, `REJECTED` | Exam papers sent by teachers |
 | POST | `/api/admin/exams/{id}/review` | `decision` (`APPROVED` or `REJECTED`), `comment` | A comment is required to reject |
@@ -581,7 +581,9 @@ A new class schedule is rejected with 409 when, on the same day and at an overla
 - the **section** already meets (in any room), or
 - a **teacher** of the section already teaches another section in the same semester.
 
-Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Assigning a teacher to a section is also rejected if it would give them two classes at once.
+Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Assigning a teacher to a section is also rejected if it would give them two classes at once. Cancelled sections do not count.
+
+**Students** are a question instead of a rule: when a new or moved class, or a cancelled section coming back, would give enrolled students two classes at once, the answer is 409 with `"code": "STUDENT_CLASHES"` and how many students it is. Nothing is saved. Sending the same request with `"allowStudentClashes": true` saves it.
 
 ---
 
@@ -591,7 +593,7 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 659 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-eight test classes need MySQL running with the settings above:
+Backend: 660 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-eight test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
 - `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `RoleChangeDbTest`, `RegistrarAccessTest`, `ServerLanguageTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `SampleDataDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRulesDbTest` checks that a student cannot be in two sections of one course or two classes at once in a semester. `WaitlistDbTest` checks who may join a waitlist, the order, and that a drop or more capacity enrolls the first in line who still fits. `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.

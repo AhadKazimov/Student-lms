@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { admin, useClassrooms, useSchedules, useSemesters, useWrite } from '../../api/adminApi'
 import type { Schedule } from '../../api/adminTypes'
@@ -25,10 +25,14 @@ export function AdminTimetablePage() {
   const schedules = useSchedules(semesterId, null)
   const rooms = useClassrooms()
   const [editing, setEditing] = useState<Schedule | 'new' | null>(null)
+  // The form opens above the week, often out of sight of the class it is for: the focus takes the screen there.
+  const place = useRef<HTMLDivElement>(null)
+  const open = editing === null || editing === 'new' ? editing : editing.id
+  useEffect(() => { if (open !== null) place.current?.querySelector<HTMLElement>('input, select')?.focus() }, [open])
 
-  const save = useWrite((v: Values) => {
+  const save = useWrite(({ v, anyway }: { v: Values; anyway?: boolean }) => {
     const body = { courseSectionId: Number(v.courseSectionId), classroomId: Number(v.classroomId), dayOfWeek: v.dayOfWeek,
-                   startTime: v.startTime, endTime: v.endTime }
+                   startTime: v.startTime, endTime: v.endTime, allowStudentClashes: anyway }
     return editing && editing !== 'new'
       ? { method: 'PUT', path: admin(`/class-schedules/${editing.id}`), body: { ...body, version: editing.version } }
       : { method: 'POST', path: admin('/class-schedules'), body }
@@ -77,7 +81,7 @@ export function AdminTimetablePage() {
           </select>
         </label>
       </div>
-      {editing !== null && (
+      <div ref={place}>{editing !== null && (
         <SimpleForm key={editing === 'new' ? 'new' : editing.id} title={editing === 'new' ? t('atime.new') : t('atime.edit')}
                     initial={initial} submitLabel={editing === 'new' ? t('common.add') : t('common.saveChanges')} busy={save.isPending}
                     error={save.error}
@@ -100,9 +104,9 @@ export function AdminTimetablePage() {
                       { name: 'endTime', label: t('sem.ends'), type: 'time', required: true },
                     ]}
                     check={(v) => v.startTime && v.endTime && v.endTime <= v.startTime ? t('atime.endAfterStart') : null}
-                    onSubmit={(v) => save.mutate(v, { onSuccess: () => setEditing(null) })}
+                    onSubmit={(v, anyway) => save.mutate({ v, anyway }, { onSuccess: () => setEditing(null) })}
                     onCancel={() => setEditing(null)} />
-      )}
+      )}</div>
       {remove.isError && <p className="error" role="alert">{remove.error.message}</p>}
       <QueryState query={schedules}>
         {() => shown.length === 0 ? <p className="muted">{t('atime.none')}</p> : (
