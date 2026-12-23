@@ -5,10 +5,10 @@ import { downloadBlob } from '../lib/download'
 import { fileSize } from '../lib/files'
 import { t } from '../i18n'
 
-/** The files handed in with some work; each downloads when clicked (a plain link could not send the login). */
+/** The files of some work, a material or an exam paper; each downloads when clicked (a plain link could not send the login). */
 export function FileList({ files }: { files: FileRef[] }) {
   const mutation = useMutation({
-    mutationFn: async (f: FileRef) => downloadBlob(f.name, await fetchFile(`/api/submission-files/${f.id}`)),
+    mutationFn: async (f: FileRef) => downloadBlob(f.name, await fetchFile(`/api/files/${f.id}`)),
   })
   if (files.length === 0) return null
   return (

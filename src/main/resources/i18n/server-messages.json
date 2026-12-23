@@ -52,9 +52,9 @@
    "ru": "В сданной работе должен быть файл, ссылка на файл или текст ответа"
   },
   {
-   "en": "You can hand in at most {0} files",
-   "az": "Ən çoxu {0} fayl təhvil verə bilərsiniz",
-   "ru": "Можно сдать не более {0} файлов"
+   "en": "You can attach at most {0} files",
+   "az": "Ən çoxu {0} fayl əlavə edə bilərsiniz",
+   "ru": "Можно прикрепить не более {0} файлов"
   },
   {
    "en": "Files of this type are not accepted: {0}",
@@ -662,9 +662,9 @@
    "ru": "Время окончания должно быть позже времени начала"
   },
   {
-   "en": "examType and fileUrl are required",
-   "az": "İmtahan növü və fayl keçidi tələb olunur",
-   "ru": "Нужно указать тип экзамена и ссылку на файл"
+   "en": "An exam paper needs a file or a fileUrl",
+   "az": "İmtahan sualı üçün fayl və ya fayl keçidi lazımdır",
+   "ru": "Для экзаменационного билета нужен файл или ссылка на файл"
   },
   {
    "en": "fileUrl must be at most 500 characters",

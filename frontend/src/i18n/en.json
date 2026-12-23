@@ -433,7 +433,7 @@
   "col.adminComment": "Admin's comment",
   "common.open": "Open",
   "exams.sendTitle": "Send an exam paper",
-  "exams.link": "Link to the paper",
+  "exams.link": "Link to the paper (optional)",
   "exams.sentOk": "Sent for review.",
   "exams.sending": "Sending…",
   "exams.send": "Send for review",
@@ -809,5 +809,7 @@
   "files.empty": "The file is empty: {name}",
   "files.tooLarge": "The file is larger than 10 MB: {name}",
   "files.mb": "MB",
-  "files.kb": "KB"
+  "files.kb": "KB",
+  "files.attached": "Attached files",
+  "files.removedOnSave": "The files you removed are deleted when you save."
 }

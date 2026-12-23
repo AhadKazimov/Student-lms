@@ -27,13 +27,16 @@ public class MaterialService {
     private final CourseSectionRepository courseSectionRepository;
     private final TeacherCourseSectionRepository teacherCourseSectionRepository;
     private final TeacherAccess teacherAccess;
+    private final StoredFileService files;
 
     public MaterialService(MaterialRepository materialRepository,
                            UserRepository userRepository,
                            TeacherRepository teacherRepository,
                            CourseSectionRepository courseSectionRepository,
                            TeacherCourseSectionRepository teacherCourseSectionRepository,
-                           TeacherAccess teacherAccess) {
+                           TeacherAccess teacherAccess,
+                           StoredFileService files) {
+        this.files = files;
         this.materialRepository = materialRepository;
         this.userRepository = userRepository;
         this.teacherRepository = teacherRepository;
@@ -44,6 +47,12 @@ public class MaterialService {
 
     @Transactional
     public MaterialResponse postMaterial(String teacherEmail, MaterialRequest request) {
+        return postMaterial(teacherEmail, request, List.of());
+    }
+
+    /** Posts a material with its files: all of it is saved, or none. */
+    @Transactional
+    public MaterialResponse postMaterial(String teacherEmail, MaterialRequest request, List<StoredFileService.Upload> uploads) {
         User user = userRepository.findByEmail(teacherEmail)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + teacherEmail));
 
@@ -65,6 +74,7 @@ public class MaterialService {
             throw new SecurityException("You do not teach this course section");
         }
 
+        List<StoredFileService.Upload> checked = StoredFileService.check(uploads);
         Material material = new Material();
         material.setCourseSection(courseSection);
         material.setTeacher(teacher);
@@ -72,22 +82,21 @@ public class MaterialService {
         material.setDescription(request.getDescription());
         material.setFileUrl(fileUrl);
         material.setMaterialType(materialType);
-        material = materialRepository.save(material);
-
-        MaterialResponse response = new MaterialResponse();
-        response.setMaterialId(material.getId());
-        response.setTitle(material.getTitle());
-        response.setDescription(material.getDescription());
-        response.setFileUrl(material.getFileUrl());
-        response.setMaterialType(material.getMaterialType());
-        response.setCourseSectionCode(courseSection.getSectionCode());
-        response.setVersion(material.getVersion());
-        return response;
+        Material saved = materialRepository.save(material);
+        files.store(checked, f -> f.setMaterial(saved));
+        return withFiles(List.of(saved)).get(0);
     }
 
     /** Replaces a material's details. Any teacher of the section may edit it. */
     @Transactional
     public MaterialResponse updateMaterial(String teacherEmail, Integer materialId, UpdateMaterialRequest request) {
+        return updateMaterial(teacherEmail, materialId, request, List.of(), List.of());
+    }
+
+    /** The same, also taking away the files with these ids and adding others. The other files stay. */
+    @Transactional
+    public MaterialResponse updateMaterial(String teacherEmail, Integer materialId, UpdateMaterialRequest request,
+                                           List<Integer> removeFiles, List<StoredFileService.Upload> uploads) {
         Material material = findOwn(teacherEmail, materialId);
         com.educationalproject.studentlms.util.Versions.check(material.getVersion(), request.getVersion());
         material.setTitle(InputValidation.requireText(request.getTitle(), "title", 200));
@@ -95,7 +104,8 @@ public class MaterialService {
         material.setFileUrl(InputValidation.optionalText(request.getFileUrl(), "fileUrl", 500));
         material.setMaterialType(InputValidation.optionalText(request.getMaterialType(), "materialType", 50));
         materialRepository.save(material);
-        return toResponse(material);
+        files.change(material, removeFiles, uploads);
+        return withFiles(List.of(material)).get(0);
     }
 
     @Transactional
@@ -107,10 +117,9 @@ public class MaterialService {
     @Transactional(readOnly = true)
     public List<MaterialResponse> sectionMaterials(String teacherEmail, Integer courseSectionId) {
         teacherAccess.requireTeaches(teacherEmail, courseSectionId);
-        return materialRepository.findByCourseSectionId(courseSectionId).stream()
+        return withFiles(materialRepository.findByCourseSectionId(courseSectionId).stream()
                 .sorted(Comparator.comparing(Material::getId).reversed())
-                .map(MaterialService::toResponse)
-                .toList();
+                .toList());
     }
 
     private Material findOwn(String teacherEmail, Integer materialId) {
@@ -118,6 +127,15 @@ public class MaterialService {
                 .orElseThrow(() -> new IllegalArgumentException("Material not found: " + materialId));
         teacherAccess.requireTeaches(teacherEmail, material.getCourseSection().getId());
         return material;
+    }
+
+    private List<MaterialResponse> withFiles(List<Material> materials) {
+        var byMaterial = files.ofMaterials(materials.stream().map(Material::getId).toList());
+        return materials.stream().map(m -> {
+            MaterialResponse response = toResponse(m);
+            response.setFiles(byMaterial.getOrDefault(m.getId(), List.of()));
+            return response;
+        }).toList();
     }
 
     private static MaterialResponse toResponse(Material material) {

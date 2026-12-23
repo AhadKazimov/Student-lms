@@ -6,11 +6,11 @@ import { keys, useAssessments, useEnrollments, useGrade, useMaterials } from '..
 import type { MyAssessment, MyEnrollment, TeacherRef } from '../api/types'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { FileList } from '../components/FileList'
+import { FilePicker } from '../components/FilePicker'
 import { QueryState } from '../components/QueryState'
 import { date, dateTime, gradedSoFar, label, num, parseLocal } from '../lib/format'
 import { useNow } from '../lib/useNow'
 import { showActiveTab } from '../lib/showActiveTab'
-import { ACCEPT, fileProblem, fileSize, MAX_FILES } from '../lib/files'
 import { useDraft } from '../lib/useDraft'
 import { t } from '../i18n'
 
@@ -131,7 +131,6 @@ function SubmitForm({ a, sectionId, pastDue }: { a: MyAssessment; sectionId: num
   const [text, setText] = useState(draft?.text ?? '')
   const [link, setLink] = useState(draft?.link ?? '')
   const [files, setFiles] = useState<File[]>([])
-  const [fileProblems, setFileProblems] = useState<string[]>([])
   const [lostFiles, setLostFiles] = useState(draft?.files ?? [])
   const change = (part: { text?: string; link?: string; files?: File[] }) => {
     const next = { text, link, files, ...part }
@@ -140,16 +139,6 @@ function SubmitForm({ a, sectionId, pastDue }: { a: MyAssessment; sectionId: num
     setFiles(next.files)
     const names = next.files.length > 0 ? next.files.map((f) => f.name) : lostFiles
     keepDraft(next.text || next.link || names.length > 0 ? { text: next.text, link: next.link, files: names } : null)
-  }
-  const addFiles = (chosen: File[]) => {
-    const problems = chosen.map(fileProblem).filter((p) => p !== null)
-    const fresh = chosen.filter((f) => fileProblem(f) === null
-      && !files.some((x) => x.name === f.name && x.size === f.size && x.lastModified === f.lastModified))
-    const all = [...files, ...fresh]
-    if (all.length > MAX_FILES) problems.push(t('files.tooMany', { max: MAX_FILES }))
-    setFileProblems(problems)
-    if (fresh.length > 0) setLostFiles([])
-    change({ files: all.slice(0, MAX_FILES) })
   }
   const mutation = useMutation({
     mutationFn: () => submitWork(a.assessmentId, {
@@ -179,28 +168,8 @@ function SubmitForm({ a, sectionId, pastDue }: { a: MyAssessment; sectionId: num
         {t('course.answer')}
         <textarea rows={4} value={text} onChange={(e) => change({ text: e.target.value })} />
       </label>
-      <label>
-        {t('files.attach')}
-        <input type="file" multiple accept={ACCEPT} aria-describedby={`files-hint-${a.assessmentId}`}
-               onChange={(e) => {
-                 addFiles([...(e.target.files ?? [])])
-                 e.target.value = '' // so the same file can be chosen again after removing it
-               }} />
-      </label>
-      <p id={`files-hint-${a.assessmentId}`} className="muted small">{t('files.hint', { max: MAX_FILES })}</p>
+      <FilePicker files={files} disabled={mutation.isPending} onChange={(next) => { setLostFiles([]); change({ files: next }) }} />
       {lostFiles.length > 0 && <p className="notice" role="status">{t('files.chooseAgain', { names: lostFiles.join(', ') })}</p>}
-      {files.length > 0 && (
-        <ul className="files" aria-label={t('files.chosen')}>
-          {files.map((f, i) => (
-            <li key={`${f.name}-${f.size}-${f.lastModified}`}>
-              {f.name} <span className="muted small">{fileSize(f.size)}</span>{' '}
-              <button type="button" className="link" disabled={mutation.isPending} aria-label={t('files.removeName', { name: f.name })}
-                      onClick={() => { setFileProblems([]); change({ files: files.filter((_, j) => j !== i) }) }}>{t('files.remove')}</button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {fileProblems.map((p) => <p key={p} className="error" role="alert">{p}</p>)}
       <label>
         {t('course.fileLink')}
         <input type="url" placeholder="https://…" value={link} onChange={(e) => change({ link: e.target.value })} />
@@ -231,6 +200,7 @@ function MaterialsTab({ sectionId }: { sectionId: number }) {
                 : <strong>{m.title}</strong>}
               {m.materialType && <span className="muted small"> {label(m.materialType)}</span>}
               {m.description && <p className="muted">{m.description}</p>}
+              <FileList files={m.files} />
             </li>
           ))}
         </ul>

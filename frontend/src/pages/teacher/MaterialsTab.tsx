@@ -4,8 +4,11 @@ import { createMaterial, deleteMaterial, tkeys, updateMaterial, useSectionMateri
 import type { MaterialInput } from '../../api/teacherTypes'
 import type { Material } from '../../api/types'
 import { ConfirmButton } from '../../components/ConfirmButton'
+import { FileList } from '../../components/FileList'
+import { FilePicker } from '../../components/FilePicker'
 import { QueryState } from '../../components/QueryState'
 import { FormError } from '../../components/FormError'
+import { fileSize } from '../../lib/files'
 import { label } from '../../lib/format'
 import { t } from '../../i18n'
 
@@ -54,6 +57,7 @@ export function MaterialsTab({ sectionId }: { sectionId: number }) {
                   </span>
                 </div>
                 {m.description && <p className="muted">{m.description}</p>}
+                <FileList files={m.files} />
               </li>
             ))}
           </ul>
@@ -75,11 +79,16 @@ function MaterialForm({ initial, busy, error, onSubmit, onCancel, onReload }: {
   const [fileUrl, setFileUrl] = useState(initial?.fileUrl ?? '')
   const [materialType, setMaterialType] = useState(initial?.materialType ?? '')
   const [description, setDescription] = useState(initial?.description ?? '')
+  const [files, setFiles] = useState<File[]>([])
+  const [removed, setRemoved] = useState<number[]>([])
+  const attached = (initial?.files ?? []).filter((f) => !removed.includes(f.id))
   const badLink = fileUrl.trim() !== '' && !/^https?:\/\/\S+$/i.test(fileUrl.trim())
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    onSubmit({ title, fileUrl, materialType, description })
+    // Only files that are still there: after a reload, a colleague may have removed one too.
+    const removeFiles = (initial?.files ?? []).map((f) => f.id).filter((id) => removed.includes(id))
+    onSubmit({ title, fileUrl, materialType, description, files, removeFiles })
   }
 
   return (
@@ -91,6 +100,24 @@ function MaterialForm({ initial, busy, error, onSubmit, onCancel, onReload }: {
       <label className="span-2">{t('field.descriptionOpt')}
         <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
       </label>
+      <div className="span-2">
+        {attached.length > 0 && (
+          <>
+            <strong>{t('files.attached')}</strong>
+            <ul className="files" aria-label={t('files.attached')}>
+              {attached.map((f) => (
+                <li key={f.id}>
+                  {f.name} <span className="muted small">{fileSize(f.size)}</span>{' '}
+                  <button type="button" className="link" disabled={busy} aria-label={t('files.removeName', { name: f.name })}
+                          onClick={() => setRemoved([...removed, f.id])}>{t('files.remove')}</button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {removed.length > 0 && <p className="notice small" role="status">{t('files.removedOnSave')}</p>}
+        <FilePicker files={files} onChange={setFiles} taken={attached.length} disabled={busy} />
+      </div>
       {badLink && <p className="error span-2">{t('course.linkInvalid')}</p>}
       <FormError error={error} onReload={onReload} className="span-2" />
       <div className="row span-2">

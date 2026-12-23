@@ -10,6 +10,7 @@ import com.educationalproject.studentlms.entity.ExamSubmission;
 import com.educationalproject.studentlms.entity.Teacher;
 import com.educationalproject.studentlms.entity.User;
 import com.educationalproject.studentlms.repository.*;
+import com.educationalproject.studentlms.util.InputValidation;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +29,7 @@ public class ExamSubmissionService {
 
     private final AuditService audit;
     private final Notifications notifications;
+    private final StoredFileService files;
 
     public ExamSubmissionService(UserRepository userRepository,
                                  TeacherRepository teacherRepository,
@@ -35,7 +37,9 @@ public class ExamSubmissionService {
                                  TeacherCourseSectionRepository teacherCourseSectionRepository,
                                  ExamSubmissionRepository examRepository,
                                  AuditService audit,
-                                 Notifications notifications) {
+                                 Notifications notifications,
+                                 StoredFileService files) {
+        this.files = files;
         this.notifications = notifications;
         this.audit = audit;
         this.userRepository = userRepository;
@@ -54,6 +58,12 @@ public class ExamSubmissionService {
 
     @Transactional
     public ExamResponse submit(String teacherEmail, SubmitExamRequest request) {
+        return submit(teacherEmail, request, List.of());
+    }
+
+    /** Sends a paper with its files: all of it is saved, or none. */
+    @Transactional
+    public ExamResponse submit(String teacherEmail, SubmitExamRequest request, List<StoredFileService.Upload> uploads) {
         Teacher teacher = currentTeacher(teacherEmail);
         CourseSection section = courseSectionRepository.findById(request.getCourseSectionId())
                 .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + request.getCourseSectionId()));
@@ -61,24 +71,28 @@ public class ExamSubmissionService {
         if (!teacherCourseSectionRepository.existsByTeacherIdAndCourseSectionId(teacher.getId(), section.getId())) {
             throw new SecurityException("You do not teach this course section");
         }
-        if (request.getExamType() == null || request.getExamType().isBlank()
-                || request.getFileUrl() == null || request.getFileUrl().isBlank()) {
-            throw new IllegalArgumentException("examType and fileUrl are required");
+        String examType = InputValidation.requireText(request.getExamType(), "examType", 30);
+        String fileUrl = InputValidation.optionalText(request.getFileUrl(), "fileUrl", 500);
+        List<StoredFileService.Upload> checked = StoredFileService.check(uploads);
+        if (fileUrl == null && checked.isEmpty()) {
+            throw new IllegalArgumentException("An exam paper needs a file or a fileUrl");
         }
 
         ExamSubmission exam = new ExamSubmission();
         exam.setCourseSection(section);
         exam.setTeacher(teacher);
-        exam.setExamType(request.getExamType().toUpperCase());
-        exam.setFileUrl(request.getFileUrl());
+        exam.setExamType(examType.toUpperCase());
+        exam.setFileUrl(fileUrl);
         exam.setStatus(ExamSubmission.ExamStatus.PENDING);
-        return toResponse(examRepository.save(exam));
+        ExamSubmission saved = examRepository.save(exam);
+        files.store(checked, f -> f.setExam(saved));
+        return withFiles(List.of(saved)).get(0);
     }
 
     @Transactional(readOnly = true)
     public List<ExamResponse> myExams(String teacherEmail) {
         Teacher teacher = currentTeacher(teacherEmail);
-        return examRepository.findByTeacherId(teacher.getId()).stream().map(this::toResponse).toList();
+        return withFiles(examRepository.findByTeacherId(teacher.getId()));
     }
 
     @Transactional(readOnly = true)
@@ -95,7 +109,7 @@ public class ExamSubmissionService {
             }
             exams = examRepository.findByStatus(parsed);
         }
-        return exams.stream().map(this::toResponse).toList();
+        return withFiles(exams);
     }
 
     @Transactional
@@ -139,7 +153,16 @@ public class ExamSubmissionService {
                     what + (approved ? " was approved." : " was rejected. The administrator's comment is on the Exams page."),
                     "/exams");
         }
-        return toResponse(exam);
+        return withFiles(List.of(exam)).get(0);
+    }
+
+    private List<ExamResponse> withFiles(List<ExamSubmission> exams) {
+        var byExam = files.ofExams(exams.stream().map(ExamSubmission::getId).toList());
+        return exams.stream().map(e -> {
+            ExamResponse response = toResponse(e);
+            response.setFiles(byExam.getOrDefault(e.getId(), List.of()));
+            return response;
+        }).toList();
     }
 
     private ExamResponse toResponse(ExamSubmission e) {

@@ -12,6 +12,7 @@ public class ExamResponse {
     private Integer teacherId;
     private String examType;
     private String fileUrl;
+    private java.util.List<FileRef> files = java.util.List.of();
     private String status;
     private String adminComment;
 }

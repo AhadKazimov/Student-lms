@@ -34,6 +34,7 @@ class MaterialServiceTest {
 
     private static final String EMAIL = "teacher@uni.edu";
 
+    @Mock StoredFileService storedFiles;
     @Mock MaterialRepository materialRepository;
     @Mock UserRepository userRepository;
     @Mock TeacherRepository teacherRepository;

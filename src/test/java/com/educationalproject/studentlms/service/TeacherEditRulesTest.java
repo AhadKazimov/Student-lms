@@ -43,6 +43,7 @@ class TeacherEditRulesTest {
 
     private static final String EMAIL = "nigar@uni.edu";
 
+    @Mock StoredFileService storedFiles;
     @Mock UserRepository userRepository;
     @Mock TeacherRepository teacherRepository;
     @Mock CourseSectionRepository courseSectionRepository;
@@ -63,7 +64,7 @@ class TeacherEditRulesTest {
                 teacherCourseSectionRepository, assessmentRepository, submissionRepository, teacherAccess, audit,
                 org.mockito.Mockito.mock(com.educationalproject.studentlms.mail.Notifications.class));
         materials = new MaterialService(materialRepository, userRepository, teacherRepository, courseSectionRepository,
-                teacherCourseSectionRepository, teacherAccess);
+                teacherCourseSectionRepository, teacherAccess, storedFiles);
 
         User user = new User();
         user.setId(1);

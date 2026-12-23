@@ -293,6 +293,27 @@ CREATE TABLE `specializations` (
   KEY `department_id` (`department_id`),
   CONSTRAINT `specializations_ibfk_1` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE `stored_file_contents` (
+  `file_id` int NOT NULL,
+  `content` mediumblob NOT NULL,
+  PRIMARY KEY (`file_id`),
+  CONSTRAINT `fk_submission_file_contents_file` FOREIGN KEY (`file_id`) REFERENCES `stored_files` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE `stored_files` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `submission_id` int DEFAULT NULL,
+  `material_id` int DEFAULT NULL,
+  `exam_submission_id` int DEFAULT NULL,
+  `file_name` varchar(200) NOT NULL,
+  `size_bytes` int NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_stored_files_submission` (`submission_id`),
+  KEY `idx_stored_files_material` (`material_id`),
+  KEY `idx_stored_files_exam` (`exam_submission_id`),
+  CONSTRAINT `fk_stored_files_exam` FOREIGN KEY (`exam_submission_id`) REFERENCES `exam_submissions` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_stored_files_material` FOREIGN KEY (`material_id`) REFERENCES `materials` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_submission_files_submission` FOREIGN KEY (`submission_id`) REFERENCES `submissions` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 CREATE TABLE `students` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,
@@ -307,21 +328,6 @@ CREATE TABLE `students` (
   KEY `specialization_id` (`specialization_id`),
   CONSTRAINT `students_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `students_ibfk_2` FOREIGN KEY (`specialization_id`) REFERENCES `specializations` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-CREATE TABLE `submission_file_contents` (
-  `file_id` int NOT NULL,
-  `content` mediumblob NOT NULL,
-  PRIMARY KEY (`file_id`),
-  CONSTRAINT `fk_submission_file_contents_file` FOREIGN KEY (`file_id`) REFERENCES `submission_files` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-CREATE TABLE `submission_files` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `submission_id` int NOT NULL,
-  `file_name` varchar(200) NOT NULL,
-  `size_bytes` int NOT NULL,
-  PRIMARY KEY (`id`),
-  KEY `idx_submission_files_submission` (`submission_id`),
-  CONSTRAINT `fk_submission_files_submission` FOREIGN KEY (`submission_id`) REFERENCES `submissions` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 CREATE TABLE `submissions` (
   `id` int NOT NULL AUTO_INCREMENT,

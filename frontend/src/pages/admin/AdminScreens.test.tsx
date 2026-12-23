@@ -19,7 +19,7 @@ afterEach(() => {
 })
 
 const exam = (id: number, status: string): ExamPaper => ({
-  examId: id, courseSectionId: 1, courseCode: 'CS101', teacherId: 1, examType: 'MIDTERM', fileUrl: 'https://x.test/m.pdf',
+  examId: id, courseSectionId: 1, courseCode: 'CS101', teacherId: 1, examType: 'MIDTERM', fileUrl: 'https://x.test/m.pdf', files: [],
   status, adminComment: null,
 })
 
@@ -584,7 +584,7 @@ describe('semesters', () => {
 
 describe('exam papers', () => {
   it('approves after confirming and rejects only with a comment', async () => {
-    let papers = [exam(1, 'PENDING'), exam(2, 'PENDING'), exam(3, 'APPROVED')]
+    let papers = [{ ...exam(1, 'PENDING'), fileUrl: null, files: [{ id: 6, name: 'midterm.pdf', size: 2048 }] }, exam(2, 'PENDING'), exam(3, 'APPROVED')]
     const server = adminBackend({
       'GET /api/admin/exams': () => ok(papers),
       'GET /api/admin/teachers': () => ok([{ teacherId: 1, firstName: 'Nigar', lastName: 'Huseynova', email: 'n@uni.edu',
@@ -601,6 +601,8 @@ describe('exam papers', () => {
 
     expect(await screen.findAllByText(/from Nigar Huseynova/)).toHaveLength(2)
     const [second, first] = screen.getAllByRole('article')
+    expect(within(first).getByRole('button', { name: 'Download midterm.pdf' })).toBeInTheDocument()
+    expect(within(first).queryByRole('link')).not.toBeInTheDocument()
     await user.click(within(second).getByRole('button', { name: 'Approve' }))
     await user.click(within(second).getByRole('button', { name: 'Approve' }))
     await vi.waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1))

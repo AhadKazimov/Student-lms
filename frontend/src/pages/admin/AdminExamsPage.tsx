@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { admin, useAdminExams, useTeachers, useWrite } from '../../api/adminApi'
 import type { ExamPaper } from '../../api/teacherTypes'
 import { ConfirmButton } from '../../components/ConfirmButton'
+import { FileList } from '../../components/FileList'
 import { QueryState } from '../../components/QueryState'
 import { label } from '../../lib/format'
 import { t } from '../../i18n'
@@ -46,7 +47,8 @@ function Paper({ e, teacher }: { e: ExamPaper; teacher: string }) {
         <h3>{e.courseCode}: {label(e.examType)} <span className="muted small">{t('aexams.from', { name: teacher })}</span></h3>
         <span className={`status exam-${e.status.toLowerCase()}`}>{label(e.status)}</span>
       </div>
-      <p><a href={e.fileUrl} target="_blank" rel="noreferrer">{t('aexams.openPaper')}</a></p>
+      {e.fileUrl && <p><a href={e.fileUrl} target="_blank" rel="noreferrer">{t('aexams.openPaper')}</a></p>}
+      <FileList files={e.files} />
       {e.adminComment && <p className="muted">{t('aexams.comment', { text: e.adminComment })}</p>}
       {e.status === 'PENDING' && (
         <>

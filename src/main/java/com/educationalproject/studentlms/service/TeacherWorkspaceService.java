@@ -70,7 +70,7 @@ public class TeacherWorkspaceService {
     private final AttendanceWarning warning;
     private final TeacherFeedbackRepository teacherFeedbackRepository;
 
-    private final SubmissionFileService submissionFiles;
+    private final StoredFileService storedFiles;
 
     public TeacherWorkspaceService(TeacherAccess teacherAccess,
                                    TeacherCourseSectionRepository teacherCourseSectionRepository,
@@ -81,8 +81,8 @@ public class TeacherWorkspaceService {
                                    AttendanceRepository attendanceRepository,
                                    AttendanceWarning warning,
                                    TeacherFeedbackRepository teacherFeedbackRepository,
-                                   SubmissionFileService submissionFiles) {
-        this.submissionFiles = submissionFiles;
+                                   StoredFileService storedFiles) {
+        this.storedFiles = storedFiles;
         this.teacherAccess = teacherAccess;
         this.teacherCourseSectionRepository = teacherCourseSectionRepository;
         this.classScheduleRepository = classScheduleRepository;
@@ -173,7 +173,7 @@ public class TeacherWorkspaceService {
 
         Map<Integer, Submission> byStudent = submissionRepository.findWithStudentsByAssessmentId(assessmentId).stream()
                 .collect(Collectors.toMap(s -> s.getStudent().getId(), Function.identity(), (x, y) -> x));
-        Map<Integer, List<FileRef>> files = submissionFiles.of(byStudent.values().stream().map(Submission::getId).toList());
+        Map<Integer, List<FileRef>> files = storedFiles.ofSubmissions(byStudent.values().stream().map(Submission::getId).toList());
         List<SubmissionRow> rows = new ArrayList<>();
         long graded = 0;
         List<Enrollment> enrollments = enrollmentRepository.findWithStudentsBySectionId(section.getId()).stream()

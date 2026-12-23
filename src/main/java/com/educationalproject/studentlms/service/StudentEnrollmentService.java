@@ -28,6 +28,7 @@ public class StudentEnrollmentService {
     private final AuditService audit;
     private final DropNotice dropNotice;
     private final WaitlistService waitlist;
+    private final StoredFileService storedFiles;
 
     public StudentEnrollmentService(UserRepository userRepository,
                                     StudentRepository studentRepository,
@@ -38,7 +39,9 @@ public class StudentEnrollmentService {
                                     DropDeadline dropDeadline,
                                     AuditService audit,
                                     DropNotice dropNotice,
-                                    WaitlistService waitlist) {
+                                    WaitlistService waitlist,
+                                    StoredFileService storedFiles) {
+        this.storedFiles = storedFiles;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.courseSectionRepository = courseSectionRepository;
@@ -181,12 +184,14 @@ public class StudentEnrollmentService {
         }
 
         List<Material> materials = materialRepository.findByCourseSectionId(courseSectionId);
+        var files = storedFiles.ofMaterials(materials.stream().map(Material::getId).toList());
         return materials.stream().map(m -> {
             MaterialResponse response = new MaterialResponse();
             response.setMaterialId(m.getId());
             response.setTitle(m.getTitle());
             response.setDescription(m.getDescription());
             response.setFileUrl(m.getFileUrl());
+            response.setFiles(files.getOrDefault(m.getId(), List.of()));
             response.setMaterialType(m.getMaterialType());
             response.setCourseSectionCode(m.getCourseSection().getSectionCode());
             return response;

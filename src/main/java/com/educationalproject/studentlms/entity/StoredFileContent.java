@@ -4,14 +4,14 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
-/** The bytes of a submission's file, apart from its name and size so that lists never load them. */
+/** The bytes of a stored file, apart from its name and size so that lists never load them. */
 @Entity
-@Table(name = "submission_file_contents")
+@Table(name = "stored_file_contents")
 @Getter
 @Setter
-public class SubmissionFileContent {
+public class StoredFileContent {
 
-    /** The SubmissionFile's id. */
+    /** The StoredFile's id. */
     @Id
     @Column(name = "file_id")
     private Integer fileId;

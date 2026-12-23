@@ -1,4 +1,4 @@
-// The rules for files handed in with work. The server checks the same ones (SubmissionFileService).
+// The rules for files handed in with work. The server checks the same ones (StoredFileService).
 
 import { locale, t } from '../i18n'
 

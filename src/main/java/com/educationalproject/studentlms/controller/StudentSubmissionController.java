@@ -7,7 +7,6 @@ import com.educationalproject.studentlms.dto.SubmitFeedbackRequest;
 import com.educationalproject.studentlms.dto.TeacherFeedbackResponse;
 import com.educationalproject.studentlms.dto.TranscriptResponse;
 import com.educationalproject.studentlms.service.GradeCalculationService;
-import com.educationalproject.studentlms.service.SubmissionFileService;
 import com.educationalproject.studentlms.service.SubmissionService;
 import com.educationalproject.studentlms.service.TeacherFeedbackService;
 import com.educationalproject.studentlms.service.TranscriptService;
@@ -24,7 +23,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 @RestController
@@ -62,11 +60,7 @@ public class StudentSubmissionController {
         request.setAssessmentId(assessmentId);
         request.setTextAnswer(textAnswer);
         request.setFileUrl(fileUrl);
-        List<SubmissionFileService.Upload> uploads = new ArrayList<>();
-        for (MultipartFile f : files == null ? List.<MultipartFile>of() : files) {
-            uploads.add(new SubmissionFileService.Upload(f.getOriginalFilename(), f.getBytes()));
-        }
-        return ResponseEntity.ok(submissionService.submit(authentication.getName(), request, uploads));
+        return ResponseEntity.ok(submissionService.submit(authentication.getName(), request, Uploads.of(files)));
     }
 
     @GetMapping("/grade/{courseSectionId}")

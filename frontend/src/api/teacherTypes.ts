@@ -134,7 +134,8 @@ export interface ExamPaper {
   courseCode: string
   teacherId: number
   examType: string
-  fileUrl: string
+  fileUrl: string | null
+  files: FileRef[]
   status: string
   adminComment: string | null
 }
@@ -144,6 +145,9 @@ export interface MaterialInput {
   description: string
   fileUrl: string
   materialType: string
+  /** Files to add, and the ids of attached ones to delete. */
+  files: File[]
+  removeFiles: number[]
 }
 
 export interface AssessmentInput {

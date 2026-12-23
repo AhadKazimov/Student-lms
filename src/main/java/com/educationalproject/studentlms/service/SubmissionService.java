@@ -29,7 +29,7 @@ public class SubmissionService {
     private final Clock clock;
 
     private final AuditService audit;
-    private final SubmissionFileService files;
+    private final StoredFileService files;
 
     public SubmissionService(UserRepository userRepository,
                              StudentRepository studentRepository,
@@ -40,7 +40,7 @@ public class SubmissionService {
                              TeacherCourseSectionRepository teacherCourseSectionRepository,
                              Clock clock,
                              AuditService audit,
-                             SubmissionFileService files) {
+                             StoredFileService files) {
         this.files = files;
         this.audit = audit;
         this.userRepository = userRepository;
@@ -61,7 +61,7 @@ public class SubmissionService {
     /** Hands in the work with its files: all of it is saved, or none. */
     @Transactional
     public SubmissionResponse submit(String studentEmail, SubmitAssignmentRequest request,
-                                     java.util.List<SubmissionFileService.Upload> uploads) {
+                                     java.util.List<StoredFileService.Upload> uploads) {
         User user = userRepository.findByEmail(studentEmail)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + studentEmail));
         Student student = studentRepository.findByUserId(user.getId())
@@ -70,7 +70,7 @@ public class SubmissionService {
         InputValidation.requireValue(request.getAssessmentId(), "assessmentId");
         String fileUrl = InputValidation.optionalText(request.getFileUrl(), "fileUrl", 500);
         String textAnswer = InputValidation.optionalText(request.getTextAnswer(), "textAnswer", 100_000);
-        var checked = SubmissionFileService.check(uploads);
+        var checked = StoredFileService.check(uploads);
         if (fileUrl == null && textAnswer == null && checked.isEmpty()) {
             throw new IllegalArgumentException("A submission needs a file, a fileUrl or a textAnswer");
         }
@@ -98,7 +98,8 @@ public class SubmissionService {
         submission.setStatus("SUBMITTED");
         submission = submissionRepository.save(submission);
         if (!checked.isEmpty()) {
-            files.store(submission, checked);
+            Submission saved = submission;
+            files.store(checked, f -> f.setSubmission(saved));
         }
 
         return toResponse(submission);

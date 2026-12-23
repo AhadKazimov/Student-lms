@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { api } from './client'
+import { api, formOf } from './client'
 import type {
   AssessmentInput, AssessmentSubmissions, ClassGrade, ClassMeeting, ExamPaper, MaterialInput, MyRatings,
   SectionAssessments, SectionStudent, TeacherSection,
@@ -46,10 +46,17 @@ const materialBody = (m: MaterialInput) => ({
   materialType: m.materialType.trim() || null,
 })
 
-export const createMaterial = (courseSectionId: number, m: MaterialInput) =>
-  api<unknown>(`${T}/materials`, { method: 'POST', body: { courseSectionId, ...materialBody(m) } })
-export const updateMaterial = (id: number, m: MaterialInput, version: number | null | undefined) =>
-  api<unknown>(`${T}/materials/${id}`, { method: 'PUT', body: { ...materialBody(m), version } })
+export const createMaterial = (courseSectionId: number, m: MaterialInput) => {
+  const body = { courseSectionId, ...materialBody(m) }
+  return api<unknown>(`${T}/materials`, { method: 'POST', body: m.files.length > 0 ? formOf(body, m.files) : body })
+}
+export const updateMaterial = (id: number, m: MaterialInput, version: number | null | undefined) => {
+  const body = { ...materialBody(m), version }
+  const changed = m.files.length > 0 || m.removeFiles.length > 0
+  return api<unknown>(`${T}/materials/${id}`, {
+    method: 'PUT', body: changed ? formOf({ ...body, removeFiles: m.removeFiles }, m.files) : body,
+  })
+}
 export const deleteMaterial = (id: number) => api<unknown>(`${T}/materials/${id}`, { method: 'DELETE' })
 
 /** Answers with the work's new version, for the next change from the same screen. */
@@ -66,8 +73,10 @@ export const submitGrades = (sectionId: number) =>
   api<{ courseSectionId: number; submittedAt: string; grades: ClassGrade[] }>(
     `${T}/sections/${sectionId}/submit-grades`, { method: 'POST' })
 
-export const submitExam = (courseSectionId: number, examType: string, fileUrl: string) =>
-  api<ExamPaper>(`${T}/exams`, { method: 'POST', body: { courseSectionId, examType, fileUrl: fileUrl.trim() } })
+export const submitExam = (courseSectionId: number, examType: string, fileUrl: string, files: File[]) => {
+  const body = { courseSectionId, examType, fileUrl: fileUrl.trim() || null }
+  return api<ExamPaper>(`${T}/exams`, { method: 'POST', body: files.length > 0 ? formOf(body, files) : body })
+}
 
 // ---------- hooks ----------
 

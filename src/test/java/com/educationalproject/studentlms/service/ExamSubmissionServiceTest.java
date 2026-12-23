@@ -43,6 +43,7 @@ class ExamSubmissionServiceTest {
 
     private static final String EMAIL = "teacher@uni.edu";
 
+    @Mock StoredFileService storedFiles;
     @Mock UserRepository userRepository;
     @Mock TeacherRepository teacherRepository;
     @Mock CourseSectionRepository courseSectionRepository;
@@ -127,7 +128,7 @@ class ExamSubmissionServiceTest {
 
         assertThatThrownBy(() -> service.submit(EMAIL, submitRequest(5, examType, "https://f")))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("examType and fileUrl are required");
+                .hasMessageContaining("examType is required");
         verify(examRepository, never()).save(any());
     }
 
@@ -139,7 +140,7 @@ class ExamSubmissionServiceTest {
 
         assertThatThrownBy(() -> service.submit(EMAIL, submitRequest(5, "FINAL", fileUrl)))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("examType and fileUrl are required");
+                .hasMessageContaining("An exam paper needs a file or a fileUrl");
     }
 
     @Test

@@ -259,7 +259,7 @@ details summary { cursor: pointer; color: var(--accent); margin-top: 0.5rem; }
 .submit-form { margin-top: 0.75rem; border-top: 1px solid var(--border); padding-top: 0.75rem; }
 .submission { margin-top: 0.5rem; }
 /* The chosen files are listed below it, so the browser's own "No file chosen" would mislead. */
-.submit-form input[type="file"] { color: transparent; }
+.file-picker input[type="file"] { color: transparent; }
 .files { margin: 0.25rem 0 0.75rem; padding-left: 1.25rem; overflow-wrap: anywhere; }
 .stars { display: flex; gap: 0.15rem; margin: 0.5rem 0 0.75rem; }
 .star { background: none; color: var(--border); font-size: 1.6rem; line-height: 1; padding: 0.1rem 0.2rem; }

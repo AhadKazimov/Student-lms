@@ -1,4 +1,4 @@
-import { api } from './client'
+import { api, formOf } from './client'
 import type {
   Conversation, FinalGrade, LoginResponse, Material, Me, Message, MessageSlice, MyAssessment, MyEnrollment, MyWaitlist, OpenSection, Page, SectionAttendance, SubmissionResult, TaskLink, TimetableEntry, Transcript, UserSummary,
 } from './types'
@@ -64,13 +64,8 @@ export const dropCourse = (courseSectionId: number) =>
   api<void>('/api/student/drop', { method: 'POST', body: { courseSectionId } })
 
 export const submitWork = (assessmentId: number, answer: { fileUrl?: string; textAnswer?: string }, files: File[] = []) => {
-  if (files.length === 0) return api<SubmissionResult>('/api/student/submit', { method: 'POST', body: { assessmentId, ...answer } })
-  const form = new FormData()
-  form.append('assessmentId', String(assessmentId))
-  if (answer.textAnswer) form.append('textAnswer', answer.textAnswer)
-  if (answer.fileUrl) form.append('fileUrl', answer.fileUrl)
-  files.forEach((f) => form.append('files', f))
-  return api<SubmissionResult>('/api/student/submit', { method: 'POST', body: form })
+  const body = { assessmentId, ...answer }
+  return api<SubmissionResult>('/api/student/submit', { method: 'POST', body: files.length > 0 ? formOf(body, files) : body })
 }
 
 export const rateTeacher = (teacherId: number, courseSectionId: number, rating: number, comment: string) =>

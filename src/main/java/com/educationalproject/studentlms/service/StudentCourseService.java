@@ -56,7 +56,7 @@ public class StudentCourseService {
     private final WaitlistService waitlist;
     private final com.educationalproject.studentlms.repository.WaitlistRepository waitlistRepository;
 
-    private final SubmissionFileService submissionFiles;
+    private final StoredFileService storedFiles;
 
     public StudentCourseService(UserRepository userRepository,
                                 StudentRepository studentRepository,
@@ -69,8 +69,8 @@ public class StudentCourseService {
                                 DropDeadline dropDeadline,
                                 WaitlistService waitlist,
                                 com.educationalproject.studentlms.repository.WaitlistRepository waitlistRepository,
-                                SubmissionFileService submissionFiles) {
-        this.submissionFiles = submissionFiles;
+                                StoredFileService storedFiles) {
+        this.storedFiles = storedFiles;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.enrollmentRepository = enrollmentRepository;
@@ -198,7 +198,7 @@ public class StudentCourseService {
                 .findByStudentInSection(student.getId(), courseSectionId).stream()
                 .collect(Collectors.toMap(s -> s.getAssessment().getId(), Function.identity(), (a, b) -> a));
 
-        Map<Integer, List<FileRef>> files = submissionFiles.of(submissions.values().stream().map(Submission::getId).toList());
+        Map<Integer, List<FileRef>> files = storedFiles.ofSubmissions(submissions.values().stream().map(Submission::getId).toList());
 
         return assessmentRepository.findByCourseSectionId(courseSectionId).stream()
                 .sorted(Comparator.comparing(Assessment::getDueDate, Comparator.nullsLast(Comparator.naturalOrder()))

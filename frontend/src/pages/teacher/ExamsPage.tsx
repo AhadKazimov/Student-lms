@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { submitExam, tkeys, useExams, useTeacherSections } from '../../api/teacherApi'
+import { FileList } from '../../components/FileList'
+import { FilePicker } from '../../components/FilePicker'
 import { QueryState } from '../../components/QueryState'
 import { label } from '../../lib/format'
 import { t } from '../../i18n'
@@ -24,7 +26,10 @@ export function ExamsPage() {
                 <tr key={e.examId}>
                   <td>{e.courseCode}</td>
                   <td>{label(e.examType)}</td>
-                  <td><a href={e.fileUrl} target="_blank" rel="noreferrer">{t('common.open')}</a></td>
+                  <td>
+                    {e.fileUrl && <a href={e.fileUrl} target="_blank" rel="noreferrer">{t('common.open')}</a>}
+                    <FileList files={e.files} />
+                  </td>
                   <td><span className={`status exam-${e.status.toLowerCase()}`}>{label(e.status)}</span></td>
                   <td>{e.adminComment ?? ''}</td>
                 </tr>
@@ -43,9 +48,10 @@ function SendForm() {
   const [sectionId, setSectionId] = useState('')
   const [type, setType] = useState('MIDTERM')
   const [link, setLink] = useState('')
+  const [files, setFiles] = useState<File[]>([])
   const mutation = useMutation({
-    mutationFn: () => submitExam(Number(sectionId), type, link),
-    onSuccess: async () => { setLink(''); await queryClient.invalidateQueries({ queryKey: tkeys.exams }) },
+    mutationFn: () => submitExam(Number(sectionId), type, link, files),
+    onSuccess: async () => { setLink(''); setFiles([]); await queryClient.invalidateQueries({ queryKey: tkeys.exams }) },
   })
   const badLink = link.trim() !== '' && !/^https?:\/\/\S+$/i.test(link.trim())
 
@@ -71,6 +77,9 @@ function SendForm() {
           {EXAM_TYPES.map((x) => <option key={x} value={x}>{label(x)}</option>)}
         </select>
       </label>
+      <div className="span-2">
+        <FilePicker files={files} disabled={mutation.isPending} onChange={(next) => { mutation.reset(); setFiles(next) }} />
+      </div>
       <label className="span-2">
         {t('exams.link')}
         <input type="url" placeholder="https://…" value={link} onChange={(e) => { mutation.reset(); setLink(e.target.value) }} />
@@ -79,7 +88,7 @@ function SendForm() {
       {mutation.isError && <p className="error span-2" role="alert">{mutation.error.message}</p>}
       {mutation.isSuccess && <p className="ok-text span-2" role="status">{t('exams.sentOk')}</p>}
       <div className="span-2">
-        <button type="submit" disabled={!sectionId || !link.trim() || badLink || mutation.isPending}>
+        <button type="submit" disabled={!sectionId || (!link.trim() && files.length === 0) || badLink || mutation.isPending}>
           {mutation.isPending ? t('exams.sending') : t('exams.send')}
         </button>
       </div>

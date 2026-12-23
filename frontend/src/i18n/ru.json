@@ -449,7 +449,7 @@
   "col.adminComment": "Комментарий администратора",
   "common.open": "Открыть",
   "exams.sendTitle": "Отправить экзаменационный билет",
-  "exams.link": "Ссылка на билет",
+  "exams.link": "Ссылка на билет (необязательно)",
   "exams.sentOk": "Отправлено на проверку.",
   "exams.sending": "Отправка…",
   "exams.send": "Отправить на проверку",
@@ -841,5 +841,7 @@
   "files.empty": "Файл пустой: {name}",
   "files.tooLarge": "Файл больше 10 МБ: {name}",
   "files.mb": "МБ",
-  "files.kb": "КБ"
+  "files.kb": "КБ",
+  "files.attached": "Прикреплённые файлы",
+  "files.removedOnSave": "Убранные файлы будут удалены при сохранении."
 }

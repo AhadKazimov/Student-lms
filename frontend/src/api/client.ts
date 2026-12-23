@@ -85,6 +85,18 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
   return res
 }
 
+/** The fields and files as a form; empty fields are left out, and a list is sent as one field per value. */
+export function formOf(fields: Record<string, string | number | number[] | null | undefined>, files: File[]): FormData {
+  const form = new FormData()
+  for (const [name, value] of Object.entries(fields)) {
+    for (const v of Array.isArray(value) ? value : [value]) {
+      if (v !== null && v !== undefined && v !== '') form.append(name, String(v))
+    }
+  }
+  files.forEach((f) => form.append('files', f))
+  return form
+}
+
 /** A file's content, for saving on the computer. */
 export const fetchFile = async (path: string): Promise<Blob> => (await send(path, {})).blob()
 

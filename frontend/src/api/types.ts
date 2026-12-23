@@ -120,7 +120,7 @@ export interface MyWaitlist {
   waiting: number
 }
 
-/** A file handed in with a submission; its content is at /api/submission-files/{id}. */
+/** A file of a submission, a material or an exam paper; its content is at /api/files/{id}. */
 export interface FileRef {
   id: number
   name: string
@@ -158,6 +158,7 @@ export interface Material {
   description: string | null
   fileUrl: string | null
   materialType: string | null
+  files: FileRef[]
   courseSectionCode: string
   /** Only in a teacher's own list: send it back when editing. */
   version?: number | null

@@ -433,7 +433,7 @@
   "col.adminComment": "Administratorun şərhi",
   "common.open": "Aç",
   "exams.sendTitle": "İmtahan sualı göndər",
-  "exams.link": "Suala keçid",
+  "exams.link": "Suala keçid (istəyə bağlı)",
   "exams.sentOk": "Yoxlamaya göndərildi.",
   "exams.sending": "Göndərilir…",
   "exams.send": "Yoxlamaya göndər",
@@ -809,5 +809,7 @@
   "files.empty": "Fayl boşdur: {name}",
   "files.tooLarge": "Fayl 10 MB-dan böyükdür: {name}",
   "files.mb": "MB",
-  "files.kb": "KB"
+  "files.kb": "KB",
+  "files.attached": "Əlavə olunmuş fayllar",
+  "files.removedOnSave": "Çıxardığınız fayllar yadda saxlayanda silinəcək."
 }

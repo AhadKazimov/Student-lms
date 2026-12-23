@@ -3,7 +3,7 @@ package com.educationalproject.studentlms.service;
 import com.educationalproject.studentlms.entity.Assessment;
 import com.educationalproject.studentlms.entity.CourseSection;
 import com.educationalproject.studentlms.entity.Student;
-import com.educationalproject.studentlms.entity.SubmissionFile;
+import com.educationalproject.studentlms.entity.StoredFile;
 import com.educationalproject.studentlms.entity.Teacher;
 import com.educationalproject.studentlms.entity.TeacherCourseSection;
 import com.educationalproject.studentlms.entity.User;
@@ -34,13 +34,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Files handed in with work, over HTTP through the real security rules, against the configured MySQL database.
+ * Files of handed-in work, materials and exam papers, over HTTP through the real security rules, against the configured MySQL database.
  * Everything runs in one test transaction that is rolled back.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
-class SubmissionFilesTest {
+class StoredFilesTest {
 
     static final byte[] PDF = {'%', 'P', 'D', 'F', 0, 1, (byte) 0xFF};
 
@@ -90,14 +90,14 @@ class SubmissionFilesTest {
                 .header("Authorization", token(ali.getUser())));
     }
 
-    private List<SubmissionFile> saved() {
+    private List<StoredFile> saved() {
         f.flushAndClear();
-        return em.createQuery("select x from SubmissionFile x where x.submission.assessment.id = :id order by x.id",
-                SubmissionFile.class).setParameter("id", homework.getId()).getResultList();
+        return em.createQuery("select x from StoredFile x where x.submission.assessment.id = :id order by x.id",
+                StoredFile.class).setParameter("id", homework.getId()).getResultList();
     }
 
     private ResultActions open(Integer id, User user) throws Exception {
-        return mvc.perform(get("/api/submission-files/" + id).header("Authorization", token(user)));
+        return mvc.perform(get("/api/files/" + id).header("Authorization", token(user)));
     }
 
     @Test
@@ -105,8 +105,8 @@ class SubmissionFilesTest {
         submit(file("C:\\work\\Tapşırıq 1.PDF", PDF), file("notes.txt", "hi".getBytes(StandardCharsets.UTF_8)))
                 .andExpect(status().isOk());
 
-        List<SubmissionFile> files = saved();
-        assertThat(files).extracting(SubmissionFile::getFileName).containsExactly("Tapşırıq 1.PDF", "notes.txt");
+        List<StoredFile> files = saved();
+        assertThat(files).extracting(StoredFile::getFileName).containsExactly("Tapşırıq 1.PDF", "notes.txt");
         Integer id = files.get(0).getId();
 
         for (User reader : List.of(ali.getUser(), teacher.getUser())) {
@@ -120,7 +120,7 @@ class SubmissionFilesTest {
         for (User stranger : List.of(other.getUser(), otherTeacher.getUser(), admin)) {
             open(id, stranger).andExpect(status().isForbidden());
         }
-        mvc.perform(get("/api/submission-files/" + id)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/files/" + id)).andExpect(status().isUnauthorized());
         open(0, ali.getUser()).andExpect(status().isBadRequest());
 
         mvc.perform(get("/api/student/assessments/" + section.getId()).header("Authorization", token(ali.getUser())))
@@ -141,7 +141,7 @@ class SubmissionFilesTest {
         submit(good, file("page.html", PDF)).andExpect(status().isBadRequest());
         submit(good, file("noextension", PDF)).andExpect(status().isBadRequest());
         submit(good, file("empty.pdf", new byte[0])).andExpect(status().isBadRequest());
-        submit(good, file("big.pdf", new byte[SubmissionFileService.MAX_BYTES + 1])).andExpect(status().isBadRequest());
+        submit(good, file("big.pdf", new byte[StoredFileService.MAX_BYTES + 1])).andExpect(status().isBadRequest());
         submit(good, good, good, good, good, good).andExpect(status().isBadRequest());
         submit().andExpect(status().isBadRequest());
         assertThat(saved()).isEmpty();
@@ -151,9 +151,102 @@ class SubmissionFilesTest {
         assertThat(saved()).hasSize(1);
     }
 
+    private ResultActions send(org.springframework.http.HttpMethod method, String path, User user,
+                               java.util.Map<String, String> fields, MockMultipartFile... files) throws Exception {
+        MockMultipartHttpServletRequestBuilder request = multipart(method, path);
+        for (MockMultipartFile x : files) {
+            request.file(x);
+        }
+        fields.forEach(request::param);
+        return mvc.perform(request.header("Authorization", token(user)));
+    }
+
+    private static Integer read(ResultActions result, String path) throws Exception {
+        return com.jayway.jsonpath.JsonPath.read(result.andReturn().getResponse().getContentAsString(), path);
+    }
+
+    @Test
+    void materialFilesAreForTheSection() throws Exception {
+        var post = org.springframework.http.HttpMethod.POST;
+        var put = org.springframework.http.HttpMethod.PUT;
+        Student outsider = f.student("Outsider");
+        var fields = java.util.Map.of("courseSectionId", section.getId().toString(), "title", "Week 1");
+        send(post, "/api/teacher/materials", otherTeacher.getUser(), fields, file("a.pdf", PDF)).andExpect(status().isForbidden());
+        ResultActions posted = send(post, "/api/teacher/materials", teacher.getUser(), fields, file("a.pdf", PDF), file("b.pdf", PDF))
+                .andExpect(status().isOk());
+        Integer material = read(posted, "$.materialId");
+        Integer a = read(posted, "$.files[0].id");
+        Integer version = read(posted, "$.version");
+        f.flushAndClear();
+
+        open(a, teacher.getUser()).andExpect(status().isOk()).andExpect(content().bytes(PDF));
+        open(a, ali.getUser()).andExpect(status().isOk());
+        for (User stranger : List.of(outsider.getUser(), otherTeacher.getUser(), admin)) {
+            open(a, stranger).andExpect(status().isForbidden());
+        }
+        mvc.perform(get("/api/student/materials/" + section.getId()).header("Authorization", token(ali.getUser())))
+                .andExpect(jsonPath("$[0].files[1].name").value("b.pdf"));
+
+        // Taking one away and adding one counts as a change: the version an older screen has no longer works.
+        String path = "/api/teacher/materials/" + material;
+        var edit = java.util.Map.of("title", "Week 1", "version", version.toString(), "removeFiles", a.toString());
+        send(put, path, otherTeacher.getUser(), edit).andExpect(status().isForbidden());
+        ResultActions edited = send(put, path, teacher.getUser(), edit, file("c.pdf", PDF)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.files.length()").value(2))
+                .andExpect(jsonPath("$.files[0].name").value("b.pdf"))
+                .andExpect(jsonPath("$.files[1].name").value("c.pdf"));
+        Integer newer = read(edited, "$.version");
+        assertThat(newer).isGreaterThan(version);
+        f.flushAndClear();
+        assertThat(DbFixture.versionOf(em, com.educationalproject.studentlms.entity.Material.class, material)).isEqualTo(newer);
+        send(put, path, teacher.getUser(), edit).andExpect(status().isConflict());
+        open(a, teacher.getUser()).andExpect(status().isBadRequest());
+
+        // Two are attached, so four more are too many; and a file of something else cannot be taken away here.
+        var again = java.util.Map.of("title", "Week 1", "version", newer.toString());
+        send(put, path, teacher.getUser(), again, file("1.pdf", PDF), file("2.pdf", PDF), file("3.pdf", PDF), file("4.pdf", PDF))
+                .andExpect(status().isBadRequest());
+        send(put, path, teacher.getUser(), java.util.Map.of("title", "Week 1", "version", newer.toString(), "removeFiles", a.toString()))
+                .andExpect(status().isBadRequest());
+        // An edit without files, as JSON, leaves them alone.
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(path)
+                        .contentType("application/json").content("{\"title\":\"Renamed\",\"version\":" + newer + "}")
+                        .header("Authorization", token(teacher.getUser())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.files.length()").value(2));
+
+        Integer c = read(edited, "$.files[1].id");
+        f.flushAndClear(); // each real request has its own session
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(path)
+                .header("Authorization", token(teacher.getUser()))).andExpect(status().isOk());
+        f.flushAndClear();
+        assertThat(em.find(StoredFile.class, c)).isNull();
+        assertThat(em.find(com.educationalproject.studentlms.entity.StoredFileContent.class, c)).isNull();
+    }
+
+    @Test
+    void examPapersAreForTheirTeacherAndTheAdmins() throws Exception {
+        var post = org.springframework.http.HttpMethod.POST;
+        Teacher colleague = f.teacher("Colleague");
+        f.persist(new TeacherCourseSection(), t -> { t.setTeacher(colleague); t.setCourseSection(section); });
+        User registrar = f.user("Registrar", User.Role.REGISTRAR);
+        var fields = java.util.Map.of("courseSectionId", section.getId().toString(), "examType", "final");
+        send(post, "/api/teacher/exams", teacher.getUser(), fields).andExpect(status().isBadRequest());
+        Integer id = read(send(post, "/api/teacher/exams", teacher.getUser(), fields, file("final.docx", PDF))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.examType").value("FINAL")), "$.files[0].id");
+        f.flushAndClear();
+
+        open(id, teacher.getUser()).andExpect(status().isOk()).andExpect(content().bytes(PDF));
+        open(id, admin).andExpect(status().isOk());
+        for (User stranger : List.of(ali.getUser(), colleague.getUser(), otherTeacher.getUser(), registrar)) {
+            open(id, stranger).andExpect(status().isForbidden());
+        }
+        mvc.perform(get("/api/admin/exams?status=PENDING").header("Authorization", token(admin)))
+                .andExpect(jsonPath("$[*].files[?(@.id == " + id + ")].name").value("final.docx"));
+    }
+
     @Test
     void aFileOfTheLargestSizeIsKeptWhole() throws Exception {
-        byte[] big = new byte[SubmissionFileService.MAX_BYTES];
+        byte[] big = new byte[StoredFileService.MAX_BYTES];
         big[big.length - 1] = 7;
         submit(file("big.zip", big)).andExpect(status().isOk());
         byte[] back = open(saved().get(0).getId(), teacher.getUser()).andReturn().getResponse().getContentAsByteArray();

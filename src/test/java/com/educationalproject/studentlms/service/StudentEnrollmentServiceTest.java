@@ -42,6 +42,7 @@ class StudentEnrollmentServiceTest {
 
     private static final String EMAIL = "student@uni.edu";
 
+    @Mock StoredFileService storedFiles;
     @Mock UserRepository userRepository;
     @Mock StudentRepository studentRepository;
     @Mock CourseSectionRepository courseSectionRepository;

@@ -135,7 +135,8 @@ describe('course page', () => {
     studentBackend({
       'GET /api/student/assessments/1': () => ok([]),
       'GET /api/student/materials/1': () => ok([{ materialId: 1, title: 'Week 1 slides', description: 'Intro',
-        fileUrl: 'https://x.test/w1.pdf', materialType: 'LECTURE', courseSectionCode: 'A' }]),
+        fileUrl: 'https://x.test/w1.pdf', materialType: 'LECTURE', courseSectionCode: 'A',
+        files: [{ id: 3, name: 'exercises.zip', size: 2048 }] }]),
       'GET /api/student/grade/1': () => ok({ studentId: 1, courseSectionId: 1, finalGrade: 26.1, letterGrade: 'F', gradedPercent: 87, gradedLetter: 'B',
         breakdown: [{ title: 'Midterm', type: 'MIDTERM', score: 87, maxPoints: 100, weight: 30, contribution: 26.1, status: 'GRADED' },
                     { title: 'Final', type: 'FINAL', score: null, maxPoints: 100, weight: 70, contribution: 0, status: 'NOT_SUBMITTED' }] }),
@@ -145,6 +146,7 @@ describe('course page', () => {
 
     await user.click(await screen.findByRole('tab', { name: 'Materials' }))
     expect(await screen.findByRole('link', { name: 'Week 1 slides' })).toHaveAttribute('href', 'https://x.test/w1.pdf')
+    expect(screen.getByRole('button', { name: 'Download exercises.zip' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('tab', { name: 'Grade' }))
     // Mid-term: the grade on graded work leads; the total so far (ungraded work as 0) has no alarming letter.

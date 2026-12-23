@@ -220,6 +220,40 @@ describe('assessments tab', () => {
 })
 
 describe('materials tab', () => {
+  it('posts files, and removes one while adding another', async () => {
+    const slides = { materialId: 4, title: 'Week 1', description: null, fileUrl: null, materialType: null, courseSectionCode: 'A', version: 3,
+      files: [{ id: 21, name: 'old.pdf', size: 2048 }, { id: 22, name: 'keep.pdf', size: 2048 }] }
+    const server = teacherBackend({
+      'GET /api/teacher/sections/1/materials': () => ok([slides]),
+      'POST /api/teacher/materials': () => ok({}),
+      'PUT /api/teacher/materials/4': () => ok({}),
+    })
+    renderApp('/sections/1?tab=materials')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Post material' }))
+    await user.type(screen.getByLabelText('Title'), 'Week 2')
+    await user.upload(screen.getByLabelText('Attach files'), new File(['x'], 'w2.pptx'))
+    await user.click(screen.getByRole('button', { name: 'Post' }))
+    await vi.waitFor(() => expect(server.calls.some((c) => c.method === 'POST')).toBe(true))
+    const posted = server.calls.find((c) => c.method === 'POST')!.body as FormData
+    expect([posted.get('courseSectionId'), posted.get('title'), posted.has('fileUrl')]).toEqual(['1', 'Week 2', false])
+    expect((posted.get('files') as File).name).toBe('w2.pptx')
+
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    const form = screen.getByRole('form', { name: 'Edit material' })
+    await user.click(within(form).getByRole('button', { name: 'Remove old.pdf' }))
+    // One is still attached, so four more fit.
+    await user.upload(within(form).getByLabelText('Attach files'), [1, 2, 3, 4, 5].map((n) => new File(['x'], `n${n}.pdf`)))
+    expect(within(form).getByText('You can attach at most 5 files.')).toBeInTheDocument()
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }))
+    await vi.waitFor(() => expect(server.calls.some((c) => c.method === 'PUT')).toBe(true))
+    const put = server.calls.find((c) => c.method === 'PUT')!.body as FormData
+    expect(put.getAll('removeFiles')).toEqual(['21'])
+    expect(put.get('version')).toBe('3')
+    expect(put.getAll('files')).toHaveLength(4)
+  })
+
   it('posts a link and checks it', async () => {
     const server = teacherBackend({
       'GET /api/teacher/sections/1/materials': () => ok([]),
@@ -304,15 +338,15 @@ describe('grading', () => {
       const server = teacherBackend({
         'GET /api/teacher/assessments/1/submissions': () => ok(data([row(2, 'Leyla Mammadova', { submissionId: 11, status: 'SUBMITTED',
           submittedAt: '2026-09-12T10:00:00', files: [{ id: 7, name: 'essay.pdf', size: 2411724 }, { id: 8, name: 'gone.zip', size: 10 }] })])),
-        'GET /api/submission-files/7': () => ok('content'),
-        'GET /api/submission-files/8': () => fail(403, 'You cannot open this file'),
+        'GET /api/files/7': () => ok('content'),
+        'GET /api/files/8': () => fail(403, 'You cannot open this file'),
       })
       renderApp('/grading/1')
       const user = userEvent.setup()
       expect(await screen.findByText('2.3 MB')).toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Download essay.pdf' }))
       await vi.waitFor(() => expect(names).toEqual(['essay.pdf']))
-      expect(server.calls.find((c) => c.path === '/api/submission-files/7')?.headers.Authorization).toMatch(/^Bearer /)
+      expect(server.calls.find((c) => c.path === '/api/files/7')?.headers.Authorization).toMatch(/^Bearer /)
       await user.click(screen.getByRole('button', { name: 'Download gone.zip' }))
       expect(await screen.findByText('You cannot open this file')).toBeInTheDocument()
     } finally {
@@ -429,9 +463,30 @@ describe('grading with the keyboard', () => {
 })
 
 describe('exam papers and ratings', () => {
+  it('sends a paper as a file, without a link', async () => {
+    const server = teacherBackend({
+      'GET /api/teacher/exams': () => ok([{ examId: 1, courseSectionId: 1, courseCode: 'CS101', teacherId: 1, examType: 'MIDTERM',
+        fileUrl: null, files: [{ id: 5, name: 'midterm.docx', size: 4096 }], status: 'PENDING', adminComment: null }]),
+      'POST /api/teacher/exams': () => ok({}),
+    })
+    renderApp('/exams')
+    const user = userEvent.setup()
+    expect(await screen.findByRole('button', { name: 'Download midterm.docx' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Open' })).not.toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Section'), '1')
+    expect(screen.getByRole('button', { name: 'Send for review' })).toBeDisabled()
+    await user.upload(screen.getByLabelText('Attach files'), new File(['x'], 'final.pdf'))
+    await user.click(screen.getByRole('button', { name: 'Send for review' }))
+    expect(await screen.findByText('Sent for review.')).toBeInTheDocument()
+    const form = server.calls.find((c) => c.method === 'POST')!.body as FormData
+    expect([form.get('examType'), form.has('fileUrl'), (form.get('files') as File).name]).toEqual(['MIDTERM', false, 'final.pdf'])
+    expect(screen.queryByText('final.pdf')).not.toBeInTheDocument()
+  })
+
   it('sends a paper and lists papers with the admin comment', async () => {
     let papers: ExamPaper[] = [{ examId: 1, courseSectionId: 1, courseCode: 'CS101', teacherId: 1, examType: 'MIDTERM',
-      fileUrl: 'https://x.test/m.pdf', status: 'REJECTED', adminComment: 'Question 3 is unclear' }]
+      fileUrl: 'https://x.test/m.pdf', files: [], status: 'REJECTED', adminComment: 'Question 3 is unclear' }]
     const server = teacherBackend({
       'GET /api/teacher/exams': () => ok(papers),
       'POST /api/teacher/exams': () => {
@@ -445,7 +500,7 @@ describe('exam papers and ratings', () => {
     expect(await screen.findByText('Question 3 is unclear')).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('Section'), '1')
     await user.selectOptions(screen.getByLabelText('Type'), 'FINAL')
-    await user.type(screen.getByLabelText('Link to the paper'), 'https://x.test/final.pdf')
+    await user.type(screen.getByLabelText('Link to the paper (optional)'), 'https://x.test/final.pdf')
     await user.click(screen.getByRole('button', { name: 'Send for review' }))
 
     expect(await screen.findByText('Sent for review.')).toBeInTheDocument()
