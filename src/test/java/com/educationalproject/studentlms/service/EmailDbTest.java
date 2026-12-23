@@ -297,6 +297,35 @@ class EmailDbTest {
     }
 
     @Test
+    void aFirstGradeIsEmailedWithoutTheScoreAndACorrectionIsNot() {
+        settings.update(leyla.getUser().getEmail(), new UpdateEmailSettings(List.of("WORK_GRADED")));
+        em.find(User.class, ali.getUser().getId()).setLanguage("ru");
+        var exam = f.assessment(a, "Final in class", "10");
+        em.flush();
+        GradeSubmissionRequest r = new GradeSubmissionRequest();
+        r.setAssessmentId(exam.getId());
+        r.setStudentId(leyla.getId());
+        r.setScore(new BigDecimal("7.25"));
+        r.setFeedback("Careful with signs");
+        submissions.grade(teacherEmail, r);
+        r.setStudentId(ali.getId());
+        var graded = submissions.grade(teacherEmail, r);
+
+        GradeSubmissionRequest again = new GradeSubmissionRequest();
+        again.setSubmissionId(graded.getSubmissionId());
+        again.setVersion(graded.getVersion());
+        again.setScore(new BigDecimal("8"));
+        submissions.grade(teacherEmail, again);
+
+        assertThat(queuedFor(ali.getUser(), EmailKind.WORK_GRADED)).as("a correction sends no email").singleElement().satisfies(e -> {
+            assertThat(e.getSubject()).isEqualTo("Оценено: Final in class (" + a.getCourse().getCourseCode() + ")");
+            assertThat(e.getBody()).contains("/courses/" + a.getId() + "?tab=assessments&assessment=" + exam.getId())
+                    .doesNotContain("7.25").doesNotContain("signs").doesNotContain("Your teacher");
+        });
+        assertThat(queuedFor(leyla.getUser())).as("turned off").isEmpty();
+    }
+
+    @Test
     void aNewAssessmentReachesStudentsWhoHaveNotTurnedItOff() {
         settings.update(leyla.getUser().getEmail(), new UpdateEmailSettings(List.of("NEW_ASSESSMENT")));
         CreateAssessmentRequest r = new CreateAssessmentRequest();
@@ -483,7 +512,7 @@ class EmailDbTest {
         var s = settings.update(ali.getUser().getEmail(), new UpdateEmailSettings(List.of("absent", "NEW_MESSAGE")));
         assertThat(s.emailEnabled()).isTrue();
         assertThat(s.kinds()).extracting(EmailSettingsService.KindSetting::kind)
-                .containsExactly("ACCOUNT_CODE", "GRADES_AVAILABLE", "NEW_ASSESSMENT", "ANNOUNCEMENT", "DUE_SOON", "ABSENT", "ATTENDANCE_WARNING", "WAITLIST_ENROLLED", "NEW_MESSAGE");
+                .containsExactly("ACCOUNT_CODE", "GRADES_AVAILABLE", "WORK_GRADED", "NEW_ASSESSMENT", "ANNOUNCEMENT", "DUE_SOON", "ABSENT", "ATTENDANCE_WARNING", "WAITLIST_ENROLLED", "NEW_MESSAGE");
         assertThat(s.kinds()).filteredOn(k -> !k.on()).extracting(EmailSettingsService.KindSetting::kind)
                 .containsExactlyInAnyOrder("ABSENT", "NEW_MESSAGE");
         // Turning one back on.

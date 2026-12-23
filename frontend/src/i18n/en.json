@@ -847,5 +847,15 @@
   "grading.remove": "Remove grade",
   "grading.removeQ": "Remove this grade? The student can hand work in again.",
   "grading.removedFor": "Grade removed: {name}",
-  "tasks.enterGrades": "Enter grades"
+  "tasks.enterGrades": "Enter grades",
+  "emailKind.WORK_GRADED": "Your work in a course was graded",
+  "enum.WORK_GRADED": "Work graded",
+  "results.title": "Class results: average {average} / {max}",
+  "results.basis": "{graded} of {total} students graded.",
+  "results.average": "Average",
+  "results.median": "Median",
+  "results.highest": "Highest",
+  "results.lowest": "Lowest",
+  "results.spread": "Students by score, as a percentage of the maximum",
+  "results.students": "Students"
 }

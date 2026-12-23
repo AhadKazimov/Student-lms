@@ -847,5 +847,15 @@
   "grading.remove": "Qiyməti sil",
   "grading.removeQ": "Bu qiymət silinsin? Tələbə yenidən iş təhvil verə biləcək.",
   "grading.removedFor": "Qiymət silindi: {name}",
-  "tasks.enterGrades": "Qiymətləri daxil et"
+  "tasks.enterGrades": "Qiymətləri daxil et",
+  "emailKind.WORK_GRADED": "Kurs üzrə işiniz qiymətləndirildi",
+  "enum.WORK_GRADED": "İş qiymətləndirildi",
+  "results.title": "Qrupun nəticələri: orta bal {average} / {max}",
+  "results.basis": "{total} tələbədən {graded} nəfəri qiymətləndirilib.",
+  "results.average": "Orta bal",
+  "results.median": "Median",
+  "results.highest": "Ən yüksək",
+  "results.lowest": "Ən aşağı",
+  "results.spread": "Tələbələrin bala görə bölgüsü (maksimumun faizi ilə)",
+  "results.students": "Tələbələr"
 }

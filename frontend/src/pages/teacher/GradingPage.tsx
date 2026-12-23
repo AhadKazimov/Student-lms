@@ -7,6 +7,7 @@ import { ConfirmButton } from '../../components/ConfirmButton'
 import { FileList } from '../../components/FileList'
 import { QueryState } from '../../components/QueryState'
 import { FormError } from '../../components/FormError'
+import { ClassResults } from './ClassResults'
 import { ScoreUpload } from './ScoreUpload'
 import { useDraft } from '../../lib/useDraft'
 import { dateTime, label, num } from '../../lib/format'
@@ -47,6 +48,7 @@ export function GradingPage() {
                 {d.assessment.dueDate && <> · {t('dash.due', { when: dateTime(d.assessment.dueDate) })}</>}
                 {' · '}{t('grading.counts', { submitted: d.assessment.submitted, graded: d.assessment.graded + d.assessment.gradedWithoutWork })}
               </p>
+              <ClassResults d={d} />
               {d.rows.length > 0 && (
                 <ScoreUpload d={d} onSaved={(message) => { setLastSaved(message); setUploads((n) => n + 1) }} />
               )}

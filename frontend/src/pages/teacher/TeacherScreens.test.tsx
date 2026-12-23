@@ -431,6 +431,27 @@ describe('grading', () => {
     expect(within(screen.getByRole('article', { name: 'Nobody Here' })).getByText('Nothing submitted')).toBeInTheDocument()
   })
 
+  it('shows how the class did once someone is graded', async () => {
+    let score: number | null = null
+    teacherBackend({
+      'GET /api/teacher/assessments/1/submissions': () => ok(data([
+        row(1, 'Ali Valiyev', score === null ? {} : { submissionId: 10, status: 'GRADED', score, submittedAt: '2026-09-10T10:00:00' }),
+        row(2, 'Leyla Mammadova', score === null ? {} : { submissionId: 11, status: 'GRADED', score: 30, submittedAt: '2026-09-10T10:00:00' }),
+        row(3, 'Nobody Here')])),
+    })
+    const { unmount } = renderApp('/grading/1')
+    await screen.findByText('Upload scores from a spreadsheet')
+    expect(screen.queryByText(/Class results/)).not.toBeInTheDocument()
+    unmount()
+
+    score = 45
+    renderApp('/grading/1')
+    await userEvent.setup().click(await screen.findByText('Class results: average 37.5 / 50'))
+    expect(screen.getByText('2 of 3 students graded.')).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: '90–100% 1' })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: '70–79% 0' })).toBeInTheDocument()
+  })
+
   it('opened from a task in a message, shows and marks that student even when already graded', async () => {
     teacherBackend({
       'GET /api/teacher/assessments/1/submissions': () => ok(data([

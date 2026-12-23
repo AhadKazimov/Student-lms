@@ -30,6 +30,7 @@ public class SubmissionService {
 
     private final AuditService audit;
     private final StoredFileService files;
+    private final com.educationalproject.studentlms.mail.Notifications notifications;
 
     public SubmissionService(UserRepository userRepository,
                              StudentRepository studentRepository,
@@ -40,7 +41,9 @@ public class SubmissionService {
                              TeacherCourseSectionRepository teacherCourseSectionRepository,
                              Clock clock,
                              AuditService audit,
-                             StoredFileService files) {
+                             StoredFileService files,
+                             com.educationalproject.studentlms.mail.Notifications notifications) {
+        this.notifications = notifications;
         this.files = files;
         this.audit = audit;
         this.userRepository = userRepository;
@@ -186,6 +189,15 @@ public class SubmissionService {
                     .with("assessmentId", submission.getAssessment().getId())
                     .with("assessment", submission.getAssessment().getTitle())
                     .before(before).after(after));
+        }
+        // Only the first grade: correcting one sends nothing.
+        if (!wasGraded && notifications.on()) {
+            var section = submission.getAssessment().getCourseSection();
+            String title = submission.getAssessment().getTitle();
+            notifications.send(submission.getStudent().getUser(), com.educationalproject.studentlms.mail.EmailKind.WORK_GRADED,
+                    "Graded: " + title + " (" + section.getCourse().getCourseCode() + ")",
+                    "Your teacher graded \"" + title + "\" in " + GradeSubmissionService.courseName(section) + ". Open the course to see your score.",
+                    "/courses/" + sectionId + "?tab=assessments&assessment=" + submission.getAssessment().getId());
         }
 
         return toResponse(submission);

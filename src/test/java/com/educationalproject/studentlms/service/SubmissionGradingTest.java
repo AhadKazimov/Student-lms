@@ -50,6 +50,7 @@ class SubmissionGradingTest {
     @Mock TeacherCourseSectionRepository teacherCourseSectionRepository;
 
     @Mock AuditService audit;
+    @Mock com.educationalproject.studentlms.mail.Notifications notifications;
     @InjectMocks SubmissionService service;
 
     private Submission submission;

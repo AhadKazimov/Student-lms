@@ -411,3 +411,15 @@ button.link.tiny { padding: 0 0.25rem; font-size: 0.75rem; }
 .score-upload > summary { cursor: pointer; font-weight: 600; }
 .score-upload[open] > summary { margin-bottom: 0.75rem; }
 .score-upload .table-wrap { overflow-x: auto; }
+
+/* ---------- class results ---------- */
+.class-results { margin-bottom: 0.75rem; }
+.class-results > summary { margin-top: 0; font-weight: 600; }
+.figures { display: flex; flex-wrap: wrap; gap: 0.5rem 2.5rem; margin: 0.5rem 0 1rem; }
+.figures dd { margin: 0; font-size: 1.35rem; font-weight: 600; }
+.spread { display: table; width: 100%; max-width: 34rem; } /* not the scrolling box other tables become on phones */
+.spread caption { text-align: left; font-weight: 600; padding-bottom: 0.25rem; }
+.spread th[scope='row'] { width: 6.5rem; font-weight: 400; white-space: nowrap; }
+.spread td, .spread th { border: 0; padding-block: 0.2rem; }
+.spread-row { display: flex; align-items: center; gap: 0.5rem; font-variant-numeric: tabular-nums; }
+.spread-bar { height: 0.9rem; background: var(--accent); border-radius: 0 4px 4px 0; }

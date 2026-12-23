@@ -444,6 +444,9 @@ Admin only:
 - **Submitting final grades.** A final grade counts, on the transcript, in the GPA and on the student's course list, only once the teacher has submitted the section's grades. Before that, students see their graded work so far on the course page. Dropped courses never count. The GPA saved on the student is updated when grades are submitted or reopened; reading a transcript never writes anything.
 - **A submitted section is locked** (409): teachers cannot grade, mark attendance, calculate grades or create, edit or delete assessments; students cannot hand in work or enroll; admins cannot drop or reinstate students. Everyone can still read it, and teachers can still post materials. An admin can **reopen** it with a reason.
 
+### Class results
+The grading page sums up each assessment once someone is graded: average, median, highest and lowest score, and how many students are in each range. It counts graded students who are still in the section.
+
 ### Scores from a spreadsheet
 On an assessment's grading page, a teacher can upload the scores of the whole class:
 
@@ -512,7 +515,7 @@ The emails are saved about a minute after the change they are about (the outbox 
 How it works:
 - **An outbox, so mail never holds up work.** An email is written to the `email_outbox` table in the same transaction as the change it is about, like the audit log: a refused change queues nothing. A background job sends waiting emails every minute. A failed send is tried again after 1, 5 and 30 minutes, then every hour, and given up a day after the email was queued. The admin's **Email** page shows what is waiting, sent and failed, and why.
 - **What is sent:**
-  - students: final grades available (when grades are submitted), a new assessment, a new announcement, an assessment due within 24 hours that they have not handed in (once per assessment), marked absent, too many absences in a course (see below), enrolled from a waitlist;
+  - students: final grades available (when grades are submitted), their work graded (the first time only, not when a grade is corrected), a new assessment, a new announcement, an assessment due within 24 hours that they have not handed in (once per assessment), marked absent, too many absences in a course (see below), enrolled from a waitlist;
   - teachers: final grades reopened (with the admin's reason), exam paper approved or rejected, a student left a section (dropped it, or taken out by an admin), a student's absences passed the limit;
   - everyone: a new message, at most one email per conversation per hour;
   - login codes, only when the admin chooses to email them (Users page, new accounts, CSV import). The code is still shown on screen too.
@@ -580,7 +583,7 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 643 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-eight test classes need MySQL running with the settings above:
+Backend: 644 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-eight test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
 - `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `RoleChangeDbTest`, `RegistrarAccessTest`, `ServerLanguageTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `SampleDataDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRulesDbTest` checks that a student cannot be in two sections of one course or two classes at once in a semester. `WaitlistDbTest` checks who may join a waitlist, the order, and that a drop or more capacity enrolls the first in line who still fits. `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.

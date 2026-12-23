@@ -1032,6 +1032,16 @@
    "ru": "Срок сдачи задания «{0}» по курсу {1} — {2}, а вы его ещё не сдали."
   },
   {
+   "en": "Graded: {0} ({1})",
+   "az": "Qiymətləndirildi: {0} ({1})",
+   "ru": "Оценено: {0} ({1})"
+  },
+  {
+   "en": "Your teacher graded \"{0}\" in {1}. Open the course to see your score.",
+   "az": "Müəlliminiz \"{0}\" tapşırığını qiymətləndirdi ({1}). Balınızı görmək üçün kursu açın.",
+   "ru": "Преподаватель оценил задание \"{0}\" по курсу {1}. Откройте курс, чтобы увидеть свой балл."
+  },
+  {
    "en": "New announcement: {0} ({1})",
    "az": "Yeni elan: {0} ({1})",
    "ru": "Новое объявление: {0} ({1})"

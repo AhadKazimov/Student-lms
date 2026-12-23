@@ -883,5 +883,15 @@
   "grading.remove": "Удалить оценку",
   "grading.removeQ": "Удалить эту оценку? Студент снова сможет сдать работу.",
   "grading.removedFor": "Оценка удалена: {name}",
-  "tasks.enterGrades": "Выставить оценки"
+  "tasks.enterGrades": "Выставить оценки",
+  "emailKind.WORK_GRADED": "Ваша работа по курсу оценена",
+  "enum.WORK_GRADED": "Работа оценена",
+  "results.title": "Результаты группы: средний балл {average} / {max}",
+  "results.basis": "Оценено студентов: {graded} из {total}.",
+  "results.average": "Средний балл",
+  "results.median": "Медиана",
+  "results.highest": "Высший балл",
+  "results.lowest": "Низший балл",
+  "results.spread": "Распределение студентов по баллам, в процентах от максимума",
+  "results.students": "Студенты"
 }

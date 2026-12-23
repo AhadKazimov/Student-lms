@@ -6,6 +6,7 @@ import com.educationalproject.studentlms.entity.User;
 public enum EmailKind {
     ACCOUNT_CODE(null, false, "Login codes for your account"),
     GRADES_AVAILABLE(User.Role.STUDENT, true, "Final grades of a course are available"),
+    WORK_GRADED(User.Role.STUDENT, true, "Your work in a course was graded"),
     NEW_ASSESSMENT(User.Role.STUDENT, true, "A new assessment in one of your courses"),
     ANNOUNCEMENT(User.Role.STUDENT, true, "Your teacher posted an announcement"),
     DUE_SOON(User.Role.STUDENT, true, "An assessment is due within 24 hours and you have not handed it in"),

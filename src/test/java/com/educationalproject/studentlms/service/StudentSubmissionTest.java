@@ -75,7 +75,8 @@ class StudentSubmissionTest {
         Clock fixed = Clock.fixed(NOW.atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
         service = new SubmissionService(userRepository, studentRepository, teacherRepository, assessmentRepository,
                 submissionRepository, enrollmentRepository, teacherCourseSectionRepository, fixed, audit,
-                org.mockito.Mockito.mock(StoredFileService.class));
+                org.mockito.Mockito.mock(StoredFileService.class),
+                org.mockito.Mockito.mock(com.educationalproject.studentlms.mail.Notifications.class));
 
         lenient().when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         lenient().when(studentRepository.findByUserId(1)).thenReturn(Optional.of(student));
