@@ -29,6 +29,7 @@ public class SubmissionService {
     private final Clock clock;
 
     private final AuditService audit;
+    private final SubmissionFileService files;
 
     public SubmissionService(UserRepository userRepository,
                              StudentRepository studentRepository,
@@ -38,7 +39,9 @@ public class SubmissionService {
                              EnrollmentRepository enrollmentRepository,
                              TeacherCourseSectionRepository teacherCourseSectionRepository,
                              Clock clock,
-                             AuditService audit) {
+                             AuditService audit,
+                             SubmissionFileService files) {
+        this.files = files;
         this.audit = audit;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
@@ -52,6 +55,13 @@ public class SubmissionService {
 
     @Transactional
     public SubmissionResponse submit(String studentEmail, SubmitAssignmentRequest request) {
+        return submit(studentEmail, request, java.util.List.of());
+    }
+
+    /** Hands in the work with its files: all of it is saved, or none. */
+    @Transactional
+    public SubmissionResponse submit(String studentEmail, SubmitAssignmentRequest request,
+                                     java.util.List<SubmissionFileService.Upload> uploads) {
         User user = userRepository.findByEmail(studentEmail)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + studentEmail));
         Student student = studentRepository.findByUserId(user.getId())
@@ -60,8 +70,9 @@ public class SubmissionService {
         InputValidation.requireValue(request.getAssessmentId(), "assessmentId");
         String fileUrl = InputValidation.optionalText(request.getFileUrl(), "fileUrl", 500);
         String textAnswer = InputValidation.optionalText(request.getTextAnswer(), "textAnswer", 100_000);
-        if (fileUrl == null && textAnswer == null) {
-            throw new IllegalArgumentException("A submission needs a fileUrl or a textAnswer");
+        var checked = SubmissionFileService.check(uploads);
+        if (fileUrl == null && textAnswer == null && checked.isEmpty()) {
+            throw new IllegalArgumentException("A submission needs a file, a fileUrl or a textAnswer");
         }
 
         Assessment assessment = assessmentRepository.findById(request.getAssessmentId())
@@ -86,6 +97,9 @@ public class SubmissionService {
         submission.setSubmittedAt(LocalDateTime.now(clock));
         submission.setStatus("SUBMITTED");
         submission = submissionRepository.save(submission);
+        if (!checked.isEmpty()) {
+            files.store(submission, checked);
+        }
 
         return toResponse(submission);
     }

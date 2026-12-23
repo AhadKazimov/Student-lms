@@ -1,3 +1,5 @@
+import type { FileRef } from './types'
+
 // Shapes of the teacher endpoints' JSON (see TeacherViews.java).
 
 export interface ClassSlot {
@@ -81,6 +83,7 @@ export interface SubmissionRow {
   fileUrl: string | null
   score: number | null
   feedback: string | null
+  files: FileRef[]
   version: number | null
 }
 

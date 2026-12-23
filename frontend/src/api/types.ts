@@ -120,6 +120,13 @@ export interface MyWaitlist {
   waiting: number
 }
 
+/** A file handed in with a submission; its content is at /api/submission-files/{id}. */
+export interface FileRef {
+  id: number
+  name: string
+  size: number
+}
+
 export interface MySubmission {
   submissionId: number
   status: string
@@ -129,6 +136,7 @@ export interface MySubmission {
   feedback: string | null
   fileUrl: string | null
   textAnswer: string | null
+  files: FileRef[]
 }
 
 /** GET /api/student/assessments/{sectionId} */

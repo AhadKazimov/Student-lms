@@ -47,9 +47,44 @@
    "ru": "В сообщении должен быть текст, ссылка на файл или задание"
   },
   {
-   "en": "A submission needs a fileUrl or a textAnswer",
-   "az": "Təhvil verilən işdə fayl keçidi və ya cavab mətni olmalıdır",
-   "ru": "В сданной работе должна быть ссылка на файл или текст ответа"
+   "en": "A submission needs a file, a fileUrl or a textAnswer",
+   "az": "Təhvil verilən işdə fayl, fayl keçidi və ya cavab mətni olmalıdır",
+   "ru": "В сданной работе должен быть файл, ссылка на файл или текст ответа"
+  },
+  {
+   "en": "You can hand in at most {0} files",
+   "az": "Ən çoxu {0} fayl təhvil verə bilərsiniz",
+   "ru": "Можно сдать не более {0} файлов"
+  },
+  {
+   "en": "Files of this type are not accepted: {0}",
+   "az": "Bu növ fayl qəbul edilmir: {0}",
+   "ru": "Файлы этого типа не принимаются: {0}"
+  },
+  {
+   "en": "The file is empty: {0}",
+   "az": "Fayl boşdur: {0}",
+   "ru": "Файл пустой: {0}"
+  },
+  {
+   "en": "The file is larger than 10 MB: {0}",
+   "az": "Fayl 10 MB-dan böyükdür: {0}",
+   "ru": "Файл больше 10 МБ: {0}"
+  },
+  {
+   "en": "The upload is too large: at most 5 files of 10 MB each",
+   "az": "Yüklənən fayllar çox böyükdür: hər biri 10 MB-a qədər olan ən çoxu 5 fayl",
+   "ru": "Загрузка слишком большая: не более 5 файлов по 10 МБ"
+  },
+  {
+   "en": "File not found: {0}",
+   "az": "Fayl tapılmadı: {0}",
+   "ru": "Файл не найден: {0}"
+  },
+  {
+   "en": "You cannot open this file",
+   "az": "Bu faylı aça bilməzsiniz",
+   "ru": "Вы не можете открыть этот файл"
   },
   {
    "en": "Academic year not found: {0}",

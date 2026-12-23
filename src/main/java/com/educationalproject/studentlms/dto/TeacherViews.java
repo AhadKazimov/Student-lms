@@ -46,7 +46,7 @@ public final class TeacherViews {
     public record SubmissionRow(Integer studentId, String studentName, String universityNumber, String enrollmentStatus,
                                 Integer submissionId, String status, LocalDateTime submittedAt, boolean late,
                                 String textAnswer, String fileUrl, BigDecimal score, String feedback,
-                                Integer version) {
+                                Integer version, List<FileRef> files) {
     }
 
     public record AssessmentSubmissions(Integer courseSectionId, String courseCode, String sectionCode,

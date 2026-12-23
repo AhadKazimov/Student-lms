@@ -6,6 +6,7 @@ import com.educationalproject.studentlms.dto.StudentViews.ClassTime;
 import com.educationalproject.studentlms.dto.StudentViews.MyAssessment;
 import com.educationalproject.studentlms.dto.StudentViews.MyEnrollment;
 import com.educationalproject.studentlms.dto.StudentViews.MySubmission;
+import com.educationalproject.studentlms.dto.FileRef;
 import com.educationalproject.studentlms.dto.StudentViews.OpenSection;
 import com.educationalproject.studentlms.dto.StudentViews.OpenSemester;
 import com.educationalproject.studentlms.dto.TeacherRef;
@@ -55,6 +56,8 @@ public class StudentCourseService {
     private final WaitlistService waitlist;
     private final com.educationalproject.studentlms.repository.WaitlistRepository waitlistRepository;
 
+    private final SubmissionFileService submissionFiles;
+
     public StudentCourseService(UserRepository userRepository,
                                 StudentRepository studentRepository,
                                 EnrollmentRepository enrollmentRepository,
@@ -65,7 +68,9 @@ public class StudentCourseService {
                                 SubmissionRepository submissionRepository,
                                 DropDeadline dropDeadline,
                                 WaitlistService waitlist,
-                                com.educationalproject.studentlms.repository.WaitlistRepository waitlistRepository) {
+                                com.educationalproject.studentlms.repository.WaitlistRepository waitlistRepository,
+                                SubmissionFileService submissionFiles) {
+        this.submissionFiles = submissionFiles;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.enrollmentRepository = enrollmentRepository;
@@ -193,24 +198,26 @@ public class StudentCourseService {
                 .findByStudentInSection(student.getId(), courseSectionId).stream()
                 .collect(Collectors.toMap(s -> s.getAssessment().getId(), Function.identity(), (a, b) -> a));
 
+        Map<Integer, List<FileRef>> files = submissionFiles.of(submissions.values().stream().map(Submission::getId).toList());
+
         return assessmentRepository.findByCourseSectionId(courseSectionId).stream()
                 .sorted(Comparator.comparing(Assessment::getDueDate, Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(Assessment::getId))
                 .map(a -> new MyAssessment(a.getId(), a.getTitle(), a.getDescription(),
                         a.getType() == null ? null : a.getType().name(), a.getMaxPoints(), a.getWeight(),
-                        a.getDueDate(), toSubmission(submissions.get(a.getId()), a.getDueDate())))
+                        a.getDueDate(), toSubmission(submissions.get(a.getId()), a.getDueDate(), files)))
                 .toList();
     }
 
     // ---------- helpers ----------
 
-    private static MySubmission toSubmission(Submission s, LocalDateTime dueDate) {
+    private static MySubmission toSubmission(Submission s, LocalDateTime dueDate, Map<Integer, List<FileRef>> files) {
         if (s == null) {
             return null;
         }
         boolean late = s.getSubmittedAt() != null && dueDate != null && s.getSubmittedAt().isAfter(dueDate);
         return new MySubmission(s.getId(), s.getStatus(), s.getSubmittedAt(), late, s.getScore(), s.getFeedback(),
-                s.getFileUrl(), s.getTextAnswer());
+                s.getFileUrl(), s.getTextAnswer(), files.getOrDefault(s.getId(), List.of()));
     }
 
     private Student currentStudent(String email) {

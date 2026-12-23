@@ -43,7 +43,7 @@ public final class StudentViews {
 
     /** The student's own submission for an assessment. score and feedback are set once it is graded. */
     public record MySubmission(Integer submissionId, String status, LocalDateTime submittedAt, boolean late,
-                               BigDecimal score, String feedback, String fileUrl, String textAnswer) {
+                               BigDecimal score, String feedback, String fileUrl, String textAnswer, List<FileRef> files) {
     }
 
     /** An assessment of the section and, if the student has submitted, their submission. */

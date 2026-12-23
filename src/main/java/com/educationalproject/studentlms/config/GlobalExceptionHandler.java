@@ -68,8 +68,10 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
-    public ResponseEntity<Map<String, String>> handleTooLarge(RuntimeException e) {
-        return build(HttpStatus.CONTENT_TOO_LARGE, "The file is larger than 5 MB. Split it into smaller files.");
+    public ResponseEntity<Map<String, String>> handleTooLarge(org.springframework.web.multipart.MaxUploadSizeExceededException e) {
+        boolean csv = e.getMaxUploadSize() == com.educationalproject.studentlms.controller.AdminImportController.MAX_BYTES;
+        return build(HttpStatus.CONTENT_TOO_LARGE, csv ? "The file is larger than 5 MB. Split it into smaller files."
+                : "The upload is too large: at most 5 files of 10 MB each");
     }
 
     @ExceptionHandler(org.springframework.web.multipart.support.MissingServletRequestPartException.class)

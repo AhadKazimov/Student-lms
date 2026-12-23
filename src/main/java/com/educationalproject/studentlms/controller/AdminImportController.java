@@ -30,6 +30,9 @@ import java.nio.charset.StandardCharsets;
 @RequestMapping("/api/admin/import")
 public class AdminImportController {
 
+    /** Below the general upload limit, which is for the work students hand in. */
+    public static final long MAX_BYTES = 5 * 1024 * 1024;
+
     private final ImportService imports;
 
     public AdminImportController(ImportService imports) {
@@ -49,7 +52,7 @@ public class AdminImportController {
     @PostMapping(value = "/{kind}/check", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ImportReport check(@PathVariable String kind, @RequestParam("file") MultipartFile file,
                               HttpServletRequest request) throws IOException {
-        return translated(imports.check(kind(kind), name(file), file.getBytes()), ServerMessages.language(request));
+        return translated(imports.check(kind(kind), name(file), bytes(file)), ServerMessages.language(request));
     }
 
     /** The problems in the language the request asked for. */
@@ -63,7 +66,14 @@ public class AdminImportController {
     @PostMapping(value = "/{kind}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ImportResult importAll(@PathVariable String kind, @RequestParam("file") MultipartFile file,
                                   @RequestParam(defaultValue = "false") boolean emailCodes) throws IOException {
-        return imports.importAll(kind(kind), name(file), file.getBytes(), emailCodes);
+        return imports.importAll(kind(kind), name(file), bytes(file), emailCodes);
+    }
+
+    private static byte[] bytes(MultipartFile file) throws IOException {
+        if (file.getSize() > MAX_BYTES) {
+            throw new org.springframework.web.multipart.MaxUploadSizeExceededException(MAX_BYTES);
+        }
+        return file.getBytes();
     }
 
     private static Kind kind(String kind) {

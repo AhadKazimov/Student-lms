@@ -41,7 +41,7 @@ describe('course page', () => {
     studentBackend({
       'GET /api/student/assessments/1': () => ok([assessment(1, 'Midterm', {
         submission: { submissionId: 9, status: 'GRADED', submittedAt: '2026-09-11T12:00:00', late: false,
-                      score: 87, feedback: 'Good work', fileUrl: null, textAnswer: 'my answer' },
+                      score: 87, feedback: 'Good work', fileUrl: null, textAnswer: 'my answer', files: [] },
       })]),
     })
     renderApp('/courses/1')
@@ -59,7 +59,7 @@ describe('course page', () => {
       'GET /api/student/assessments/1': () => ok(list),
       'POST /api/student/submit': () => {
         list = [assessment(2, 'Homework 1', { submission: { submissionId: 5, status: 'SUBMITTED',
-          submittedAt: '2026-09-12T10:00:00', late: false, score: null, feedback: null, fileUrl: 'https://x.test/a.pdf', textAnswer: null } })]
+          submittedAt: '2026-09-12T10:00:00', late: false, score: null, feedback: null, fileUrl: 'https://x.test/a.pdf', textAnswer: null, files: [] } })]
         return ok({ submissionId: 5, assessmentTitle: 'Homework 1', status: 'SUBMITTED', late: false })
       },
     })
@@ -78,6 +78,32 @@ describe('course page', () => {
     const card = await screen.findByRole('article', { name: 'Homework 1' })
     expect(await within(card).findByText('Submitted')).toBeInTheDocument()
     expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ assessmentId: 2, fileUrl: 'https://x.test/a.pdf' })
+  })
+
+  it('hands in files, after checking them', async () => {
+    const server = studentBackend({
+      'GET /api/student/assessments/1': () => ok([assessment(2, 'Homework 1')]),
+      'POST /api/student/submit': () => ok({}),
+    })
+    renderApp('/courses/1')
+    const user = userEvent.setup({ applyAccept: false })
+    await user.click(await screen.findByRole('button', { name: 'Submit work' }))
+
+    const picker = screen.getByLabelText('Attach files')
+    await user.upload(picker, [new File(['x'], 'essay.pdf'), new File(['x'], 'run.exe'), new File([], 'blank.txt')])
+    expect(screen.getByText('Files of this type are not accepted: run.exe')).toBeInTheDocument()
+    expect(screen.getByText('The file is empty: blank.txt')).toBeInTheDocument()
+    await user.upload(picker, [1, 2, 3, 4, 5].map((n) => new File(['x'], `page${n}.png`)))
+    expect(screen.getByText('You can attach at most 5 files.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Remove page4.png' }))
+    expect(within(screen.getByRole('list', { name: 'Chosen files' })).getAllByRole('listitem')).toHaveLength(4)
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+
+    await vi.waitFor(() => expect(server.calls.some((c) => c.method === 'POST')).toBe(true))
+    const form = server.calls.find((c) => c.method === 'POST')!.body as FormData
+    expect(form.get('assessmentId')).toBe('2')
+    expect(form.get('textAnswer')).toBeNull()
+    expect(form.getAll('files').map((f) => (f as File).name)).toEqual(['essay.pdf', 'page1.png', 'page2.png', 'page3.png'])
   })
 
   it("shows the backend's reason when a submission is refused", async () => {
@@ -451,7 +477,7 @@ describe('courses and dashboard', () => {
       'GET /api/student/assessments/1': () => ok([
         assessment(1, 'Essay'),
         assessment(2, 'Quiz', { submission: { submissionId: 1, status: 'GRADED', submittedAt: '2026-09-11T12:00:00',
-          late: false, score: 18, feedback: null, fileUrl: null, textAnswer: 'x' }, maxPoints: 20 }),
+          late: false, score: 18, feedback: null, fileUrl: null, textAnswer: 'x', files: [] }, maxPoints: 20 }),
       ]),
     })
     renderApp('/')

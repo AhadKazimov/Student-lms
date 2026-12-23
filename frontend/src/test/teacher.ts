@@ -27,7 +27,7 @@ export function assessments(list: AssessmentSummary[]): SectionAssessments {
 
 export function row(studentId: number, name: string, extra: Partial<SubmissionRow> = {}): SubmissionRow {
   return { studentId, studentName: name, universityNumber: `2026-000${studentId}`, enrollmentStatus: 'ACTIVE',
-           submissionId: null, status: null, submittedAt: null, late: false, textAnswer: null, fileUrl: null,
+           submissionId: null, status: null, submittedAt: null, late: false, textAnswer: null, fileUrl: null, files: [],
            score: null, feedback: null, version: null, ...extra }
 }
 

@@ -36,6 +36,24 @@ describe('unsent work', () => {
     expect(screen.getByLabelText('Answer')).toHaveValue('half an answer')
   })
 
+  it('asks for the files again, which the browser cannot keep', async () => {
+    backend()
+    renderApp('/courses/1')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Submit work' }))
+    await user.upload(screen.getByLabelText('Attach files'), new File(['x'], 'essay.pdf'))
+    await user.click(screen.getByRole('link', { name: 'Transcript' }))
+    await screen.findByRole('heading', { name: 'Transcript' })
+    await user.click(screen.getByRole('link', { name: 'My courses' }))
+    await user.click(await screen.findByRole('link', { name: /CS101/ }))
+
+    expect(await screen.findByText(/Choose your files again.*essay\.pdf/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled()
+    await user.upload(screen.getByLabelText('Attach files'), new File(['x'], 'essay.pdf'))
+    expect(screen.queryByText(/Choose your files again/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeEnabled()
+  })
+
   it('is kept when submitting fails and deleted once it is submitted', async () => {
     let refuse = true
     backend(() => (refuse ? fail(500, 'Try later') : ok({})))

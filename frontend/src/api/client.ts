@@ -51,7 +51,8 @@ export interface RequestOptions {
   signal?: AbortSignal
 }
 
-export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+/** Sends the request with the login; anything but a success becomes an ApiError. */
+async function send(path: string, options: RequestOptions): Promise<Response> {
   const token = tokenStore.get()
   // The server answers its messages in the chosen language.
   const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': language() }
@@ -81,6 +82,14 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     const { message, code } = await errorOf(res)
     throw new ApiError(res.status, message, code)
   }
+  return res
+}
+
+/** A file's content, for saving on the computer. */
+export const fetchFile = async (path: string): Promise<Blob> => (await send(path, {})).blob()
+
+export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const res = await send(path, options)
   if (res.status === 204) return undefined as T
   const text = await res.text()
   if (!text) return undefined as T

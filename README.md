@@ -385,7 +385,8 @@ Students can only act on sections they are enrolled in.
 | DELETE | `/api/student/waitlist/{courseSectionId}` | | Leaves the waitlist |
 | POST | `/api/student/drop` | `courseSectionId` | The student leaves the section (status `DROPPED`; grades, submissions and attendance are kept, and the audit log records it). Allowed until the semester's last day to drop (set by an admin), else `app.enrollment.drop-days` (14) days after it starts, that day included, and while grades are open. The section's teachers get an email; after that 409 and only an admin or registrar can drop them. Joining again goes through an admin (reinstate) |
 | GET | `/api/student/materials/{courseSectionId}` | | |
-| POST | `/api/student/submit` | `assessmentId`, `fileUrl` and/or `textAnswer` | One submission per assessment; see [Late work](#late-work) |
+| POST | `/api/student/submit` | `assessmentId`, `fileUrl` and/or `textAnswer`; or a multipart form with the same fields and up to 5 `files` | One submission per assessment, with an answer, a link or a file; see [Files handed in](#files-handed-in) and [Late work](#late-work) |
+| GET | `/api/submission-files/{id}` | | Downloads a file handed in with work: only its student and the teachers of the section (403 for anyone else, admins included). Ids are in the submissions |
 | GET | `/api/student/grade/{courseSectionId}` | | Current grade with a per-assessment breakdown |
 | GET | `/api/student/transcript` | | |
 | GET | `/api/student/enrollments` | | Every section the student is or was in: course, credits, semester, teachers (with ids), status, final grade, the last day to drop it (`dropUntil`) and whether that is still possible today (`canDrop`) |
@@ -433,6 +434,12 @@ Admin only:
 - GPA is weighted by credits: A = 4, B = 3, C = 2, D = 1, F = 0. Courses without a final grade are left out.
 - **Submitting final grades.** A final grade counts, on the transcript, in the GPA and on the student's course list, only once the teacher has submitted the section's grades. Before that, students see their graded work so far on the course page. Dropped courses never count. The GPA saved on the student is updated when grades are submitted or reopened; reading a transcript never writes anything.
 - **A submitted section is locked** (409): teachers cannot grade, mark attendance, calculate grades or create, edit or delete assessments; students cannot hand in work or enroll; admins cannot drop or reinstate students. Everyone can still read it, and teachers can still post materials. An admin can **reopen** it with a reason.
+
+### Files handed in
+
+Students can attach up to 5 files of 10 MB each to their work: documents, spreadsheets, slides, pictures, source code or a `.zip`. The list of types is in `SubmissionFileService` (and `frontend/src/lib/files.ts`, for the file picker). The app does not scan files for viruses. They always download, and never open inside the LMS.
+
+The files are stored in the database (`submission_file_contents`), so they are saved together with the submission and `scripts/backup.ps1` includes them; expect backups to grow with them. The limits per upload are `spring.servlet.multipart.*` in `application.properties`.
 
 ### Late work
 Submissions after the due date are accepted. The response shows `submittedAt`, `dueDate` and `late: true`. Submitting exactly at the due date is on time; an assessment with no due date is never late.
@@ -549,10 +556,11 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 626 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-seven test classes need MySQL running with the settings above:
+Backend: 630 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-eight test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
 - `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `RoleChangeDbTest`, `RegistrarAccessTest`, `ServerLanguageTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `SampleDataDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRulesDbTest` checks that a student cannot be in two sections of one course or two classes at once in a semester. `WaitlistDbTest` checks who may join a waitlist, the order, and that a drop or more capacity enrolls the first in line who still fits. `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.
+- `SubmissionFilesTest` hands in and opens files over HTTP: who may open them, the limits, and that a refused file saves nothing.
 - `HardeningFlowTest` runs the login and grade rules end to end over HTTP, through the real security filters: a new account's one-time code, the forced password change, old sessions ending, the login limit, and submitting, locking and reopening grades with the audit log. It also runs in a rolled-back transaction.
 
 Load test of enrollment at the start of a term: `powershell -ExecutionPolicy Bypass -File scripts\load-test.ps1`. It builds its own scratch database (`lms_load`), runs 2,000 students against 40 sections with Gatling, checks that no section went over capacity, and drops the database again. It is not part of `mvnw test`; results and findings are in [docs/load-test.md](docs/load-test.md).

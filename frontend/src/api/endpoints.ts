@@ -63,8 +63,15 @@ export const leaveWaitlist = (courseSectionId: number) =>
 export const dropCourse = (courseSectionId: number) =>
   api<void>('/api/student/drop', { method: 'POST', body: { courseSectionId } })
 
-export const submitWork = (assessmentId: number, answer: { fileUrl?: string; textAnswer?: string }) =>
-  api<SubmissionResult>('/api/student/submit', { method: 'POST', body: { assessmentId, ...answer } })
+export const submitWork = (assessmentId: number, answer: { fileUrl?: string; textAnswer?: string }, files: File[] = []) => {
+  if (files.length === 0) return api<SubmissionResult>('/api/student/submit', { method: 'POST', body: { assessmentId, ...answer } })
+  const form = new FormData()
+  form.append('assessmentId', String(assessmentId))
+  if (answer.textAnswer) form.append('textAnswer', answer.textAnswer)
+  if (answer.fileUrl) form.append('fileUrl', answer.fileUrl)
+  files.forEach((f) => form.append('files', f))
+  return api<SubmissionResult>('/api/student/submit', { method: 'POST', body: form })
+}
 
 export const rateTeacher = (teacherId: number, courseSectionId: number, rating: number, comment: string) =>
   api<unknown>('/api/student/feedback', { method: 'POST', body: { teacherId, courseSectionId, rating, comment } })

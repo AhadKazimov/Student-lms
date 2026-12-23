@@ -74,7 +74,8 @@ class StudentSubmissionTest {
 
         Clock fixed = Clock.fixed(NOW.atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
         service = new SubmissionService(userRepository, studentRepository, teacherRepository, assessmentRepository,
-                submissionRepository, enrollmentRepository, teacherCourseSectionRepository, fixed, audit);
+                submissionRepository, enrollmentRepository, teacherCourseSectionRepository, fixed, audit,
+                org.mockito.Mockito.mock(SubmissionFileService.class));
 
         lenient().when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         lenient().when(studentRepository.findByUserId(1)).thenReturn(Optional.of(student));
@@ -112,7 +113,7 @@ class StudentSubmissionTest {
     void emptySubmissionIsBadRequest(String fileUrl, String text) {
         assertThatThrownBy(() -> service.submit(EMAIL, request(9, fileUrl, text)))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("A submission needs a fileUrl or a textAnswer");
+                .hasMessage("A submission needs a file, a fileUrl or a textAnswer");
         verify(submissionRepository, never()).save(any());
     }
 

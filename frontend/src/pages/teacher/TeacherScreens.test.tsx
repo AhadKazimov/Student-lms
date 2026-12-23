@@ -295,6 +295,32 @@ describe('grading', () => {
     assessment: summary(1, 'Midterm', { maxPoints: 50, submitted: 2, graded: 1 }), rows,
   })
 
+  it('downloads the files a student handed in, and says why when it cannot', async () => {
+    const original = { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL }
+    Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: vi.fn() })
+    const names: string[] = []
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { names.push(this.download) })
+    try {
+      const server = teacherBackend({
+        'GET /api/teacher/assessments/1/submissions': () => ok(data([row(2, 'Leyla Mammadova', { submissionId: 11, status: 'SUBMITTED',
+          submittedAt: '2026-09-12T10:00:00', files: [{ id: 7, name: 'essay.pdf', size: 2411724 }, { id: 8, name: 'gone.zip', size: 10 }] })])),
+        'GET /api/submission-files/7': () => ok('content'),
+        'GET /api/submission-files/8': () => fail(403, 'You cannot open this file'),
+      })
+      renderApp('/grading/1')
+      const user = userEvent.setup()
+      expect(await screen.findByText('2.3 MB')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Download essay.pdf' }))
+      await vi.waitFor(() => expect(names).toEqual(['essay.pdf']))
+      expect(server.calls.find((c) => c.path === '/api/submission-files/7')?.headers.Authorization).toMatch(/^Bearer /)
+      await user.click(screen.getByRole('button', { name: 'Download gone.zip' }))
+      expect(await screen.findByText('You cannot open this file')).toBeInTheDocument()
+    } finally {
+      click.mockRestore()
+      Object.assign(URL, original)
+    }
+  })
+
   it('shows work waiting first and saves a grade within max points', async () => {
     let rows = [
       row(1, 'Ali Valiyev', { submissionId: 10, status: 'GRADED', score: 40, submittedAt: '2026-09-10T10:00:00' }),

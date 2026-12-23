@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.dto.FileRef;
 import com.educationalproject.studentlms.dto.TeacherViews.AssessmentSubmissions;
 import com.educationalproject.studentlms.dto.TeacherViews.AssessmentSummary;
 import com.educationalproject.studentlms.dto.TeacherViews.AttendanceRow;
@@ -69,6 +70,8 @@ public class TeacherWorkspaceService {
     private final AttendanceWarning warning;
     private final TeacherFeedbackRepository teacherFeedbackRepository;
 
+    private final SubmissionFileService submissionFiles;
+
     public TeacherWorkspaceService(TeacherAccess teacherAccess,
                                    TeacherCourseSectionRepository teacherCourseSectionRepository,
                                    ClassScheduleRepository classScheduleRepository,
@@ -77,7 +80,9 @@ public class TeacherWorkspaceService {
                                    SubmissionRepository submissionRepository,
                                    AttendanceRepository attendanceRepository,
                                    AttendanceWarning warning,
-                                   TeacherFeedbackRepository teacherFeedbackRepository) {
+                                   TeacherFeedbackRepository teacherFeedbackRepository,
+                                   SubmissionFileService submissionFiles) {
+        this.submissionFiles = submissionFiles;
         this.teacherAccess = teacherAccess;
         this.teacherCourseSectionRepository = teacherCourseSectionRepository;
         this.classScheduleRepository = classScheduleRepository;
@@ -168,6 +173,7 @@ public class TeacherWorkspaceService {
 
         Map<Integer, Submission> byStudent = submissionRepository.findWithStudentsByAssessmentId(assessmentId).stream()
                 .collect(Collectors.toMap(s -> s.getStudent().getId(), Function.identity(), (x, y) -> x));
+        Map<Integer, List<FileRef>> files = submissionFiles.of(byStudent.values().stream().map(Submission::getId).toList());
         List<SubmissionRow> rows = new ArrayList<>();
         long graded = 0;
         List<Enrollment> enrollments = enrollmentRepository.findWithStudentsBySectionId(section.getId()).stream()
@@ -180,7 +186,7 @@ public class TeacherWorkspaceService {
             if (s != null && "GRADED".equals(s.getStatus())) {
                 graded++;
             }
-            rows.add(row(e, s, a));
+            rows.add(row(e, s, a, s == null ? List.of() : files.getOrDefault(s.getId(), List.of())));
         }
         AssessmentSummary summary = summary(a, new long[] {byStudent.size(), graded});
         return new AssessmentSubmissions(section.getId(), section.getCourse().getCourseCode(),
@@ -251,17 +257,17 @@ public class TeacherWorkspaceService {
                 counts[0], counts[1], a.getVersion());
     }
 
-    private static SubmissionRow row(Enrollment e, Submission s, Assessment a) {
+    private static SubmissionRow row(Enrollment e, Submission s, Assessment a, List<FileRef> files) {
         User u = e.getStudent().getUser();
         String name = u.getFirstName() + " " + u.getLastName();
         if (s == null) {
             return new SubmissionRow(e.getStudent().getId(), name, u.getUniversityNumber(), e.getStatus(),
-                    null, null, null, false, null, null, null, null, null);
+                    null, null, null, false, null, null, null, null, null, files);
         }
         boolean late = s.getSubmittedAt() != null && a.getDueDate() != null && s.getSubmittedAt().isAfter(a.getDueDate());
         return new SubmissionRow(e.getStudent().getId(), name, u.getUniversityNumber(), e.getStatus(),
                 s.getId(), s.getStatus(), s.getSubmittedAt(), late, s.getTextAnswer(), s.getFileUrl(),
-                s.getScore(), s.getFeedback(), s.getVersion());
+                s.getScore(), s.getFeedback(), s.getVersion(), files);
     }
 
     private static int dayOrder(String day) {

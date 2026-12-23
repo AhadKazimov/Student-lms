@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { gradeSubmission, tkeys, useSubmissions } from '../../api/teacherApi'
 import type { AssessmentSummary, SubmissionRow } from '../../api/teacherTypes'
+import { FileList } from '../../components/FileList'
 import { QueryState } from '../../components/QueryState'
 import { FormError } from '../../components/FormError'
 import { useDraft } from '../../lib/useDraft'
@@ -131,6 +132,7 @@ function GradeRow({ r, a, highlight = false, onSaved }: {
             {t('course.submittedOn', { when: dateTime(r.submittedAt) })}
             {r.fileUrl && <> · <a href={r.fileUrl} target="_blank" rel="noreferrer">{t('grading.openFile')}</a></>}
           </p>
+          <FileList files={r.files} />
           {r.textAnswer && <blockquote>{r.textAnswer}</blockquote>}
           <form className="grade-form" onSubmit={submit}>
             <label>
