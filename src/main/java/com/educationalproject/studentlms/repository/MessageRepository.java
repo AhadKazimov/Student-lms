@@ -26,6 +26,15 @@ public interface MessageRepository extends JpaRepository<Message, Integer> {
 
     long countByConversationIdAndSenderIdNotAndIsReadFalse(Integer conversationId, Integer userId);
 
+    /** Messages this person has not read yet, in all their conversations. */
+    @Query("""
+            select count(m) from Message m
+            where m.sender.id <> :userId and m.isRead = false
+              and exists (select 1 from ConversationParticipant p
+                          where p.conversation = m.conversation and p.user.id = :userId)
+            """)
+    long countUnread(@Param("userId") Integer userId);
+
     @Modifying
     @Query("""
             update Message m set m.isRead = true

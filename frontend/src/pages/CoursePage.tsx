@@ -8,6 +8,8 @@ import { ConfirmButton } from '../components/ConfirmButton'
 import { QueryState } from '../components/QueryState'
 import { date, dateTime, gradedSoFar, label, num, parseLocal } from '../lib/format'
 import { useNow } from '../lib/useNow'
+import { showActiveTab } from '../lib/showActiveTab'
+import { useDraft } from '../lib/useDraft'
 import { t } from '../i18n'
 
 const TABS = [
@@ -42,7 +44,7 @@ export function CoursePage() {
             </div>
             <div role="tablist" className="tabs">
               {TABS.map((x) => (
-                <button key={x.id} type="button" role="tab" aria-selected={tab === x.id}
+                <button key={x.id} ref={tab === x.id ? showActiveTab : undefined} type="button" role="tab" aria-selected={tab === x.id}
                         className={tab === x.id ? 'tab active' : 'tab'}
                         onClick={() => setParams({ tab: x.id }, { replace: true })}>
                   {t(x.label)}
@@ -119,20 +121,30 @@ function AssessmentCard({ a, sectionId, canSubmit, highlight = false }:
 
 function SubmitForm({ a, sectionId, pastDue }: { a: MyAssessment; sectionId: number; pastDue: boolean }) {
   const queryClient = useQueryClient()
-  const [open, setOpen] = useState(false)
-  const [text, setText] = useState('')
-  const [link, setLink] = useState('')
+  // What was typed before leaving the page: shown again, open, so it is not taken for handed in.
+  const [draft, keepDraft] = useDraft<{ text: string; link: string }>(`submit.${a.assessmentId}`)
+  const [open, setOpen] = useState(draft !== null)
+  const [text, setText] = useState(draft?.text ?? '')
+  const [link, setLink] = useState(draft?.link ?? '')
+  const change = (next: { text: string; link: string }) => {
+    setText(next.text)
+    setLink(next.link)
+    keepDraft(next.text || next.link ? next : null)
+  }
   const mutation = useMutation({
     mutationFn: () => submitWork(a.assessmentId, {
       textAnswer: text.trim() || undefined,
       fileUrl: link.trim() || undefined,
     }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.assessments(sectionId) }),
+    onSuccess: () => {
+      keepDraft(null)
+      return queryClient.invalidateQueries({ queryKey: keys.assessments(sectionId) })
+    },
   })
   const linkInvalid = link.trim() !== '' && !/^https?:\/\/\S+$/i.test(link.trim())
 
   if (!open) {
-    return <button type="button" onClick={() => setOpen(true)}>{t('course.submitWork')}</button>
+    return <button type="button" onClick={() => setOpen(true)}>{t(text || link ? 'course.continueDraft' : 'course.submitWork')}</button>
   }
   function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -141,14 +153,15 @@ function SubmitForm({ a, sectionId, pastDue }: { a: MyAssessment; sectionId: num
   return (
     <form className="submit-form" onSubmit={onSubmit}>
       <p className="muted small">{t('course.submitOnce')}</p>
+      {draft && <p className="notice" role="status">{t('course.draftKept')}</p>}
       {pastDue && <p className="notice">{t('course.willBeLate')}</p>}
       <label>
         {t('course.answer')}
-        <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea rows={4} value={text} onChange={(e) => change({ text: e.target.value, link })} />
       </label>
       <label>
         {t('course.fileLink')}
-        <input type="url" placeholder="https://…" value={link} onChange={(e) => setLink(e.target.value)} />
+        <input type="url" placeholder="https://…" value={link} onChange={(e) => change({ text, link: e.target.value })} />
       </label>
       {linkInvalid && <p className="error">{t('course.linkInvalid')}</p>}
       {mutation.isError && <p className="error" role="alert">{mutation.error.message}</p>}

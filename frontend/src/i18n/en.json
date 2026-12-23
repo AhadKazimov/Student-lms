@@ -742,5 +742,16 @@
   "students.absentOf": "{n} of {total}",
   "students.overLimit": "Over limit",
   "emailKind.ATTENDANCE_WARNING": "Your absences in a course passed the limit",
-  "emailKind.STUDENT_ABSENCES": "A student's absences in your section passed the limit"
+  "emailKind.STUDENT_ABSENCES": "A student's absences in your section passed the limit",
+  "draft.restored": "Restored from before you left. Not saved yet.",
+  "course.draftKept": "Your draft from before. It is not submitted yet; it stays in this browser tab until you submit it or log out.",
+  "course.continueDraft": "Continue your draft",
+  "dash.unread_one": "You have {n} unread message",
+  "dash.unread_other": "You have {n} unread messages",
+  "asp.enrollStudent": "Enroll a student",
+  "asp.studentEnrolled": "{name} is enrolled.",
+  "asp.enrolledIn": "Enrolled in {name}.",
+  "person.enrollIn": "Enroll in a section",
+  "person.noCourses": "Not in any course yet.",
+  "enum.ENROLLED_BY_STAFF": "Enrolled by staff"
 }

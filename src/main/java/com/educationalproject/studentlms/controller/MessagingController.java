@@ -46,6 +46,12 @@ public class MessagingController {
         return ResponseEntity.ok(messagingService.startConversation(authentication.getName(), request));
     }
 
+    /** How many messages you have not read yet, for the menu. */
+    @GetMapping("/unread")
+    public MessagingService.Unread unread(Authentication authentication) {
+        return messagingService.unread(authentication.getName());
+    }
+
     /** Your conversations, most recent activity first. */
     @GetMapping("/conversations")
     public ResponseEntity<PageView<ConversationResponse>> getMyConversations(@RequestParam(required = false) Integer page,

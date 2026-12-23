@@ -32,6 +32,7 @@ class EnrollmentRulesDbTest {
 
     @Autowired StudentEnrollmentService enrollments;
     @Autowired AdminAcademicService admin;
+    @Autowired StudentCourseService courses;
     @Autowired EntityManager em;
 
     DbFixture f;
@@ -157,5 +158,50 @@ class EnrollmentRulesDbTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageStartingWith("Already enrolled in " + calculus.getCourseCode() + " section B");
         assertThat(activeIn(calculusA)).isZero();
+    }
+
+    @Test
+    void staffEnrollAStudentUnderTheSameRules() {
+        CourseSection physics = f.section(f.course("PHYS"), "A");
+        physics.setCapacity(1);
+        CourseSection closed = f.section(f.course("CHEM"), "A");
+        closed.setStatus("CLOSED");
+        Student other = f.student("Other");
+        f.flushAndClear();
+        DbFixture.loginAs(f.user("Registrar", User.Role.REGISTRAR));
+
+        enrollments.enrollByStaff(ali.getId(), physics.getId());
+        assertThat(activeIn(physics)).isEqualTo(1);
+        assertThat(em.createQuery("select count(a) from AuditEntry a where a.action = 'ENROLLED_BY_STAFF'"
+                        + " and a.courseSectionId = :s and a.subjectUserId = :st", Long.class)
+                .setParameter("s", physics.getId()).setParameter("st", ali.getUser().getId()).getSingleResult()).isEqualTo(1);
+        assertThat(courses.enrollmentsOf(ali.getId())).extracting(e -> e.courseSectionId())
+                .containsExactlyInAnyOrder(calculusA.getId(), physics.getId());
+
+        assertThatThrownBy(() -> enrollments.enrollByStaff(ali.getId(), physics.getId()))
+                .hasMessage("Already enrolled in this course section");
+        assertThatThrownBy(() -> enrollments.enrollByStaff(other.getId(), physics.getId()))
+                .hasMessage("This course section is full");
+        assertThatThrownBy(() -> enrollments.enrollByStaff(ali.getId(), closed.getId()))
+                .hasMessage("This course section is not open for enrollment");
+        assertThatThrownBy(() -> enrollments.enrollByStaff(ali.getId(), calculusB.getId()))
+                .hasMessageStartingWith("Already enrolled in " + calculus.getCourseCode() + " section A");
+    }
+
+    @Test
+    void staffCannotEnrollADeactivatedOrDroppedStudent() {
+        Student gone = f.student("Gone");
+        gone.getUser().setIsActive(false);
+        Student dropped = f.student("Dropped");
+        f.enroll(dropped, calculusB, "DROPPED");
+        f.flushAndClear();
+        DbFixture.loginAs(f.user("Admin", User.Role.ADMIN));
+
+        assertThatThrownBy(() -> enrollments.enrollByStaff(gone.getId(), calculusB.getId()))
+                .hasMessage("This account is deactivated");
+        assertThatThrownBy(() -> enrollments.enrollByStaff(dropped.getId(), calculusB.getId()))
+                .hasMessageStartingWith("This student was in this section before");
+        assertThatThrownBy(() -> enrollments.enrollByStaff(null, calculusB.getId()))
+                .hasMessage("studentId is required");
     }
 }

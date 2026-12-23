@@ -97,8 +97,41 @@ public class StudentEnrollmentService {
         if (request.getCourseSectionId() == null) {
             throw new IllegalArgumentException("courseSectionId is required");
         }
-        CourseSection courseSection = courseSectionRepository.findByIdForUpdate(request.getCourseSectionId())
-                .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + request.getCourseSectionId()));
+        return toResponse(join(student, request.getCourseSectionId()));
+    }
+
+    /**
+     * An admin or registrar puts a student into a section. The same rules as when students enroll themselves: the
+     * section is open and has a free seat, and it fits the student's other sections. Recorded in the audit log.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public EnrollmentResponse enrollByStaff(Integer studentId, Integer courseSectionId) {
+        if (studentId == null) {
+            throw new IllegalArgumentException("studentId is required");
+        }
+        Student student = studentRepository.findById(studentId)
+                // A student record stays when its account moves to another role.
+                .filter(s -> s.getUser().getRole() == User.Role.STUDENT)
+                .orElseThrow(() -> new IllegalArgumentException("Student not found: " + studentId));
+        if (Boolean.FALSE.equals(student.getUser().getIsActive())) {
+            throw new IllegalStateException("This account is deactivated");
+        }
+        enrollmentRepository.findByStudentIdAndCourseSectionId(studentId, courseSectionId)
+                .filter(e -> "DROPPED".equals(e.getStatus()))
+                .ifPresent(e -> {
+                    throw new IllegalStateException(
+                            "This student was in this section before: reinstate them in its enrollment list instead");
+                });
+        Enrollment enrollment = join(student, courseSectionId);
+        audit.record(AuditService.event("ENROLLED_BY_STAFF", "enrollment", enrollment.getId()).section(courseSectionId)
+                .student(student).after(AuditService.values("status", ENROLLMENT_ACTIVE)));
+        return toResponse(enrollment);
+    }
+
+    /** Checks every rule and enrolls. Call in a READ COMMITTED transaction (see countByCourseSectionIdAndStatus). */
+    private Enrollment join(Student student, Integer courseSectionId) {
+        CourseSection courseSection = courseSectionRepository.findByIdForUpdate(courseSectionId)
+                .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + courseSectionId));
 
         if (!SECTION_OPEN.equalsIgnoreCase(courseSection.getStatus())) {
             throw new IllegalStateException("This course section is not open for enrollment");
@@ -121,7 +154,11 @@ public class StudentEnrollmentService {
         enrollment.setStatus(ENROLLMENT_ACTIVE);
         enrollment = enrollmentRepository.save(enrollment);
         waitlist.forget(student.getId(), courseSection.getId());
+        return enrollment;
+    }
 
+    private static EnrollmentResponse toResponse(Enrollment enrollment) {
+        CourseSection courseSection = enrollment.getCourseSection();
         EnrollmentResponse response = new EnrollmentResponse();
         response.setEnrollmentId(enrollment.getId());
         response.setCourseCode(courseSection.getCourse().getCourseCode());

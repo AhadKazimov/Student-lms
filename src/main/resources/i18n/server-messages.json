@@ -672,6 +672,11 @@
    "ru": "Нужно указать получателя"
   },
   {
+   "en": "studentId is required",
+   "az": "Tələbə göstərilməlidir",
+   "ru": "Нужно указать студента"
+  },
+  {
    "en": "scheduleId is required",
    "az": "Dərs vaxtı göstərilməlidir",
    "ru": "Нужно указать занятие"
@@ -1145,6 +1150,11 @@
    "en": "{0} was absent from {1} of the {2} classes of {3} marked so far. That is at or over the limit of {4}%.",
    "az": "{0} {3} kursunun indiyədək qeyd olunmuş {2} dərsindən {1} dərsində iştirak etməyib. Bu, {4}% həddinə çatır və ya onu keçir.",
    "ru": "{0} пропустил(а) {1} из {2} отмеченных на сегодня занятий курса {3}. Это достигает предела в {4}% или превышает его."
+  },
+  {
+   "en": "This student was in this section before: reinstate them in its enrollment list instead",
+   "az": "Bu tələbə əvvəllər bu qrupda olub: əvəzində onu qrupun qeydiyyat siyahısından bərpa edin",
+   "ru": "Этот студент уже был в этой группе: восстановите его в списке записей группы"
   }
  ],
  "words": [

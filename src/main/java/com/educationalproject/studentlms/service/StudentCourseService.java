@@ -80,8 +80,12 @@ public class StudentCourseService {
 
     /** Every section the student is or was enrolled in, newest semester first, then by course code. */
     public List<MyEnrollment> myEnrollments(String email) {
-        Student student = currentStudent(email);
-        List<Enrollment> enrollments = enrollmentRepository.findByStudentId(student.getId());
+        return enrollmentsOf(currentStudent(email).getId());
+    }
+
+    /** The same list for any student, for admins and registrars. */
+    public List<MyEnrollment> enrollmentsOf(Integer studentId) {
+        List<Enrollment> enrollments = enrollmentRepository.findByStudentId(studentId);
         if (enrollments.isEmpty()) {
             return List.of();
         }

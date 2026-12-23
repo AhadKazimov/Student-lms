@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { SESSION_EXPIRED_EVENT, tokenStore } from '../api/client'
 import { fetchMe, login as loginRequest, renewSession, saveLanguage } from '../api/endpoints'
+import { clearDrafts } from '../lib/useDraft'
 import { tokenExpiry } from '../lib/token'
 import { hasChosenLanguage, isLanguage, setLanguage, useLanguage } from '../i18n'
 import { AuthContext, type AuthState } from './useAuth'
@@ -94,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     tokenStore.clear()
+    clearDrafts()
     setToken(null)
     setExpired(false)
     setLoggedOut(true)

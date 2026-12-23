@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import {
   fetchAssessments, fetchAttendance, fetchEnrollments, fetchGrade, fetchMaterials, fetchOpenSections,
-  fetchMyWaitlists, fetchSchedule, fetchTranscript,
+  fetchMyWaitlists, fetchSchedule, fetchTranscript, fetchUnread,
 } from './endpoints'
 
 // One hook per API read, so every screen shares the same cache keys.
@@ -20,6 +20,9 @@ export const keys = {
   messages: (id: number) => ['messages', id] as const,
 }
 
+/** Checked every 30 seconds; under the conversations key, so reading a conversation refreshes it too. */
+export const useUnread = () =>
+  useQuery({ queryKey: [...keys.conversations, 'unread'], queryFn: fetchUnread, refetchInterval: 30_000 })
 export const useSchedule = () => useQuery({ queryKey: keys.schedule, queryFn: fetchSchedule })
 export const useMyWaitlists = () => useQuery({ queryKey: keys.waitlists, queryFn: fetchMyWaitlists })
 export const useEnrollments = () => useQuery({ queryKey: keys.enrollments, queryFn: fetchEnrollments })

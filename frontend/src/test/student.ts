@@ -52,6 +52,7 @@ export function studentBackend(routes: Record<string, (body: unknown) => Reply>)
     'GET /api/account/me': () => ok(ali),
     'GET /api/student/enrollments': () => ok([cs101]),
     'GET /api/student/schedule': () => ok([monday9]),
+    'GET /api/messages/unread': () => ok({ count: 0 }),
     'GET /api/account/email-settings': () => ok(emailOff),
     'GET /api/student/waitlist': () => ok([]),
     ...routes,

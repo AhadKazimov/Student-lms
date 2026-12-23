@@ -68,6 +68,8 @@ export const rateTeacher = (teacherId: number, courseSectionId: number, rating: 
 // ---------- messages ----------
 
 /** Most recent activity first; page counts from 0. */
+/** How many messages wait to be read, in all conversations. */
+export const fetchUnread = () => api<{ count: number }>('/api/messages/unread')
 export const fetchConversations = (page = 0) =>
   api<Page<Conversation>>(`/api/messages/conversations${page > 0 ? `?page=${page}` : ''}`)
 /** The newest messages, or with before the ones just before that message id. */

@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { useAdminExams, useDashboard, useSemesters } from '../../api/adminApi'
 import { useIsAdmin } from '../../auth/useAuth'
+import { UnreadNotice } from '../../components/UnreadNotice'
 import { QueryState } from '../../components/QueryState'
 import { isoDate, label } from '../../lib/format'
 import { currentSemester } from '../../lib/semesters'
@@ -24,6 +25,7 @@ export function AdminDashboard() {
   return (
     <section>
       <h1>{t('menu.dashboard')}</h1>
+      <UnreadNotice />
       <div className="stats">
         <div className="card stat"><span className="muted">{t('tab.students')}</span><span className="big">{d ? d.activeStudents.toLocaleString(locale()) : '…'}</span></div>
         <div className="card stat"><span className="muted">{t('tab.teachers')}</span><span className="big">{d ? d.activeTeachers.toLocaleString(locale()) : '…'}</span></div>

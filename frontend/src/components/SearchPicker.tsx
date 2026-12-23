@@ -1,5 +1,5 @@
 import { useDeferredValue, useId, useState } from 'react'
-import { useOptions, type Option } from '../api/adminApi'
+import { useOptions, type Option, type OptionKind } from '../api/adminApi'
 import { t } from '../i18n'
 
 /**
@@ -7,7 +7,8 @@ import { t } from '../i18n'
  * so it works however long the list is. Once chosen, shows the choice with a button to change it.
  */
 export function SearchPicker({ kind, label, value, selectedLabel, onChange, semesterId, placeholder, required }: {
-  kind: 'user' | 'course' | 'section'
+  /** 'student' finds people too, but gives the student id instead of the user id. */
+  kind: OptionKind
   label: string
   /** The chosen id, or null. */
   value: number | null

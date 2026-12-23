@@ -9,6 +9,7 @@ import { keys } from '../api/queries'
 import type { Message, TaskLink } from '../api/types'
 import { QueryState } from '../components/QueryState'
 import { useAuth } from '../auth/useAuth'
+import { useDraft } from '../lib/useDraft'
 import { dateTime, label, parseLocal } from '../lib/format'
 import { t } from '../i18n'
 
@@ -126,7 +127,8 @@ function Thread({ conversationId }: { conversationId: number }) {
     mutationFn: (before: number) => fetchMessages(conversationId, before),
     onSuccess: (slice) => { setOlder((prev) => [...slice.items, ...prev]); setOlderHasMore(slice.hasOlder) },
   })
-  const [text, setText] = useState('')
+  const [draft, keepDraft] = useDraft<string>(`message.${conversationId}`)
+  const [text, setText] = useState(draft ?? '')
   const [task, setTask] = useState<TaskLink | null>(null)
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: keys.messages(conversationId) })
@@ -136,6 +138,7 @@ function Thread({ conversationId }: { conversationId: number }) {
     mutationFn: () => sendMessage(conversationId, text.trim(), task?.assessmentId),
     onSuccess: () => {
       setText('')
+      keepDraft(null)
       setTask(null)
       refresh()
     },
@@ -150,10 +153,10 @@ function Thread({ conversationId }: { conversationId: number }) {
   // Scroll down when a new message arrives, not when older ones are added above.
   const newest = messages.data?.items.at(-1)?.messageId
   useEffect(() => { end.current?.scrollIntoView?.({ block: 'end' }) }, [newest])
-  // Opening a thread marks its messages read: refresh the unread counts.
+  // Opening a thread, or a new message while it is open, marks its messages read: refresh the unread counts.
   useEffect(() => {
     if (messages.isSuccess) void queryClient.invalidateQueries({ queryKey: keys.conversations })
-  }, [messages.isSuccess, conversationId, queryClient])
+  }, [messages.isSuccess, newest, conversationId, queryClient])
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -196,7 +199,7 @@ function Thread({ conversationId }: { conversationId: number }) {
       <form className="composer" onSubmit={onSubmit}>
         <TaskPicker conversationId={conversationId} onPick={setTask} />
         <textarea rows={2} aria-label={t('msg.message')} placeholder={t('msg.write')} value={text}
-                  onChange={(e) => { send.reset(); setText(e.target.value) }}
+                  onChange={(e) => { send.reset(); setText(e.target.value); keepDraft(e.target.value || null) }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (canSend) send.mutate() }
                   }} />

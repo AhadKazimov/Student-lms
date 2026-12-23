@@ -1,6 +1,7 @@
 import { useQueries } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { fetchSectionAssessments, tkeys, useTeacherSections } from '../../api/teacherApi'
+import { UnreadNotice } from '../../components/UnreadNotice'
 import { QueryState } from '../../components/QueryState'
 import { useAuth } from '../../auth/useAuth'
 import { apiDay, isoDate, minutes, time } from '../../lib/format'
@@ -34,6 +35,7 @@ export function TeacherDashboard() {
   return (
     <section>
       <h1>{t('dash.welcome', { name: user?.firstName ?? '' })}</h1>
+      <UnreadNotice />
       <div className="grid-2">
         <div className="card">
           <h2>{t('dash.todaysClasses')}</h2>

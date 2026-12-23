@@ -74,6 +74,9 @@ class RegistrarAccessTest {
         assertThat(status(get("/api/admin/email/counts"))).isEqualTo(200);
         assertThat(status(get("/api/admin/students/" + student.getId() + "/transcript"))).isEqualTo(200);
         assertThat(status(get("/api/admin/course-sections/" + section.getId() + "/enrollments"))).isEqualTo(200);
+        assertThat(status(get("/api/admin/students/" + student.getId() + "/enrollments"))).isEqualTo(200);
+        assertThat(send(post("/api/admin/course-sections/" + f.section(f.course("NEW"), "A").getId() + "/enrollments"),
+                "{\"studentId\": %d}".formatted(student.getId()))).isEqualTo(200);
         assertThat(send(post("/api/admin/courses"), """
                 {"departmentId": %d, "courseCode": "R%s", "courseName": "Registrar course", "credits": 3}
                 """.formatted(f.dept.getId(), f.tag))).isEqualTo(200);

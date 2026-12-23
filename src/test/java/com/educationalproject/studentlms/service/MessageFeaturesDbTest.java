@@ -264,6 +264,21 @@ class MessageFeaturesDbTest {
         assertThat(em.find(Message.class, recent.getMessageId())).isNotNull();
     }
 
+    @Test
+    void theUnreadCountIsOfOthersMessagesInYourOwnConversations() {
+        long before = messaging.unread(teacher.getUser().getEmail()).count();
+        send(student.getUser(), "Hello");
+        send(student.getUser(), "Are you there?");
+        assertThat(messaging.unread(teacher.getUser().getEmail()).count()).isEqualTo(before + 2);
+        // Not your own messages, and not other people's conversations.
+        assertThat(messaging.unread(student.getUser().getEmail()).count()).isZero();
+        assertThat(messaging.unread(admin.getEmail()).count()).isZero();
+        // Opening the conversation reads them.
+        thread(teacher.getUser());
+        em.flush();
+        assertThat(messaging.unread(teacher.getUser().getEmail()).count()).isEqualTo(before);
+    }
+
     // ---------- helpers ----------
 
     private Integer start(User from, User to) {

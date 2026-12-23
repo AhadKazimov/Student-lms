@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { markAttendance, tkeys, useClassMeeting } from '../../api/teacherApi'
 import type { ClassMeeting, TeacherSection } from '../../api/teacherTypes'
 import { QueryState } from '../../components/QueryState'
 import { date as fmtDate, dayName, label, meetingDates, time } from '../../lib/format'
+import { useDraft } from '../../lib/useDraft'
 import { useNow } from '../../lib/useNow'
 import { t, tn } from '../../i18n'
 
@@ -68,7 +69,12 @@ function Editor({ meeting }: { meeting: ClassMeeting }) {
   const queryClient = useQueryClient()
   const saved: Record<number, Edit> = Object.fromEntries(
     meeting.students.map((s) => [s.studentId, { status: s.status, note: s.note ?? '' }]))
-  const [edits, setEdits] = useState<Record<number, Edit>>(saved)
+  const [draft, keepDraft] = useDraft<Record<string, Edit>>(`attendance.${meeting.scheduleId}.${meeting.date}`)
+  const [edits, setEdits] = useState<Record<number, Edit>>(() => ({
+    ...saved,
+    // Marks not saved before leaving the page, for students still on the list.
+    ...Object.fromEntries(Object.entries(draft ?? {}).filter(([id]) => id in saved)),
+  }))
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState<string[]>([])
   const [done, setDone] = useState<number | null>(null)
@@ -77,6 +83,11 @@ function Editor({ meeting }: { meeting: ClassMeeting }) {
     const e = edits[s.studentId]
     return e.status !== null && (e.status !== saved[s.studentId].status || e.note.trim() !== saved[s.studentId].note.trim())
   })
+  const unsaved = Object.fromEntries(meeting.students
+    .filter((s) => edits[s.studentId].status !== saved[s.studentId].status || edits[s.studentId].note !== saved[s.studentId].note)
+    .map((s) => [s.studentId, edits[s.studentId]]))
+  const unsavedJson = JSON.stringify(unsaved)
+  useEffect(() => { keepDraft(unsavedJson === '{}' ? null : JSON.parse(unsavedJson) as Record<string, Edit>) }, [unsavedJson, keepDraft])
   const unmarked = meeting.students.filter((s) => edits[s.studentId].status === null).length
 
   const set = (id: number, patch: Partial<Edit>) => {
@@ -112,6 +123,7 @@ function Editor({ meeting }: { meeting: ClassMeeting }) {
           {t('att.markRest')}
         </button>
       </div>
+      {draft && unsavedJson !== '{}' && <p className="notice" role="status">{t('draft.restored')}</p>}
       <table className="register">
         <thead><tr><th>{t('col.student')}</th><th>{t('col.status')}</th><th>{t('col.note')}</th></tr></thead>
         <tbody>
@@ -132,7 +144,7 @@ function Editor({ meeting }: { meeting: ClassMeeting }) {
                   </div>
                 </td>
                 <td>
-                  <input aria-label={t('att.noteFor', { name: s.studentName })} value={e.note} maxLength={1000}
+                  <input aria-label={t('att.noteFor', { name: s.studentName })} placeholder={t('col.note')} value={e.note} maxLength={1000}
                          onChange={(ev) => set(s.studentId, { note: ev.target.value })} />
                 </td>
               </tr>
@@ -140,7 +152,7 @@ function Editor({ meeting }: { meeting: ClassMeeting }) {
           })}
         </tbody>
       </table>
-      <div className="row" style={{ marginTop: '0.75rem' }}>
+      <div className="row save-bar">
         <button type="button" disabled={saving || changed.length === 0} onClick={() => void save()}>
           {saving ? t('form.saving') : changed.length === 0 ? t('att.nothingToSave') : tn('att.saveN', changed.length)}
         </button>

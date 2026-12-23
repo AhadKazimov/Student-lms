@@ -6,6 +6,7 @@ import { AssessmentsTab } from './AssessmentsTab'
 import { AttendanceTab } from './AttendanceTab'
 import { MaterialsTab } from './MaterialsTab'
 import { StudentsTab } from './StudentsTab'
+import { showActiveTab } from '../../lib/showActiveTab'
 import { t } from '../../i18n'
 
 const TABS = [
@@ -42,7 +43,7 @@ export function TeacherSectionPage() {
               )}
               <div role="tablist" className="tabs">
                 {TABS.map((x) => (
-                  <button key={x.id} type="button" role="tab" aria-selected={tab === x.id}
+                  <button key={x.id} ref={tab === x.id ? showActiveTab : undefined} type="button" role="tab" aria-selected={tab === x.id}
                           className={tab === x.id ? 'tab active' : 'tab'}
                           onClick={() => setParams({ tab: x.id }, { replace: true })}>
                     {t(x.label)}

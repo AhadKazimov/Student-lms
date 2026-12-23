@@ -8,6 +8,7 @@ import { QueryState } from '../../components/QueryState'
 import { SimpleForm } from '../../components/SimpleForm'
 import { date, dateTime, dayName, label, num, time } from '../../lib/format'
 import { useIsAdmin } from '../../auth/useAuth'
+import { EnrollForm } from './EnrollForm'
 import { t, tn } from '../../i18n'
 
 export function AdminSectionPage() {
@@ -70,7 +71,7 @@ function SectionDetail({ s }: { s: Section }) {
         <Teachers s={s} />
         <ClassTimes sectionId={s.id} />
       </div>
-      <Enrollments sectionId={s.id} />
+      <Enrollments sectionId={s.id} open={s.status === 'ACTIVE' && s.gradesSubmittedAt == null} />
       <Waitlist sectionId={s.id} />
     </>
   )
@@ -161,13 +162,14 @@ function ClassTimes({ sectionId }: { sectionId: number }) {
   )
 }
 
-function Enrollments({ sectionId }: { sectionId: number }) {
+function Enrollments({ sectionId, open }: { sectionId: number; open: boolean }) {
   const [page, setPage] = useState(0)
   const list = useEnrollments(sectionId, page)
   const change = useWrite((v: { id: number; action: 'drop' | 'reinstate' }) => ({ method: 'POST', path: admin(`/enrollments/${v.id}/${v.action}`) }))
   return (
     <>
       <h2>{t('asp.enrollments')}</h2>
+      {open && <EnrollForm sectionId={sectionId} />}
       {change.isError && <p className="error" role="alert">{change.error.message}</p>}
       <QueryState query={list} empty={(d) => d.total === 0} emptyText={t('asp.nobody')}>
         {({ items: rows, total, size }) => (

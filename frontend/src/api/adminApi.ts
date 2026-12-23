@@ -8,7 +8,7 @@ import type {
 } from './adminTypes'
 import type { Waiting } from './adminTypes'
 import type { ExamPaper } from './teacherTypes'
-import type { Page, Transcript } from './types'
+import type { MyEnrollment, Page, Transcript } from './types'
 
 const A = '/api/admin'
 
@@ -60,10 +60,12 @@ export const useEnrollments = (sectionId: number, page = 0) =>
 
 /** How many matches a search picker shows. */
 export const PICK_SIZE = 10
+export type OptionKind = 'user' | 'student' | 'course' | 'section'
 export interface Option { id: number; label: string; detail?: string }
 /** The matches for a search picker: people, courses or sections (sections optionally of one semester). */
-export function useOptions(kind: 'user' | 'course' | 'section', q: string, semesterId?: number | null) {
+export function useOptions(kind: OptionKind, q: string, semesterId?: number | null) {
   const path = kind === 'user' ? `${A}/users${query({ q, size: PICK_SIZE })}`
+    : kind === 'student' ? `${A}/users${query({ role: 'STUDENT', q, size: PICK_SIZE })}`
     : kind === 'course' ? `${A}/courses${query({ q, size: PICK_SIZE })}`
     : `${A}/course-sections${query({ semesterId, q, size: PICK_SIZE })}`
   return useQuery({
@@ -76,8 +78,9 @@ export function useOptions(kind: 'user' | 'course' | 'section', q: string, semes
   })
 }
 
-function toOption(kind: 'user' | 'course' | 'section', x: AdminUser | Course | Section): Option {
+function toOption(kind: OptionKind, x: AdminUser | Course | Section): Option {
   if (kind === 'user') { const u = x as AdminUser; return { id: u.id, label: `${u.firstName} ${u.lastName}`, detail: `${u.email} · ${label(u.role).toLowerCase()}` } }
+  if (kind === 'student') { const u = x as AdminUser; return { id: u.studentId!, label: `${u.firstName} ${u.lastName}`, detail: [u.universityNumber, u.email].filter(Boolean).join(' · ') } }
   if (kind === 'course') { const c = x as Course; return { id: c.id, label: `${c.courseCode} ${c.courseName}` } }
   const s = x as Section
   return { id: s.id, label: `${s.courseCode} ${t('common.sectionCode', { code: s.sectionCode })}`, detail: s.semester }
@@ -85,6 +88,7 @@ function toOption(kind: 'user' | 'course' | 'section', x: AdminUser | Course | S
 export const useTeachers = () => useRead<TeacherInfo[]>(['teachers'], `${A}/teachers`)
 export const useStudent = (id: number) => useRead<StudentDetail>(['student', id], `${A}/students/${id}`)
 export const useStudentTranscript = (id: number) => useRead<Transcript>(['transcript', id], `${A}/students/${id}/transcript`)
+export const useStudentEnrollments = (id: number) => useRead<MyEnrollment[]>(['student-enrollments', id], `${A}/students/${id}/enrollments`)
 export const useTeacherRatings = (id: number, enabled = true) =>
   useRead<TeacherRating[]>(['ratings', id], `${A}/teachers/${id}/feedback`, enabled)
 export const useAdminExams = (enabled = true) => useRead<ExamPaper[]>(['exams'], `${A}/exams`, enabled)

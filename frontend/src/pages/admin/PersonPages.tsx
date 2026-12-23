@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { useSections, useStudent, useStudentTranscript, useTeacherRatings, useTeachers } from '../../api/adminApi'
+import { useSections, useStudent, useStudentEnrollments, useStudentTranscript, useTeacherRatings, useTeachers } from '../../api/adminApi'
 import { Pager } from '../../components/Pager'
 import { QueryState } from '../../components/QueryState'
 import { label, num } from '../../lib/format'
+import { EnrollForm } from './EnrollForm'
 import { useIsAdmin } from '../../auth/useAuth'
 import { t } from '../../i18n'
 import { Rich } from '../../i18n/rich'
@@ -12,6 +13,7 @@ export function AdminStudentPage() {
   const id = Number(useParams().studentId)
   const student = useStudent(id)
   const transcript = useStudentTranscript(id)
+  const enrollments = useStudentEnrollments(id)
   return (
     <section>
       <p><Link to="/admin/users?role=STUDENT">← {t('menu.users')}</Link></p>
@@ -29,11 +31,29 @@ export function AdminStudentPage() {
           </>
         )}
       </QueryState>
+      <h2>{t('menu.courses')}</h2>
+      <EnrollForm key={id} studentId={id} />
+      <QueryState query={enrollments} empty={(d) => d.length === 0} emptyText={t('person.noCourses')}>
+        {(list) => (
+          <table>
+            <thead><tr><th>{t('col.course')}</th><th>{t('col.section')}</th><th>{t('field.semester')}</th><th>{t('col.status')}</th></tr></thead>
+            <tbody>
+              {list.map((e) => (
+                <tr key={e.enrollmentId} className={e.status === 'ACTIVE' ? undefined : 'dim'}>
+                  <td><strong>{e.courseCode}</strong> {e.courseName}</td>
+                  <td><Link to={`/admin/sections/${e.courseSectionId}`}>{t('common.sectionCode', { code: e.sectionCode })}</Link></td>
+                  <td>{e.semester}</td><td>{label(e.status)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </QueryState>
       <h2>{t('menu.transcript')}</h2>
       <QueryState query={transcript}>
         {(tr) => (
           <>
-            <p>GPA <strong>{num(tr.cumulativeGpa)}</strong> · {t('person.gradedCredits', { n: tr.totalCreditsCompleted ?? 0 })}</p>
+            <p>GPA <strong>{tr.courses.length === 0 ? '–' : num(tr.cumulativeGpa)}</strong> · {t('person.gradedCredits', { n: tr.totalCreditsCompleted ?? 0 })}</p>
             {tr.courses.length === 0 ? <p className="muted">{t('transcript.empty')}</p> : (
               <table>
                 <thead><tr><th>{t('col.course')}</th><th>{t('col.section')}</th><th>{t('col.credits')}</th><th>{t('col.grade')}</th><th>{t('col.letter')}</th></tr></thead>

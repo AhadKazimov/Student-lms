@@ -287,6 +287,7 @@ A registrar (`REGISTRAR`) may use these too, except the admin-only ones listed u
 | POST | `/api/teachers/register` | `firstName`, `lastName`, `email`, `departmentId`, optional `specializationId`, `academicTitle`, `officeNumber` | The reply has the account's `oneTimeCode`, shown only then |
 | GET | `/api/admin/students` | | All students |
 | GET | `/api/admin/students/{id}` | | One student with details |
+| GET | `/api/admin/students/{id}/enrollments` | | Every section the student is or was in, newest semester first |
 | GET | `/api/admin/students/{id}/transcript` | | Read only: counts submitted sections only |
 | GET | `/api/admin/teachers` | | All current teachers (accounts moved to another role are left out) |
 | GET | `/api/admin/teachers/{id}/feedback` | | Ratings and comments (student not shown) |
@@ -321,6 +322,7 @@ A registrar (`REGISTRAR`) may use these too, except the admin-only ones listed u
 | GET | `/api/admin/course-sections/{id}/enrollments?page=&size=` | | Paged, by student name. Every enrollment, including dropped ones, with final grades |
 | GET | `/api/admin/course-sections/{id}/waitlist` | | The section's waitlist, first in line first |
 | DELETE | `/api/admin/course-sections/{id}/waitlist/{studentId}` | | Takes a student off the waitlist (audit log: `WAITLIST_REMOVED`) |
+| POST | `/api/admin/course-sections/{id}/enrollments` | `studentId` | An admin or registrar enrolls a student, under the same rules as when students enroll themselves (open section, free seat, one section per course, no time clash). A student who dropped it is reinstated instead (409). Audit log: `ENROLLED_BY_STAFF` |
 | POST | `/api/admin/enrollments/{id}/drop` | | Status becomes `DROPPED`; grades, submissions and attendance are kept. The freed seat goes to the first on the waitlist |
 | POST | `/api/admin/enrollments/{id}/reinstate` | | Back to `ACTIVE`, if the section has room |
 | POST | `/api/admin/course-sections/{id}/reopen-grades` | `reason` (required, up to 500) | Unlocks a section whose final grades were submitted; the teacher must submit again. The reason goes into the audit log |
@@ -399,6 +401,7 @@ Students can only act on sections they are enrolled in.
 |---|---|---|---|
 | GET | `/api/messages/users?query=` | `query`, at least 2 characters | Find people by name or email (up to 20) |
 | POST | `/api/messages/conversations` | `recipientId` | Starts a conversation, or returns the existing one |
+| GET | `/api/messages/unread` | | `count`: your unread messages in all conversations (shown in the menu) |
 | GET | `/api/messages/conversations?page=&size=` | | Paged: your conversations, most recent activity first, with unread counts |
 | GET | `/api/messages/conversations/{id}?before=&size=` | | The newest 50 messages (or `size`), oldest of them first, and `hasOlder`. `before=<message id>` gives the ones just before it. Marks incoming ones read |
 | POST | `/api/messages/conversations/{id}` | `messageText`, `fileUrl`, `assessmentId` (at least one) | `assessmentId` links a task: see "Messages" under Rules. A blocked word is refused (400) |
@@ -437,7 +440,10 @@ Submissions after the due date are accepted. The response shows `submittedAt`, `
 (present + late) ÷ all marked classes, as a percentage with one decimal. Excused counts as not attended. A section with nothing marked yet has no rate (`null`).
 
 ### Audit log
-Every change to grades (scores, feedback, final grades), attendance marks, assessments, enrollments (dropped, reinstated), accounts (created, activated, deactivated, password changed or reset) and admin records (section changes, teacher assignments, deletes, exam paper reviews) is recorded: when, who, what, the section, the student or teacher it was about, and the values before and after. Passwords are never recorded. An entry is saved in the same transaction as its change, so there is never one without the other, and saving the same values again records nothing. No endpoint edits or deletes entries. Admins read it on the **Audit log** screen, or from a section's **History** link.
+Every change to grades (scores, feedback, final grades), attendance marks, assessments, enrollments (by staff or from the waitlist, dropped, reinstated), accounts (created, activated, deactivated, password changed or reset) and admin records (section changes, teacher assignments, deletes, exam paper reviews) is recorded: when, who, what, the section, the student or teacher it was about, and the values before and after. Passwords are never recorded. An entry is saved in the same transaction as its change, so there is never one without the other, and saving the same values again records nothing. No endpoint edits or deletes entries. Admins read it on the **Audit log** screen, or from a section's **History** link.
+
+### Unsaved work
+An answer, grade, attendance mark or message that was typed but not sent is kept in the browser tab (session storage), so visiting another page, reloading or a login running out does not lose it. It is deleted once sent, when the tab closes, and on logout. A restored grade keeps the version it started from, so it cannot overwrite a newer one unnoticed.
 
 ### Messages
 - **Editing and deleting.** You can edit or delete your own message for 15 minutes after sending it (`app.messages.edit-minutes`). The other person sees "edited", or "Message deleted" in its place, so nothing changes silently.
@@ -542,7 +548,7 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 619 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-seven test classes need MySQL running with the settings above:
+Backend: 622 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-seven test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
 - `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `RoleChangeDbTest`, `RegistrarAccessTest`, `ServerLanguageTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `SampleDataDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRulesDbTest` checks that a student cannot be in two sections of one course or two classes at once in a semester. `WaitlistDbTest` checks who may join a waitlist, the order, and that a drop or more capacity enrolls the first in line who still fits. `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.

@@ -5,6 +5,7 @@ import { gradeSubmission, tkeys, useSubmissions } from '../../api/teacherApi'
 import type { AssessmentSummary, SubmissionRow } from '../../api/teacherTypes'
 import { QueryState } from '../../components/QueryState'
 import { FormError } from '../../components/FormError'
+import { useDraft } from '../../lib/useDraft'
 import { dateTime, label, num } from '../../lib/format'
 import { t } from '../../i18n'
 
@@ -74,13 +75,22 @@ function GradeRow({ r, a, highlight = false, onSaved }: {
   const ref = useRef<HTMLElement>(null)
   useEffect(() => { if (highlight) ref.current?.scrollIntoView?.({ block: 'center' }) }, [highlight])
   const queryClient = useQueryClient()
-  const [score, setScore] = useState(r.score == null ? '' : String(r.score))
-  const [feedback, setFeedback] = useState(r.feedback ?? '')
-  // The version this grade starts from: the row's when it was shown, then each save's own; Reload takes the latest.
-  const [version, setVersion] = useState(r.version)
+  const savedScore = r.score == null ? '' : String(r.score)
+  const [draft, keepDraft] = useDraft<{ score: string; feedback: string; version: number | null }>(`grade.${r.submissionId}`)
+  const [score, setScore] = useState(draft?.score ?? savedScore)
+  const [feedback, setFeedback] = useState(draft?.feedback ?? r.feedback ?? '')
+  // The version this grade starts from (a draft keeps its own, so it cannot hide a newer grade): the row's when it was shown, then each save's own; Reload takes the latest.
+  const [version, setVersion] = useState(draft ? draft.version : r.version)
+  const change = (next: { score: string; feedback: string }) => {
+    mutation.reset()
+    setScore(next.score)
+    setFeedback(next.feedback)
+    keepDraft(next.score === savedScore && next.feedback === (r.feedback ?? '') ? null : { ...next, version })
+  }
   const mutation = useMutation({
     mutationFn: () => gradeSubmission(r.submissionId!, Number(score), feedback, version),
     onSuccess: (saved) => {
+      keepDraft(null)
       setVersion(saved.version)
       onSaved(t('grading.savedFor', { name: r.studentName, score: num(Number(score)), max: num(a.maxPoints) }))
       // On to the next paper, ready to type its score.
@@ -126,11 +136,11 @@ function GradeRow({ r, a, highlight = false, onSaved }: {
             <label>
               <span>{t('col.score')} <span className="muted small">/ {num(a.maxPoints)}</span></span>
               <input type="number" min="0" max={a.maxPoints} step="any" value={score}
-                     onChange={(e) => { mutation.reset(); setScore(e.target.value) }} />
+                     onChange={(e) => change({ score: e.target.value, feedback })} />
             </label>
             <label className="grow">
               {t('grading.feedback')}
-              <textarea rows={2} value={feedback} onChange={(e) => { mutation.reset(); setFeedback(e.target.value) }}
+              <textarea rows={2} value={feedback} onChange={(e) => change({ score, feedback: e.target.value })}
                         onKeyDown={(e) => {
                           // Enter makes a new line in a comment; Ctrl+Enter (Cmd+Enter) saves, like Enter in the score.
                           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
@@ -143,6 +153,7 @@ function GradeRow({ r, a, highlight = false, onSaved }: {
               {mutation.isPending ? t('form.saving') : r.status === 'GRADED' ? t('grading.update') : t('grading.save')}
             </button>
           </form>
+          {draft && !mutation.isSuccess && <p className="muted small" role="status">{t('draft.restored')}</p>}
           {problem && <p className="error">{problem}</p>}
           <FormError error={mutation.error} onReload={() => setVersion(r.version)} />
           {mutation.isSuccess && <p className="ok-text" role="status">{t('grading.saved')}</p>}

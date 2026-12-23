@@ -124,6 +124,15 @@ public class MessagingService {
                 list -> list.stream().map(c -> toConversationResponse(c, me)).toList());
     }
 
+    public record Unread(long count) {
+    }
+
+    /** How many messages the current user has not read yet. */
+    @Transactional(readOnly = true)
+    public Unread unread(String email) {
+        return new Unread(messageRepository.countUnread(findUser(email).getId()));
+    }
+
     /**
      * The newest messages of one conversation (oldest of them first), or with beforeId the ones just before
      * that message; hasOlder says whether there are more. Marks messages from the other user as read.

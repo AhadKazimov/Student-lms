@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { useUnread } from '../api/queries'
 import { useAuth } from '../auth/useAuth'
 import { currentTheme, setTheme, type Theme } from '../theme'
 import { t, type Key } from '../i18n'
@@ -81,6 +82,7 @@ function storeFolded(folded: boolean) {
 export function Layout() {
   const { user, logout } = useAuth()
   const menu = MENUS[user?.role ?? 'STUDENT']
+  const unread = useUnread().data?.count ?? 0
   const [open, setOpen] = useState(false)
   const [folded, setFolded] = useState(storedFolded)
   const [theme, setShownTheme] = useState<Theme>(currentTheme)
@@ -108,6 +110,8 @@ export function Layout() {
         <div className="sidebar-head">
           <span className="brand">Student LMS</span>
           <div className="head-icons">
+            {/* Only while the menu itself is hidden (folded, or on a phone). */}
+            {unread > 0 && <Link to="/messages" className="badge head-badge" aria-label={t('msg.unread', { n: unread })}>{unread}</Link>}
             <button type="button" className="icon-btn" onClick={switchTheme}
                     aria-label={t(nextTheme === 'dark' ? 'layout.toDark' : 'layout.toLight')}
                     title={t(nextTheme === 'dark' ? 'layout.toDark' : 'layout.toLight')}>
@@ -128,6 +132,9 @@ export function Layout() {
           {menu.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end}>
               {t(item.label)}
+              {item.to === '/messages' && unread > 0 && (
+                <> <span className="badge" aria-label={t('msg.unread', { n: unread })}>{unread}</span></>
+              )}
             </NavLink>
           ))}
         </nav>

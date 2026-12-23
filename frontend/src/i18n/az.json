@@ -742,5 +742,16 @@
   "students.absentOf": "{total} dərsdən {n}",
   "students.overLimit": "Həddi keçib",
   "emailKind.ATTENDANCE_WARNING": "Kursda qayıblarınız həddi keçdi",
-  "emailKind.STUDENT_ABSENCES": "Qrupunuzda tələbənin qayıbları həddi keçdi"
+  "emailKind.STUDENT_ABSENCES": "Qrupunuzda tələbənin qayıbları həddi keçdi",
+  "draft.restored": "Səhifədən çıxmazdan əvvəlki dəyişikliklər bərpa olundu. Hələ yadda saxlanılmayıb.",
+  "course.draftKept": "Əvvəlki qaralamanız. Hələ təhvil verilməyib; təhvil verənə və ya hesabdan çıxana qədər bu brauzer vərəqində qalır.",
+  "course.continueDraft": "Qaralamaya davam et",
+  "dash.unread_one": "{n} oxunmamış mesajınız var",
+  "dash.unread_other": "{n} oxunmamış mesajınız var",
+  "asp.enrollStudent": "Tələbəni qrupa yaz",
+  "asp.studentEnrolled": "{name} qrupa yazıldı.",
+  "asp.enrolledIn": "Yazıldığı qrup: {name}.",
+  "person.enrollIn": "Qrupa yaz",
+  "person.noCourses": "Hələ heç bir kursa yazılmayıb.",
+  "enum.ENROLLED_BY_STAFF": "Əməkdaş tərəfindən yazıldı"
 }

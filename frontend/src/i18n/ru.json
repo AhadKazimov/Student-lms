@@ -772,5 +772,18 @@
   "students.absentOf": "{n} из {total}",
   "students.overLimit": "Выше предела",
   "emailKind.ATTENDANCE_WARNING": "Ваши пропуски по курсу превысили предел",
-  "emailKind.STUDENT_ABSENCES": "Пропуски студента в вашей группе превысили предел"
+  "emailKind.STUDENT_ABSENCES": "Пропуски студента в вашей группе превысили предел",
+  "draft.restored": "Восстановлено то, что вы ввели до ухода со страницы. Ещё не сохранено.",
+  "course.draftKept": "Ваш прежний черновик. Он ещё не сдан и хранится в этой вкладке браузера, пока вы не сдадите работу или не выйдете.",
+  "course.continueDraft": "Продолжить черновик",
+  "dash.unread_one": "У вас {n} непрочитанное сообщение",
+  "dash.unread_few": "У вас {n} непрочитанных сообщения",
+  "dash.unread_many": "У вас {n} непрочитанных сообщений",
+  "dash.unread_other": "У вас {n} непрочитанного сообщения",
+  "asp.enrollStudent": "Записать студента",
+  "asp.studentEnrolled": "{name}: запись выполнена.",
+  "asp.enrolledIn": "Запись выполнена: {name}.",
+  "person.enrollIn": "Записать в группу",
+  "person.noCourses": "Пока не записан ни на один курс.",
+  "enum.ENROLLED_BY_STAFF": "Запись сотрудником"
 }

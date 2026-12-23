@@ -2,6 +2,7 @@ import { useQueries } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { fetchAssessments } from '../api/endpoints'
 import { keys, useEnrollments, useMyWaitlists, useSchedule } from '../api/queries'
+import { UnreadNotice } from '../components/UnreadNotice'
 import { QueryState } from '../components/QueryState'
 import { useAuth } from '../auth/useAuth'
 import { classesOn, latestGraded, overdue, upcomingDue, type DueItem } from '../lib/dashboard'
@@ -35,6 +36,7 @@ export function DashboardPage() {
   return (
     <section>
       <h1>{t('dash.welcome', { name: user?.firstName ?? '' })}</h1>
+      <UnreadNotice />
 
       <div className="grid-2">
         <div className="card">
