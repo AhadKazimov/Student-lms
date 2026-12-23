@@ -217,6 +217,9 @@ public class AccountService {
         requireMayManage(adminEmail, user);
         boolean was = Boolean.TRUE.equals(user.getIsActive());
         user.setIsActive(active);
+        if (was && !active) {
+            endSessions(user); // for good: they must not come back to life if the account is activated again
+        }
         user = userRepository.save(user);
         if (was != active) {
             audit.record(event(active ? "ACCOUNT_ACTIVATED" : "ACCOUNT_DEACTIVATED", "user", user.getId()).subject(user));

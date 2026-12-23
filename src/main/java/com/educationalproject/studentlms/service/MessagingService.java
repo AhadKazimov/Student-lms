@@ -163,6 +163,11 @@ public class MessagingService {
     public MessageResponse sendMessage(String email, Integer conversationId, SendMessageRequest request) {
         User me = findUser(email);
         Conversation conversation = findConversationForParticipant(conversationId, me);
+        // Nobody would read it.
+        if (participantRepository.findByConversationId(conversationId).stream().map(ConversationParticipant::getUser)
+                .anyMatch(u -> !u.getId().equals(me.getId()) && Boolean.FALSE.equals(u.getIsActive()))) {
+            throw new IllegalArgumentException("This user is not active");
+        }
 
         String text = request.getMessageText() == null ? null : request.getMessageText().strip();
         String fileUrl = com.educationalproject.studentlms.util.InputValidation.optionalLink(request.getFileUrl(), "fileUrl");
@@ -265,6 +270,8 @@ public class MessagingService {
             r.setReportedBy(me);
             r.setReason(why == null || why.isEmpty() ? null : why);
             r.setCreatedAt(LocalDateTime.now(clock));
+            r.setReportedText(m.getMessageText());
+            r.setReportedLink(m.getFileUrl());
             reports.save(r);
         }
         return toMessageResponse(m, me);

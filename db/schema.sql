@@ -250,6 +250,8 @@ CREATE TABLE `message_reports` (
   `resolved_at` datetime DEFAULT NULL,
   `resolved_by` int DEFAULT NULL,
   `outcome` varchar(20) DEFAULT NULL,
+  `reported_text` text,
+  `reported_link` varchar(500) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_message_reports_message_user` (`message_id`,`reported_by`),
   KEY `idx_message_reports_open` (`outcome`,`created_at`),

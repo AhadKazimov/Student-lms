@@ -59,6 +59,10 @@ public final class InputValidation {
         if (value.length() > MAX_PASSWORD_LENGTH) {
             throw new IllegalArgumentException(field + " must be at most " + MAX_PASSWORD_LENGTH + " characters");
         }
+        if (value.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > MAX_PASSWORD_LENGTH) {
+            throw new IllegalArgumentException(field + " is too long: letters outside English count twice, " + MAX_PASSWORD_LENGTH
+                    + " in all");
+        }
         return value;
     }
 

@@ -3,6 +3,8 @@ package com.educationalproject.studentlms.service;
 import com.educationalproject.studentlms.entity.BlockedWord;
 import com.educationalproject.studentlms.repository.BlockedWordRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -52,9 +54,17 @@ public class MessageFilter {
         return Optional.empty();
     }
 
-    /** Call after the list changes. */
+    /** Call after the list changes. Again once the change is committed: a message checked meanwhile read the old list. */
     public void reload() {
         patterns = null;
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    patterns = null;
+                }
+            });
+        }
     }
 
     /** The form a list entry is stored in: trimmed, lower case, single spaces. Empty if nothing is left. */
@@ -90,12 +100,12 @@ public class MessageFilter {
             if (Character.isLetter(c)) {
                 word.append(c);
             } else if (!word.isEmpty()) {
-                out.add(squeeze(word.toString()));
+                out.add(word.toString());
                 word.setLength(0);
             }
         }
         if (!word.isEmpty()) {
-            out.add(squeeze(word.toString()));
+            out.add(word.toString());
         }
         return out;
     }
@@ -112,15 +122,31 @@ public class MessageFilter {
         };
     }
 
-    /** Repeated letters count once, on both sides of a comparison: "fuuuck" and "fuck" both become "fuck". */
-    static String squeeze(String word) {
-        StringBuilder b = new StringBuilder(word.length());
-        for (int i = 0; i < word.length(); i++) {
-            if (i == 0 || word.charAt(i) != word.charAt(i - 1)) {
-                b.append(word.charAt(i));
+    /**
+     * Whether the word is the entry with any of its letters stretched: "fuuuck" is "fuck", but "as" is not "ass".
+     * With prefix, the word may go on after it.
+     */
+    static boolean matches(String word, String entry, boolean prefix) {
+        int w = 0;
+        int e = 0;
+        while (e < entry.length()) {
+            int needed = run(entry, e);
+            if (w >= word.length() || word.charAt(w) != entry.charAt(e) || run(word, w) < needed) {
+                return false;
             }
+            w += run(word, w);
+            e += needed;
         }
-        return b.toString();
+        return prefix || w == word.length();
+    }
+
+    /** How many times the letter at this place repeats from here on. */
+    private static int run(String s, int from) {
+        int to = from;
+        while (to < s.length() && s.charAt(to) == s.charAt(from)) {
+            to++;
+        }
+        return to - from;
     }
 
     /** Runs of three or more single letters read as one word: "f u c k" is "fuck". */
@@ -129,11 +155,11 @@ public class MessageFilter {
         int i = 0;
         while (i < tokens.size()) {
             int j = i;
-            while (j < tokens.size() && tokens.get(j).length() == 1) {
+            while (j < tokens.size() && run(tokens.get(j), 0) == tokens.get(j).length()) {
                 j++;
             }
             if (j - i >= 3) {
-                out.add(squeeze(String.join("", tokens.subList(i, j))));
+                out.add(String.join("", tokens.subList(i, j)));
                 i = j;
             } else {
                 out.add(tokens.get(i));
@@ -162,7 +188,7 @@ public class MessageFilter {
                     String word = words.get(start + k);
                     String part = parts.get(k);
                     boolean last = k == n - 1;
-                    all = last && prefix ? word.startsWith(part) : word.equals(part);
+                    all = MessageFilter.matches(word, part, last && prefix);
                 }
                 if (all) {
                     return true;

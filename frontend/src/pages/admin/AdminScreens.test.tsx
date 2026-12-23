@@ -834,9 +834,25 @@ describe('import', () => {
 })
 
 describe('message reports', () => {
-  const report = { reportId: 1, messageId: 30, conversationId: 4, messageText: 'You are useless', fileUrl: null, linkedTask: null,
+  const report = { reportId: 1, messageId: 30, conversationId: 4, messageText: 'You are useless', fileUrl: null, linkedTask: null, senderDeleted: false,
     sentAt: '2026-09-10T10:00:00', senderId: 2, senderName: 'Nigar Huseynova', senderRole: 'TEACHER', reportedById: 3,
     reportedByName: 'Ali Valiyev', reason: 'Insulting', reportedAt: '2026-09-10T11:00:00' }
+
+  it('shows what a deleted message said, and does not call a link without text deleted', async () => {
+    adminBackend({
+      'GET /api/admin/messages/reports': () => paged([{ ...report, senderDeleted: true },
+        { ...report, reportId: 2, messageId: 31, senderName: 'Sam Smith', messageText: null, fileUrl: 'https://x.example/a' }]),
+      'GET /api/admin/messages/blocked-words': () => ok([]),
+    })
+    renderApp('/admin/messages')
+
+    const deleted = await screen.findByRole('article', { name: /Nigar Huseynova/ })
+    expect(within(deleted).getByText('You are useless')).toBeInTheDocument()
+    expect(within(deleted).getByText(/already deleted/)).toBeInTheDocument()
+    const link = screen.getByRole('article', { name: /Sam Smith/ })
+    expect(within(link).getByText(/x\.example/)).toBeInTheDocument()
+    expect(within(link).queryByText(/already deleted/)).not.toBeInTheDocument()
+  })
 
   it('removes a reported message only with a reason, and manages the blocked words', async () => {
     let reports = [report]

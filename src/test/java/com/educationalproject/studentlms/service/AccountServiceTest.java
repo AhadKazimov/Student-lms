@@ -117,6 +117,13 @@ class AccountServiceTest {
         }
 
         @Test
+        void aPasswordBCryptWouldNotTakeWholeIsRejected() {
+            assertThatThrownBy(() -> service.changeOwnPassword("ali@university.edu", change(OLD, "ə".repeat(40))))
+                    .hasMessage("newPassword is too long: letters outside English count twice, 72 in all");
+            verify(userRepository, never()).save(any());
+        }
+
+        @Test
         void sameAsCurrentIsRejected() {
             assertThatThrownBy(() -> service.changeOwnPassword("ali@university.edu", change(OLD, OLD)))
                     .hasMessage("newPassword must be different from the current password");
@@ -132,7 +139,12 @@ class AccountServiceTest {
             assertThat(off.isActive()).isFalse();
             assertThat(user.getIsActive()).isFalse();
 
+            // Tokens are tied to this time: the old ones must not work again after reactivation.
+            var ended = user.getPasswordChangedAt();
+            assertThat(ended).isNotNull();
+
             UserAccountResponse on = service.setActive(ADMIN_EMAIL, 3, true);
+            assertThat(user.getPasswordChangedAt()).isEqualTo(ended);
             assertThat(on.isActive()).isTrue();
         }
 

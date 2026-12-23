@@ -9,6 +9,7 @@ export interface ReportRow {
   messageText: string | null
   fileUrl: string | null
   linkedTask: string | null
+  senderDeleted: boolean
   sentAt: string
   senderId: number
   senderName: string

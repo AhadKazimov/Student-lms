@@ -45,9 +45,9 @@ public class MessageModerationService {
         this.clock = clock;
     }
 
-    /** An open report, with the reported message as it is now. */
+    /** An open report, with the message as it was when reported. */
     public record ReportView(Integer reportId, Integer messageId, Integer conversationId, String messageText, String fileUrl,
-                             String linkedTask, LocalDateTime sentAt, Integer senderId, String senderName, String senderRole,
+                             String linkedTask, boolean senderDeleted, LocalDateTime sentAt, Integer senderId, String senderName, String senderRole,
                              Integer reportedById, String reportedByName, String reason, LocalDateTime reportedAt) {
     }
 
@@ -57,8 +57,8 @@ public class MessageModerationService {
             Message m = r.getMessage();
             User s = m.getSender();
             User by = r.getReportedBy();
-            return new ReportView(r.getId(), m.getId(), m.getConversation().getId(), m.getMessageText(), m.getFileUrl(),
-                    m.getAssessment() == null ? null : m.getAssessment().getTitle(), m.getSentAt(), s.getId(),
+            return new ReportView(r.getId(), m.getId(), m.getConversation().getId(), r.getReportedText(), r.getReportedLink(),
+                    m.getAssessment() == null ? null : m.getAssessment().getTitle(), m.getDeletedAt() != null, m.getSentAt(), s.getId(),
                     s.getFirstName() + " " + s.getLastName(), s.getRole().name(), by.getId(),
                     by.getFirstName() + " " + by.getLastName(), r.getReason(), r.getCreatedAt());
         }).toList());
@@ -118,6 +118,8 @@ public class MessageModerationService {
             r.setOutcome(outcome);
             r.setResolvedAt(now);
             r.setResolvedBy(admin);
+            r.setReportedText(null);
+            r.setReportedLink(null);
         }
         return open.size();
     }

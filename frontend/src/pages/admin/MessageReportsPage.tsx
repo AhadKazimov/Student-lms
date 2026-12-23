@@ -53,8 +53,8 @@ function Report({ r }: { r: ReportRow }) {
       <p className="small">
         <strong>{r.senderName}</strong> <span className="muted">({label(r.senderRole)}) · {t('reports.sent', { when: dateTime(r.sentAt) })}</span>
       </p>
-      {r.messageText != null ? <blockquote className="pre">{r.messageText}</blockquote>
-        : <p className="muted"><em>{t('reports.senderDeleted')}</em></p>}
+      {r.messageText != null && <blockquote className="pre">{r.messageText}</blockquote>}
+      {r.senderDeleted && <p className="muted"><em>{t('reports.senderDeleted')}</em></p>}
       {r.fileUrl && <p className="small">{t('msg.attachedLink')}: {r.fileUrl}</p>}
       {r.linkedTask && <p className="small">{t('msg.linkedTask', { title: r.linkedTask })}</p>}
       <p className="small">

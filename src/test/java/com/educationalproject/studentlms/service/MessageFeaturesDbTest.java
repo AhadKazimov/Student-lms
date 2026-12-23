@@ -101,6 +101,22 @@ class MessageFeaturesDbTest {
         assertThat(audit("BLOCKED_WORD_REMOVED", word.id())).isEqualTo(1);
     }
 
+    @Test
+    void aBlockedWordWithADoubleLetterDoesNotBlockTheShorterWord() {
+        DbFixture.loginAs(admin);
+        moderation.addBlockedWord("ass");
+        send(student.getUser(), "as soon as I pass the class");
+        for (String text : List.of("you ass", "asssss", "a s s", "a.ss.s")) {
+            assertThatThrownBy(() -> send(student.getUser(), text)).as(text).hasMessageContaining("not allowed");
+        }
+    }
+
+    @Test
+    void nobodyCanWriteToADeactivatedAccount() {
+        em.find(User.class, teacher.getUser().getId()).setIsActive(false);
+        assertThatThrownBy(() -> send(student.getUser(), "Hello?")).hasMessage("This user is not active");
+    }
+
     // ---------- edit and delete within 15 minutes ----------
 
     @Test
@@ -179,6 +195,27 @@ class MessageFeaturesDbTest {
                         "SELECT CONCAT(reason, ' ', COALESCE(details, '')) FROM audit_log WHERE action = 'MESSAGE_REMOVED' AND entity_id = :id")
                 .setParameter("id", sent.getMessageId()).getSingleResult();
         assertThat(details).contains("Insulting a student").doesNotContain("Something offensive");
+    }
+
+    @Test
+    void theAdminStillReadsAReportedMessageItsSenderDeleted() {
+        MessageResponse sent = send(teacher.getUser(), "Something offensive");
+        messaging.reportMessage(student.getUser().getEmail(), sent.getMessageId(), "Rude");
+        messaging.editMessage(teacher.getUser().getEmail(), sent.getMessageId(), "Something nice");
+        messaging.deleteMessage(teacher.getUser().getEmail(), sent.getMessageId());
+        f.flushAndClear();
+
+        assertThat(moderation.openReports(0, 50).items()).filteredOn(r -> r.messageId().equals(sent.getMessageId()))
+                .singleElement().satisfies(r -> {
+                    assertThat(r.messageText()).isEqualTo("Something offensive");
+                    assertThat(r.senderDeleted()).isTrue();
+                });
+        // The copy goes once the report is dealt with.
+        DbFixture.loginAs(admin);
+        moderation.remove(admin.getEmail(), sent.getMessageId(), "Insulting");
+        f.flushAndClear();
+        assertThat(em.createQuery("select r.reportedText from MessageReport r where r.message.id = :id", String.class)
+                .setParameter("id", sent.getMessageId()).getSingleResult()).isNull();
     }
 
     @Test

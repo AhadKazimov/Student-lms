@@ -42,4 +42,11 @@ public class MessageReport {
 
     @Column(name = "outcome", length = 20)
     private String outcome;
+
+    /** What the message said when it was reported, whatever its sender does to it since. Emptied when resolved. */
+    @Column(name = "reported_text", columnDefinition = "TEXT")
+    private String reportedText;
+
+    @Column(name = "reported_link", length = 500)
+    private String reportedLink;
 }

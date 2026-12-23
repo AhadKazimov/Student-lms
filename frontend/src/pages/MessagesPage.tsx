@@ -17,6 +17,14 @@ import { t } from '../i18n'
 /** How often open screens check for new messages (no live connection; see the frontend plan). */
 const POLL_MS = 5000
 
+/** The server's stand-ins for a last message without text, in the user's language. */
+function preview(last: string) {
+  if (last === 'Message deleted') return t('msg.deleted')
+  if (last === 'Message removed by an administrator') return t('msg.removedByAdmin')
+  if (last === '[file]') return t('msg.attachedLink')
+  return last.startsWith('[task] ') ? t('msg.linkedTask', { title: last.slice(7) }) : last
+}
+
 export function MessagesPage() {
   const id = Number(useParams().conversationId)
   const open = Number.isInteger(id) ? id : null
@@ -48,7 +56,7 @@ export function MessagesPage() {
                         {c.unreadCount > 0 && <span className="badge" aria-label={t('msg.unread', { n: c.unreadCount })}>{c.unreadCount}</span>}
                       </span>
                       <span className="muted small">{label(c.otherUserRole)}{c.lastMessageAt && <> · {dateTime(c.lastMessageAt)}</>}</span>
-                      {c.lastMessage && <span className="small ellipsis">{c.lastMessage}</span>}
+                      {c.lastMessage && <span className="small ellipsis">{preview(c.lastMessage)}</span>}
                     </Link>
                   </li>
                 ))}

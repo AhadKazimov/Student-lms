@@ -547,6 +547,11 @@
    "ru": "Этот преподаватель уже назначен в эту группу курса"
   },
   {
+   "en": "{0} is too long: letters outside English count twice, {1} in all",
+   "az": "{0} çox uzundur: ingilis əlifbasında olmayan hərflər iki simvol sayılır, cəmi {1}",
+   "ru": "{0}: слишком длинный. Буквы не из английского алфавита считаются за две, всего {1}"
+  },
+  {
    "en": "This user is not active",
    "az": "Bu istifadəçi aktiv deyil",
    "ru": "Этот пользователь не активен"
