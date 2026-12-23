@@ -28,7 +28,7 @@ export function GradingPage() {
     <section>
       <QueryState query={query}>
         {(d) => {
-          const rows = [...d.rows].sort((a, b) => order(a) - order(b) || a.studentName.localeCompare(b.studentName))
+          const rows = [...d.rows].sort((a, b) => order(a) - order(b)) // within each group as the server sends them: by last name
           const waiting = rows.filter((r) => order(r) === 0).length
           const shown = showAll ? rows : rows.filter((r) => order(r) === 0 || r.studentId === target)
           return (

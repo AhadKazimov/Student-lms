@@ -63,7 +63,20 @@ public interface CourseSectionRepository extends JpaRepository<CourseSection, In
                                        @Param("teacherId") Integer teacherId, @Param("query") String query,
                                        Pageable pageable);
 
-    /** One page of the sections students can enroll in (status ACTIVE); query matches the course code or name. */
+    /** The semesters that have sections open for enrollment, newest first. */
+    @Query("""
+            select s from Semester s
+            where exists (select 1 from CourseSection cs where cs.semester = s and upper(cs.status) = 'ACTIVE')
+            order by s.startDate desc, s.id desc
+            """)
+    java.util.List<com.educationalproject.studentlms.entity.Semester> findOpenSemesters();
+
+    /**
+     * One page of the sections students can enroll in (status ACTIVE); query matches the course code or name.
+     * With joinableBy (a student id), only those that student could join now: a free seat, grades still open, never
+     * enrolled in it, not in another section of the course that semester, and no time clash. These are the rules
+     * enrolling itself checks (StudentEnrollmentService, EnrollmentRules).
+     */
     @Query(value = """
             select cs from CourseSection cs
             join fetch cs.course c
@@ -73,6 +86,23 @@ public interface CourseSectionRepository extends JpaRepository<CourseSection, In
               and (:query is null
                    or lower(c.courseCode) like lower(concat('%', :query, '%'))
                    or lower(c.courseName) like lower(concat('%', :query, '%')))
+              and (:joinableBy is null or (
+                   cs.gradesSubmittedAt is null
+                   and (cs.capacity is null or cs.capacity >
+                        (select count(e) from Enrollment e where e.courseSection = cs and e.status = 'ACTIVE'))
+                   and not exists (select 1 from Enrollment e
+                                   where e.student.id = :joinableBy and e.courseSection = cs)
+                   and not exists (select 1 from Enrollment e
+                                   where e.student.id = :joinableBy and e.status = 'ACTIVE'
+                                     and e.courseSection.course = c and e.courseSection.semester = s)
+                   and not exists (select 1 from ClassSchedule a, ClassSchedule b, Enrollment e
+                                   where a.courseSection = cs
+                                     and e.student.id = :joinableBy and e.status = 'ACTIVE'
+                                     and b.courseSection = e.courseSection
+                                     and (b.courseSection.status is null or b.courseSection.status <> 'CANCELLED')
+                                     and b.courseSection.semester = s
+                                     and b.dayOfWeek = a.dayOfWeek
+                                     and b.startTime < a.endTime and b.endTime > a.startTime)))
             order by s.startDate desc, s.id desc, c.courseCode, cs.sectionCode, cs.id
             """, countQuery = """
             select count(cs) from CourseSection cs
@@ -83,8 +113,26 @@ public interface CourseSectionRepository extends JpaRepository<CourseSection, In
               and (:query is null
                    or lower(c.courseCode) like lower(concat('%', :query, '%'))
                    or lower(c.courseName) like lower(concat('%', :query, '%')))
+              and (:joinableBy is null or (
+                   cs.gradesSubmittedAt is null
+                   and (cs.capacity is null or cs.capacity >
+                        (select count(e) from Enrollment e where e.courseSection = cs and e.status = 'ACTIVE'))
+                   and not exists (select 1 from Enrollment e
+                                   where e.student.id = :joinableBy and e.courseSection = cs)
+                   and not exists (select 1 from Enrollment e
+                                   where e.student.id = :joinableBy and e.status = 'ACTIVE'
+                                     and e.courseSection.course = c and e.courseSection.semester = s)
+                   and not exists (select 1 from ClassSchedule a, ClassSchedule b, Enrollment e
+                                   where a.courseSection = cs
+                                     and e.student.id = :joinableBy and e.status = 'ACTIVE'
+                                     and b.courseSection = e.courseSection
+                                     and (b.courseSection.status is null or b.courseSection.status <> 'CANCELLED')
+                                     and b.courseSection.semester = s
+                                     and b.dayOfWeek = a.dayOfWeek
+                                     and b.startTime < a.endTime and b.endTime > a.startTime)))
             """)
     Page<CourseSection> searchOpen(@Param("semesterId") Integer semesterId, @Param("query") String query,
+                                   @Param("joinableBy") Integer joinableBy,
                                    Pageable pageable);
 
     boolean existsByCourseId(Integer courseId);

@@ -1,15 +1,17 @@
-import { useDeferredValue, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { admin, opt, optNum, useDepartments, useSpecializations, useUsers, useWrite } from '../../api/adminApi'
 import type { AdminUser } from '../../api/adminTypes'
 import { useEmailCounts } from '../../api/emailApi'
 import { useAuth, useIsAdmin } from '../../auth/useAuth'
+import { useBackState } from '../../lib/useBackState'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { QueryState } from '../../components/QueryState'
 import { SimpleForm, type Field, type Values } from '../../components/SimpleForm'
 import { Pager } from '../../components/Pager'
 import { dateTime, label } from '../../lib/format'
 import { usePage } from '../../lib/usePage'
+import { useSearch, useSetFilter } from '../../lib/useSearch'
 import { t, tAny } from '../../i18n'
 
 /** The server accepts admission years from 1950 to next year. */
@@ -33,12 +35,11 @@ function CodeNotice({ who, reply }: { who: string; reply: WithCode }) {
 
 export function UsersPage() {
   const [params] = useSearchParams()
-  const [role, setRole] = useState(params.get('role') ?? '')
-  const [search, setSearch] = useState('')
-  const q = useDeferredValue(search.trim())
+  const role = params.get('role') ?? ''
+  const setFilter = useSetFilter()
+  const { search, setSearch, q } = useSearch()
   const [page, setPage] = usePage()
   const users = useUsers(role, q, page)
-  const restart = () => { if (page !== 0) setPage(0) }
   const [creating, setCreating] = useState<'STUDENT' | 'TEACHER' | null>(null)
   const [done, setDone] = useState<ReactNode | null>(null)
 
@@ -49,7 +50,7 @@ export function UsersPage() {
         <div className="filters">
           <label>
             {t('users.role')}
-            <select value={role} onChange={(e) => { setRole(e.target.value); restart() }}>
+            <select value={role} onChange={(e) => setFilter('role', e.target.value)}>
               <option value="">{t('users.everyone')}</option>
               <option value="STUDENT">{t('enum.STUDENTS')}</option>
               <option value="TEACHER">{t('enum.TEACHERS')}</option>
@@ -59,7 +60,7 @@ export function UsersPage() {
           </label>
           <label>
             {t('common.search')}
-            <input type="search" placeholder={t('users.searchPlaceholder')} value={search} onChange={(e) => { setSearch(e.target.value); restart() }} />
+            <input type="search" placeholder={t('users.searchPlaceholder')} value={search} onChange={(e) => setSearch(e.target.value)} />
           </label>
         </div>
         {creating === null && (
@@ -91,6 +92,7 @@ export function UsersPage() {
 function UserRow({ u }: { u: AdminUser }) {
   const { user: me } = useAuth()
   const isAdmin = useIsAdmin()
+  const back = useBackState()
   // A registrar manages student and teacher accounts only; nobody manages their own here.
   const mayManage = u.id !== me?.id && (isAdmin || u.role === 'STUDENT' || u.role === 'TEACHER')
   const toggle = useWrite(() => ({ method: 'POST', path: admin(`/users/${u.id}/${u.active ? 'deactivate' : 'activate'}`) }))
@@ -106,7 +108,7 @@ function UserRow({ u }: { u: AdminUser }) {
   return (
     <>
       <tr className={u.active ? undefined : 'dim'}>
-        <td>{link ? <Link to={link}>{name}</Link> : name}</td>
+        <td>{link ? <Link to={link} state={back}>{name}</Link> : name}</td>
         <td>{u.email}</td>
         <td>{label(u.role)}</td>
         <td>{u.universityNumber ?? '–'}</td>

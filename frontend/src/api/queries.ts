@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import {
   fetchAssessments, fetchAttendance, fetchEnrollments, fetchGrade, fetchMaterials, fetchOpenSections,
+  fetchOpenSemesters, type OpenSectionFilter,
   fetchMyWaitlists, fetchSchedule, fetchTranscript, fetchUnread,
 } from './endpoints'
 
@@ -26,8 +27,9 @@ export const useUnread = () =>
 export const useSchedule = () => useQuery({ queryKey: keys.schedule, queryFn: fetchSchedule })
 export const useMyWaitlists = () => useQuery({ queryKey: keys.waitlists, queryFn: fetchMyWaitlists })
 export const useEnrollments = () => useQuery({ queryKey: keys.enrollments, queryFn: fetchEnrollments })
-export const useOpenSections = (q = '', page = 0) =>
-  useQuery({ queryKey: [...keys.openSections, q, page], queryFn: () => fetchOpenSections(q, page) })
+export const useOpenSections = (filter: OpenSectionFilter = {}) =>
+  useQuery({ queryKey: [...keys.openSections, filter], queryFn: () => fetchOpenSections(filter) })
+export const useOpenSemesters = () => useQuery({ queryKey: ['open-semesters'], queryFn: fetchOpenSemesters })
 export const useAssessments = (id: number) =>
   useQuery({ queryKey: keys.assessments(id), queryFn: () => fetchAssessments(id) })
 export const useMaterials = (id: number) => useQuery({ queryKey: keys.materials(id), queryFn: () => fetchMaterials(id) })

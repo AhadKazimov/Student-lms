@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useDeferredValue, useState } from 'react'
-import { Link } from 'react-router'
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { enroll, joinWaitlist, leaveWaitlist } from '../api/endpoints'
-import { keys, useOpenSections, useSchedule } from '../api/queries'
+import { keys, useOpenSections, useOpenSemesters, useSchedule } from '../api/queries'
 import type { OpenSection, TimetableEntry } from '../api/types'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { Pager } from '../components/Pager'
@@ -10,14 +10,21 @@ import { QueryState } from '../components/QueryState'
 import { clashesWith, date, dayName, isoDate, label, time } from '../lib/format'
 import { useNow } from '../lib/useNow'
 import { usePage } from '../lib/usePage'
+import { useSearch, useSetFilter } from '../lib/useSearch'
 import { t, tn } from '../i18n'
 
 export function EnrollPage() {
-  const [search, setSearch] = useState('')
-  const q = useDeferredValue(search.trim())
+  const [params] = useSearchParams()
+  const setFilter = useSetFilter()
+  const { search, setSearch, q } = useSearch()
+  const semesterId = Number(params.get('semester')) || null
+  const joinable = params.get('joinable') === '1'
+  const semesters = useOpenSemesters().data ?? []
+  // A section just joined leaves the "can join" list, so that list says it worked.
+  const [joined, setJoined] = useState<string | null>(null)
   const [page, setPage] = usePage()
   // Searched on the server: there may be far too many sections to load at once. Newest semester first.
-  const sections = useOpenSections(q, page)
+  const sections = useOpenSections({ q, semesterId, joinable, page })
   const schedule = useSchedule()
 
   return (
@@ -27,15 +34,29 @@ export function EnrollPage() {
         <label>
           {t('common.search')}
           <input type="search" placeholder={t('enroll.searchPlaceholder')} value={search}
-                 onChange={(e) => { setSearch(e.target.value); if (page !== 0) setPage(0) }} />
+                 onChange={(e) => setSearch(e.target.value)} />
+        </label>
+        {(semesters.length > 1 || semesterId !== null) && (
+          <label>
+            {t('field.semester')}
+            <select value={semesterId ?? ''} onChange={(e) => setFilter('semester', e.target.value)}>
+              <option value="">{t('asec.allSemesters')}</option>
+              {semesters.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </label>
+        )}
+        <label className="inline">
+          <input type="checkbox" checked={joinable} onChange={(e) => { setJoined(null); setFilter('joinable', e.target.checked ? '1' : '') }} />
+          {t('enroll.joinableOnly')}
         </label>
       </div>
+      {joinable && joined && <p className="ok-text" role="status">{t('asp.enrolledIn', { name: joined })}</p>}
       <QueryState query={sections} empty={(d) => d.total === 0}
-                  emptyText={q ? t('enroll.noMatch') : t('enroll.noneOpen')}>
+                  emptyText={q || semesterId !== null || joinable ? t('enroll.noMatch') : t('enroll.noneOpen')}>
         {({ items, total, size }) => (
           <>
             <div className="stack">
-              {items.map((s) => <SectionCard key={s.courseSectionId} s={s} schedule={schedule.data ?? []} />)}
+              {items.map((s) => <SectionCard key={s.courseSectionId} s={s} schedule={schedule.data ?? []} onEnrolled={setJoined} />)}
             </div>
             <Pager page={page} size={size} total={total} shown={items.length} onPage={setPage} />
           </>
@@ -45,21 +66,22 @@ export function EnrollPage() {
   )
 }
 
-function SectionCard({ s, schedule }: { s: OpenSection; schedule: TimetableEntry[] }) {
+function SectionCard({ s, schedule, onEnrolled }: { s: OpenSection; schedule: TimetableEntry[]; onEnrolled: (name: string) => void }) {
   const today = isoDate(useNow())
   // While a question is open it gets a line of its own, without the status label beside it.
   const [asking, setAsking] = useState(false)
   const queryClient = useQueryClient()
   const mutation = useMutation({
     mutationFn: () => enroll(s.courseSectionId),
-    onSuccess: () => Promise.all([
+    onSuccess: () => { onEnrolled(name); return Promise.all([
       queryClient.invalidateQueries({ queryKey: keys.openSections }),
       queryClient.invalidateQueries({ queryKey: keys.enrollments }),
       queryClient.invalidateQueries({ queryKey: keys.schedule }),
       queryClient.invalidateQueries({ queryKey: keys.attendance }),
       queryClient.invalidateQueries({ queryKey: keys.waitlists }),
-    ]),
+    ]) },
   })
+  const name = `${s.courseCode} ${t('common.sectionCode', { code: s.sectionCode })}`
   const queue = useMutation({
     mutationFn: async (join: boolean) => { await (join ? joinWaitlist(s.courseSectionId) : leaveWaitlist(s.courseSectionId)) },
     onSettled: () => Promise.all([
@@ -70,7 +92,6 @@ function SectionCard({ s, schedule }: { s: OpenSection; schedule: TimetableEntry
   // Only classes of the same semester can clash: next term's timetable is a different week plan.
   const clashes = s.myEnrollmentStatus || s.inOtherSection ? [] : clashesWith(s, schedule.filter((mine) => mine.semester === s.semester))
   const full = s.seatsLeft === 0
-  const name = `${s.courseCode} ${t('common.sectionCode', { code: s.sectionCode })}`
 
   let action
   if (s.myEnrollmentStatus === 'ACTIVE') {

@@ -340,6 +340,30 @@ describe('enroll', () => {
     expect(screen.queryByRole('button', { name: 'Drop course' })).not.toBeInTheDocument()
   })
 
+  it('filters by semester and by what the student can join, and says when they joined', async () => {
+    let open = [section(5, 'CS201')]
+    const server = studentBackend({
+      'GET /api/student/sections/open/semesters': () => ok([{ id: 2, name: 'Spring 2027' }, { id: 1, name: 'Fall 2026' }]),
+      'GET /api/student/sections/open': () => paged([section(1, 'CS101'), section(5, 'CS201')]),
+      'GET /api/student/sections/open?semesterId=2': () => paged([section(5, 'CS201')]),
+      'GET /api/student/sections/open?semesterId=2&joinable=true': () => paged(open),
+      'POST /api/student/enroll': () => { open = []; return ok({ enrollmentId: 2 }) },
+    })
+    renderApp('/enroll')
+    const user = userEvent.setup()
+
+    await user.selectOptions(await screen.findByLabelText('Semester'), 'Spring 2027')
+    await vi.waitFor(() => expect(screen.queryByRole('article', { name: 'CS101 Section A' })).not.toBeInTheDocument())
+    await user.click(screen.getByLabelText('Only sections I can join'))
+    await vi.waitFor(() => expect(server.calls.at(-1)?.path).toBe('/api/student/sections/open?semesterId=2&joinable=true'))
+    await user.click(await screen.findByRole('button', { name: 'Enroll' }))
+    await user.click(screen.getByRole('button', { name: 'Enroll' }))
+
+    // The section leaves the list, so the page confirms it.
+    expect(await screen.findByText('Enrolled in CS201 Section A.')).toBeInTheDocument()
+    expect(await screen.findByText('No sections match.')).toBeInTheDocument()
+  })
+
   it('filters by search text', async () => {
     // The server searches: there may be far too many sections to load them all.
     const server = studentBackend({

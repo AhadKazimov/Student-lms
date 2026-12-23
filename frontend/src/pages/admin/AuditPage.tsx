@@ -4,6 +4,7 @@ import type { AuditEntry, AuditFilter } from '../../api/adminTypes'
 import { Pager } from '../../components/Pager'
 import { QueryState } from '../../components/QueryState'
 import { SearchPicker } from '../../components/SearchPicker'
+import { auditChanges } from '../../lib/audit'
 import { dateTime, label } from '../../lib/format'
 import { usePage, withoutPage } from '../../lib/usePage'
 import { t } from '../../i18n'
@@ -101,27 +102,13 @@ function Row({ e }: { e: AuditEntry }) {
   )
 }
 
-/** "score: 8 → 9" for each value that changed, then any other facts. */
+/** "Score: 8 → 9" for each value that changed, then any other facts. */
 function Change({ details }: { details: Record<string, unknown> | null }) {
-  if (!details) return null
-  const before = (details.before ?? {}) as Record<string, unknown>
-  const after = (details.after ?? {}) as Record<string, unknown>
-  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])]
-    .filter((k) => !('before' in details && 'after' in details) || show(before[k]) !== show(after[k]))
-  const extra = Object.entries(details).filter(([k]) => k !== 'before' && k !== 'after')
+  const lines = auditChanges(details)
+  if (lines.length === 0) return null
   return (
     <ul className="changes small">
-      {keys.map((k) => (
-        <li key={k}>
-          {label(k)}: {'before' in details && <>{show(before[k])}{'after' in details && ' → '}</>}{'after' in details && show(after[k])}
-        </li>
-      ))}
-      {extra.map(([k, v]) => <li key={k} className="muted">{label(k)}: {show(v)}</li>)}
+      {lines.map((l) => <li key={l.key} className={l.fact ? 'muted' : undefined}>{l.name}: {l.text}</li>)}
     </ul>
   )
-}
-
-function show(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '–'
-  return typeof v === 'object' ? JSON.stringify(v) : String(v)
 }

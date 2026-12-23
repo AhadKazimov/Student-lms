@@ -203,7 +203,31 @@ public class GradeCalculationService {
         return response;
     }
 
-    private String toLetterGrade(BigDecimal grade) {
+    /** A grade on the work graded so far: points earned out of the weight graded, as a percentage. */
+    record SoFar(BigDecimal percent, String letter) {
+    }
+
+    /**
+     * One student's grade on their graded submissions in a section, worked out as the student sees it. Null when there
+     * are none. Unlike a final grade it does not need the weights to add up to 100%.
+     */
+    static SoFar soFar(List<Submission> graded) {
+        BigDecimal earned = BigDecimal.ZERO;
+        BigDecimal weight = BigDecimal.ZERO;
+        for (Submission s : graded) {
+            Assessment a = s.getAssessment();
+            earned = earned.add(s.getScore().divide(a.getMaxPoints(), 6, RoundingMode.HALF_UP).multiply(a.getWeight()));
+            weight = weight.add(a.getWeight());
+        }
+        if (weight.signum() == 0) {
+            return null;
+        }
+        BigDecimal percent = earned.setScale(2, RoundingMode.HALF_UP)
+                .multiply(BigDecimal.valueOf(100)).divide(weight, 2, RoundingMode.HALF_UP);
+        return new SoFar(percent, toLetterGrade(percent));
+    }
+
+    private static String toLetterGrade(BigDecimal grade) {
         double g = grade.doubleValue();
         if (g >= 90) return "A";
         if (g >= 80) return "B";

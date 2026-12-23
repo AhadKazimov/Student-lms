@@ -76,6 +76,43 @@ class StudentCourseServiceDbTest {
         nigar = teacher("Huseynova");
     }
 
+    // ---------- what the student could join ----------
+
+    @Test
+    void joinableLeavesOutWhatEnrollingWouldRefuse() {
+        CourseSection mine = section(cs, "A", 30, "ACTIVE");
+        schedule(mine, "MONDAY", "09:00", "10:30");
+        enroll(me, mine, "ACTIVE");
+        section(cs, "B", 30, "ACTIVE");
+        CourseSection clash = section(course("CL", 3), "A", 30, "ACTIVE");
+        schedule(clash, "MONDAY", "10:00", "11:00");
+        CourseSection backToBack = section(course("BB", 3), "A", 30, "ACTIVE");
+        schedule(backToBack, "MONDAY", "10:30", "12:00");
+        CourseSection full = section(course("FU", 3), "A", 1, "ACTIVE");
+        enroll(student("other"), full, "ACTIVE");
+        enroll(me, section(course("DR", 3), "A", 30, "ACTIVE"), "DROPPED");
+        CourseSection graded = section(course("GR", 3), "A", 30, "ACTIVE");
+        graded.setGradesSubmittedAt(LocalDateTime.of(2027, 1, 20, 12, 0));
+        section(ma, "A", null, "ACTIVE");
+        flushAndClear();
+
+        var joinable = service.openSections(myEmail, fall.getId(), null, true, null, null);
+
+        assertThat(joinable.items()).extracting(s -> s.courseCode().substring(9)).containsExactly("BB", "MA");
+        assertThat(joinable.total()).isEqualTo(2);
+        assertThat(service.openSections(myEmail, fall.getId(), null, false, null, null).total()).isEqualTo(8);
+    }
+
+    @Test
+    void openSemestersAreThoseWithOpenSections() {
+        flushAndClear();
+        assertThat(service.openSemesters()).extracting(s -> s.id()).doesNotContain(fall.getId());
+
+        section(cs, "A", 30, "ACTIVE");
+        flushAndClear();
+        assertThat(service.openSemesters()).extracting(s -> s.id()).contains(fall.getId());
+    }
+
     // ---------- /me ----------
 
     @Test
@@ -147,7 +184,7 @@ class StudentCourseServiceDbTest {
         enroll(student("x"), full, "ACTIVE");
         flushAndClear();
 
-        List<OpenSection> open = service.openSections(myEmail, fall.getId(), null, null, null).items();
+        List<OpenSection> open = service.openSections(myEmail, fall.getId(), null, false, null, null).items();
 
         assertThat(open).extracting(OpenSection::sectionCode).containsExactly("A", "F");
         OpenSection sa = open.get(0);
@@ -168,7 +205,7 @@ class StudentCourseServiceDbTest {
         section(cs, "A", null, "ACTIVE");
         flushAndClear();
 
-        assertThat(service.openSections(myEmail, fall.getId(), null, null, null).items().get(0).seatsLeft()).isNull();
+        assertThat(service.openSections(myEmail, fall.getId(), null, false, null, null).items().get(0).seatsLeft()).isNull();
     }
 
     // ---------- my assessments ----------

@@ -366,7 +366,7 @@ Teachers can only act on sections they are assigned to.
 | POST | `/api/teacher/exams` | `courseSectionId`, `examType`, `fileUrl` | Sent to the admin for review |
 | GET | `/api/teacher/exams` | | Your exam papers and their review status |
 | GET | `/api/teacher/sections` | | Your sections: course, semester (with dates), status, your role, active students, class times (with `scheduleId`) |
-| GET | `/api/teacher/sections/{id}/students` | | Everyone enrolled: name, email, university number, status, saved final grade, `absent` of `marked` classes and `overAbsenceLimit`. Active first |
+| GET | `/api/teacher/sections/{id}/students` | | Everyone enrolled: name, email, university number, status, `gradeSoFar` (percent on the work graded so far) and its letter, saved final grade, `absent` of `marked` classes and `overAbsenceLimit`. Active first |
 | GET | `/api/teacher/sections/{id}/assessments` | | Assessments with submitted and graded counts, the total weight and the weight left |
 | GET | `/api/teacher/sections/{id}/materials` | | Posted materials, newest first |
 | GET | `/api/teacher/assessments/{id}/submissions` | | Every active student with their submission (answer, link, time, late, score, feedback) or none |
@@ -389,9 +389,10 @@ Students can only act on sections they are enrolled in.
 | GET | `/api/student/grade/{courseSectionId}` | | Current grade with a per-assessment breakdown |
 | GET | `/api/student/transcript` | | |
 | GET | `/api/student/enrollments` | | Every section the student is or was in: course, credits, semester, teachers (with ids), status, final grade, the last day to drop it (`dropUntil`) and whether that is still possible today (`canDrop`) |
-| GET | `/api/student/sections/open?semesterId=&q=&page=&size=` | optional filters | Paged, newest semester first. ACTIVE sections with teachers, class times, seats left (`null` = no limit) and the student's own enrollment status. `q` matches the course code or name |
+| GET | `/api/student/sections/open?semesterId=&q=&joinable=&page=&size=` | optional filters | Paged, newest semester first. ACTIVE sections with teachers, class times, seats left (`null` = no limit) and the student's own enrollment status. `q` matches the course code or name. `joinable=true` leaves out those the student could not join now (full, already in the course, time clash) |
+| GET | `/api/student/sections/open/semesters` | | The semesters with open sections (`id`, `name`), newest first |
 | GET | `/api/student/assessments/{courseSectionId}` | | The section's assessments (soonest due first) with ids, weights, due dates and the student's own submission: status, late, score, feedback |
-| GET | `/api/student/schedule?semesterId=` | optional `semesterId` | Weekly timetable of active enrollments, Monday to Sunday: course, room, building, teachers (`{id, name}`) |
+| GET | `/api/student/schedule?semesterId=` | optional `semesterId` | Weekly timetable of active enrollments, Monday to Sunday: course, semester and its dates, room, building, teachers (`{id, name}`) |
 | GET | `/api/student/attendance?courseSectionId=` | optional `courseSectionId` | Per section: present / late / excused / absent counts, attendance rate, `overAbsenceLimit` and `warnPercent`, every marked class (newest first) |
 | POST | `/api/student/feedback` | `teacherId`, `courseSectionId`, `rating` (1–5), `comment` | One per teacher per section |
 
@@ -548,7 +549,7 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 622 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-seven test classes need MySQL running with the settings above:
+Backend: 626 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-seven test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
 - `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `RoleChangeDbTest`, `RegistrarAccessTest`, `ServerLanguageTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `SampleDataDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRulesDbTest` checks that a student cannot be in two sections of one course or two classes at once in a semester. `WaitlistDbTest` checks who may join a waitlist, the order, and that a drop or more capacity enrolls the first in line who still fits. `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.

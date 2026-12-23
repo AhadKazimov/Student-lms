@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { admin, optNum, useEnrollments, useSchedules, useSection, useTeachers, useWaitlist, useWrite } from '../../api/adminApi'
 import type { Section } from '../../api/adminTypes'
+import { BackLink } from '../../components/BackLink'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { Pager } from '../../components/Pager'
 import { QueryState } from '../../components/QueryState'
@@ -16,7 +17,7 @@ export function AdminSectionPage() {
   const section = useSection(Number.isInteger(id) ? id : null)
   return (
     <section>
-      <p><Link to="/admin/sections">← {t('menu.sections')}</Link></p>
+      <BackLink to="/admin/sections">{t('menu.sections')}</BackLink>
       <QueryState query={section}>
         {(s) => <SectionDetail s={s} />}
       </QueryState>

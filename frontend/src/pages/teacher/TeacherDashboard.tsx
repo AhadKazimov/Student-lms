@@ -4,7 +4,8 @@ import { fetchSectionAssessments, tkeys, useTeacherSections } from '../../api/te
 import { UnreadNotice } from '../../components/UnreadNotice'
 import { QueryState } from '../../components/QueryState'
 import { useAuth } from '../../auth/useAuth'
-import { apiDay, isoDate, minutes, time } from '../../lib/format'
+import { classesOn, noClassesText } from '../../lib/dashboard'
+import { isoDate, time } from '../../lib/format'
 import { useNow } from '../../lib/useNow'
 import { t, tn } from '../../i18n'
 
@@ -20,12 +21,10 @@ export function TeacherDashboard() {
     })),
   })
 
-  const today = apiDay(now)
   const todayIso = isoDate(now)
-  const todays = active
-    .filter((s) => (!s.semesterStart || s.semesterStart <= todayIso) && (!s.semesterEnd || s.semesterEnd >= todayIso))
-    .flatMap((s) => s.classes.filter((c) => c.dayOfWeek.toUpperCase() === today).map((c) => ({ s, c })))
-    .sort((a, b) => minutes(a.c.startTime) - minutes(b.c.startTime))
+  const classes = active.flatMap((s) => s.classes.map((c) => ({ ...c, courseSectionId: s.courseSectionId, courseCode: s.courseCode,
+    sectionCode: s.sectionCode, semesterStart: s.semesterStart, semesterEnd: s.semesterEnd })))
+  const todays = classesOn(classes, now)
 
   const toGrade = assessmentQueries.flatMap((q, i) => (q.data?.assessments ?? [])
     .filter((a) => a.submitted > a.graded)
@@ -39,13 +38,13 @@ export function TeacherDashboard() {
       <div className="grid-2">
         <div className="card">
           <h2>{t('dash.todaysClasses')}</h2>
-          <QueryState query={sections} empty={() => todays.length === 0} emptyText={t('dash.noClassesToday')}>
+          <QueryState query={sections} empty={() => todays.length === 0} emptyText={noClassesText(classes, now)}>
             {() => (
               <ul className="list">
-                {todays.map(({ s, c }) => (
+                {todays.map((c) => (
                   <li key={c.scheduleId}>
-                    <strong>{time(c.startTime)}–{time(c.endTime)}</strong> {s.courseCode} {t('common.sectionCode', { code: s.sectionCode })}, {t('common.room', { room: c.roomNumber })}{' '}
-                    <Link to={`/sections/${s.courseSectionId}?tab=attendance&schedule=${c.scheduleId}&date=${todayIso}`}>
+                    <strong>{time(c.startTime)}–{time(c.endTime)}</strong> {c.courseCode} {t('common.sectionCode', { code: c.sectionCode })}, {t('common.room', { room: c.roomNumber })}{' '}
+                    <Link to={`/sections/${c.courseSectionId}?tab=attendance&schedule=${c.scheduleId}&date=${todayIso}`}>
                       {t('tdash.takeAttendance')}
                     </Link>
                   </li>

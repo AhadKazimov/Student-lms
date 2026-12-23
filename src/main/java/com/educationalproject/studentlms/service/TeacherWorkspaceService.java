@@ -54,6 +54,11 @@ public class TeacherWorkspaceService {
             .thenComparing(Student::lastName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
             .thenComparing(Student::firstName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
 
+    /** The order of every list of students: last name, then first name. */
+    private static final Comparator<Enrollment> BY_NAME = Comparator
+            .comparing((Enrollment e) -> e.getStudent().getUser().getLastName(), Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+            .thenComparing(e -> e.getStudent().getUser().getFirstName(), Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
+
     private final TeacherAccess teacherAccess;
     private final TeacherCourseSectionRepository teacherCourseSectionRepository;
     private final ClassScheduleRepository classScheduleRepository;
@@ -123,8 +128,11 @@ public class TeacherWorkspaceService {
         teacherAccess.requireTeaches(email, courseSectionId);
         List<Enrollment> enrollments = enrollmentRepository.findWithStudentsBySectionId(courseSectionId);
         Map<Integer, AttendanceWarning.Absences> absences = warning.of(enrollments.stream().map(Enrollment::getId).toList());
+        Map<Integer, List<Submission>> graded = submissionRepository.findGradedInSection(courseSectionId).stream()
+                .collect(Collectors.groupingBy(s -> s.getStudent().getId()));
         return enrollments.stream()
-                .map(e -> toStudent(e, absences.getOrDefault(e.getId(), new AttendanceWarning.Absences(0, 0, false))))
+                .map(e -> toStudent(e, absences.getOrDefault(e.getId(), new AttendanceWarning.Absences(0, 0, false)),
+                        GradeCalculationService.soFar(graded.getOrDefault(e.getStudent().getId(), List.of()))))
                 .sorted(BY_STATUS_AND_NAME)
                 .toList();
     }
@@ -150,7 +158,7 @@ public class TeacherWorkspaceService {
 
     /**
      * One assessment's work: every active student (with or without a submission), plus anyone else who
-     * submitted before leaving the section. Sorted by name.
+     * submitted before leaving the section. Sorted by last name.
      */
     public AssessmentSubmissions submissions(String email, Integer assessmentId) {
         Assessment a = assessmentRepository.findById(assessmentId)
@@ -162,7 +170,9 @@ public class TeacherWorkspaceService {
                 .collect(Collectors.toMap(s -> s.getStudent().getId(), Function.identity(), (x, y) -> x));
         List<SubmissionRow> rows = new ArrayList<>();
         long graded = 0;
-        for (Enrollment e : enrollmentRepository.findWithStudentsBySectionId(section.getId())) {
+        List<Enrollment> enrollments = enrollmentRepository.findWithStudentsBySectionId(section.getId()).stream()
+                .sorted(BY_NAME).toList();
+        for (Enrollment e : enrollments) {
             Submission s = byStudent.get(e.getStudent().getId());
             if (s == null && !"ACTIVE".equalsIgnoreCase(e.getStatus())) {
                 continue;
@@ -172,7 +182,6 @@ public class TeacherWorkspaceService {
             }
             rows.add(row(e, s, a));
         }
-        rows.sort(Comparator.comparing(SubmissionRow::studentName, String.CASE_INSENSITIVE_ORDER));
         AssessmentSummary summary = summary(a, new long[] {byStudent.size(), graded});
         return new AssessmentSubmissions(section.getId(), section.getCourse().getCourseCode(),
                 section.getSectionCode(), summary, rows);
@@ -197,6 +206,7 @@ public class TeacherWorkspaceService {
                 .collect(Collectors.toMap(a -> a.getEnrollment().getId(), Function.identity(), (x, y) -> x));
         List<AttendanceRow> rows = enrollmentRepository.findWithStudentsBySectionId(section.getId()).stream()
                 .filter(e -> "ACTIVE".equalsIgnoreCase(e.getStatus()))
+                .sorted(BY_NAME)
                 .map(e -> {
                     Attendance mark = marks.get(e.getId());
                     User u = e.getStudent().getUser();
@@ -204,7 +214,6 @@ public class TeacherWorkspaceService {
                             u.getUniversityNumber(), mark == null ? null : mark.getStatus().name(),
                             mark == null ? null : mark.getNote());
                 })
-                .sorted(Comparator.comparing(AttendanceRow::studentName, String.CASE_INSENSITIVE_ORDER))
                 .toList();
         return new ClassMeeting(scheduleId, section.getId(), section.getCourse().getCourseCode(),
                 section.getSectionCode(), date, schedule.getDayOfWeek(), schedule.getStartTime(),
@@ -228,10 +237,11 @@ public class TeacherWorkspaceService {
 
     // ---------- helpers ----------
 
-    private static Student toStudent(Enrollment e, AttendanceWarning.Absences a) {
+    private static Student toStudent(Enrollment e, AttendanceWarning.Absences a, GradeCalculationService.SoFar soFar) {
         User u = e.getStudent().getUser();
         return new Student(e.getStudent().getId(), e.getId(), u.getFirstName(), u.getLastName(), u.getEmail(),
                 u.getUniversityNumber(), e.getStatus(), e.getFinalGrade(), e.getLetterGrade(),
+                soFar == null ? null : soFar.percent(), soFar == null ? null : soFar.letter(),
                 a.absent(), a.marked(), a.over());
     }
 

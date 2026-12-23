@@ -5,7 +5,7 @@ import { keys, useEnrollments, useMyWaitlists, useSchedule } from '../api/querie
 import { UnreadNotice } from '../components/UnreadNotice'
 import { QueryState } from '../components/QueryState'
 import { useAuth } from '../auth/useAuth'
-import { classesOn, latestGraded, overdue, upcomingDue, type DueItem } from '../lib/dashboard'
+import { classesOn, latestGraded, noClassesText, overdue, upcomingDue, type DueItem } from '../lib/dashboard'
 import { dateTime, num } from '../lib/format'
 import { useNow } from '../lib/useNow'
 import { ClassCard } from './TimetablePage'
@@ -41,7 +41,7 @@ export function DashboardPage() {
       <div className="grid-2">
         <div className="card">
           <h2>{t('dash.todaysClasses')}</h2>
-          <QueryState query={schedule} empty={(d) => classesOn(d, now).length === 0} emptyText={t('dash.noClassesToday')}>
+          <QueryState query={schedule} empty={(d) => classesOn(d, now).length === 0} emptyText={noClassesText(schedule.data ?? [], now)}>
             {(d) => <div className="stack">{classesOn(d, now).map((e) => <ClassCard key={e.scheduleId} entry={e} />)}</div>}
           </QueryState>
         </div>

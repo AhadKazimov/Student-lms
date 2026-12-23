@@ -26,6 +26,8 @@ public final class TeacherViews {
     /** A student in the section, with their enrollment status and saved final grade. */
     public record Student(Integer studentId, Integer enrollmentId, String firstName, String lastName, String email,
                           String universityNumber, String status, BigDecimal finalGrade, String letterGrade,
+                          // On the work graded so far, as a percentage; null before anything is graded.
+                          BigDecimal gradeSoFar, String gradeSoFarLetter,
                           // Classes marked absent, classes marked, and whether that is at or over the warning limit.
                           long absent, long marked, boolean overAbsenceLimit) {
     }

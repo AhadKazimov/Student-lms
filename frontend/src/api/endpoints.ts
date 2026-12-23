@@ -28,8 +28,12 @@ export const changePassword = (currentPassword: string | null, newPassword: stri
 export const fetchSchedule = () => api<TimetableEntry[]>('/api/student/schedule')
 export const fetchEnrollments = () => api<MyEnrollment[]>('/api/student/enrollments')
 /** q matches the course code or name; page counts from 0. */
-export const fetchOpenSections = (q = '', page = 0) => {
+export const fetchOpenSemesters = () => api<{ id: number; name: string }[]>('/api/student/sections/open/semesters')
+export interface OpenSectionFilter { q?: string; semesterId?: number | null; joinable?: boolean; page?: number }
+export const fetchOpenSections = ({ q = '', semesterId = null, joinable = false, page = 0 }: OpenSectionFilter = {}) => {
   const params = new URLSearchParams()
+  if (semesterId !== null) params.set('semesterId', String(semesterId))
+  if (joinable) params.set('joinable', 'true')
   if (q) params.set('q', q)
   if (page > 0) params.set('page', String(page))
   const s = params.toString()

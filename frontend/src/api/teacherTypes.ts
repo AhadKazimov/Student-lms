@@ -38,6 +38,9 @@ export interface SectionStudent {
   status: string
   finalGrade: number | null
   letterGrade: string | null
+  /** On the work graded so far, as a percentage; null before anything is graded. */
+  gradeSoFar?: number | null
+  gradeSoFarLetter?: string | null
   /** Classes marked absent and classes marked so far. */
   absent?: number
   marked?: number

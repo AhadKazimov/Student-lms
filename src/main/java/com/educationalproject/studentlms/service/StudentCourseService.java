@@ -7,6 +7,7 @@ import com.educationalproject.studentlms.dto.StudentViews.MyAssessment;
 import com.educationalproject.studentlms.dto.StudentViews.MyEnrollment;
 import com.educationalproject.studentlms.dto.StudentViews.MySubmission;
 import com.educationalproject.studentlms.dto.StudentViews.OpenSection;
+import com.educationalproject.studentlms.dto.StudentViews.OpenSemester;
 import com.educationalproject.studentlms.dto.TeacherRef;
 import com.educationalproject.studentlms.entity.Assessment;
 import com.educationalproject.studentlms.entity.ClassSchedule;
@@ -113,12 +114,22 @@ public class StudentCourseService {
 
     /**
      * ACTIVE sections a student can enroll in, optionally for one semester, with teachers, class times
-     * and seats left. Full sections are included (seatsLeft 0) so the screen can show them as full.
+     * and seats left. Full sections are included (seatsLeft 0) so the screen can show them as full, unless
+     * joinable asks for only those the student could join right now.
      */
-    public PageView<OpenSection> openSections(String email, Integer semesterId, String query, Integer page, Integer size) {
+    public PageView<OpenSection> openSections(String email, Integer semesterId, String query, boolean joinable,
+                                              Integer page, Integer size) {
         Student student = currentStudent(email);
-        return PageView.of(courseSectionRepository.searchOpen(semesterId, Paging.query(query), Paging.of(page, size)),
+        return PageView.of(courseSectionRepository.searchOpen(semesterId, Paging.query(query),
+                        joinable ? student.getId() : null, Paging.of(page, size)),
                 sections -> openSectionViews(student, sections));
+    }
+
+    /** The semesters with open sections, newest first, for the enroll page's filter. */
+    public List<OpenSemester> openSemesters() {
+        return courseSectionRepository.findOpenSemesters().stream()
+                .map(s -> new OpenSemester(s.getId(), s.getName()))
+                .toList();
     }
 
     private List<OpenSection> openSectionViews(Student student, List<CourseSection> sections) {

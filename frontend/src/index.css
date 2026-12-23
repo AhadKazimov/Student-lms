@@ -265,6 +265,11 @@ details summary { cursor: pointer; color: var(--accent); margin-top: 0.5rem; }
 /* ---------- enroll ---------- */
 .filters { display: flex; gap: 1rem; flex-wrap: wrap; align-items: end; margin-bottom: 1rem; }
 .filters label { margin: 0; min-width: 240px; }
+/* Every filter has its label above its box; a checkbox lines up with the boxes beside it. */
+.filters select { display: block; width: 100%; }
+.filters label.inline { padding-bottom: 0.5rem; }
+.filters .picker { gap: 0; }
+.filters .picker-results { margin-top: 0.25rem; }
 
 /* ---------- messages ---------- */
 .messages { display: grid; grid-template-columns: 300px 1fr; gap: 1rem; min-height: 60vh; }
@@ -365,7 +370,7 @@ ul.changes { list-style: none; padding: 0; margin: 0; }
 /* ---------- paging and search pickers ---------- */
 .pager { margin-top: 0.75rem; }
 .picker { display: flex; flex-direction: column; gap: 0.25rem; position: relative; min-width: 14rem; }
-.picker-label { font-size: 0.9rem; }
+.picker-label { font-weight: 500; }
 .picker-chosen { padding: 0.35rem 0; }
 .picker-results { list-style: none; margin: 0; padding: 0.25rem 0.5rem; border: 1px solid var(--border);
   border-radius: var(--radius); background: var(--surface); max-height: 16rem; overflow-y: auto; }

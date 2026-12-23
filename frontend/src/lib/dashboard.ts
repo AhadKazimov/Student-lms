@@ -1,5 +1,6 @@
-import type { MyAssessment, TimetableEntry } from '../api/types'
-import { apiDay, minutes, parseLocal } from './format'
+import type { MyAssessment } from '../api/types'
+import { apiDay, date, dayIndex, dayName, isoDate, minutes, parseLocal, time } from './format'
+import { t } from '../i18n'
 
 export interface DueItem {
   courseSectionId: number
@@ -7,12 +8,47 @@ export interface DueItem {
   assessment: MyAssessment
 }
 
-/** Today's classes, earliest first. */
-export function classesOn(entries: TimetableEntry[], now: Date): TimetableEntry[] {
+/** A class that meets every week, within its semester when that has dates. */
+export interface WeeklyClass {
+  dayOfWeek: string
+  startTime: string
+  semesterStart?: string | null
+  semesterEnd?: string | null
+}
+
+/** Today's classes, earliest first. Next term's are not on yet, and last term's are over. */
+export function classesOn<T extends WeeklyClass>(entries: T[], now: Date): T[] {
   const today = apiDay(now)
+  const iso = isoDate(now)
   return entries
-    .filter((e) => e.dayOfWeek.toUpperCase() === today)
+    .filter((e) => e.dayOfWeek.toUpperCase() === today
+      && (!e.semesterStart || e.semesterStart <= iso) && (!e.semesterEnd || e.semesterEnd >= iso))
     .sort((a, b) => minutes(a.startTime) - minutes(b.startTime))
+}
+
+/** The first class after today and its date; null when no semester has any left. */
+export function nextClass<T extends WeeklyClass>(entries: T[], now: Date): { entry: T; date: string } | null {
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  return entries
+    .filter((e) => dayIndex(e.dayOfWeek) < 7)
+    .map((entry) => {
+      const start = entry.semesterStart ? parseLocal(entry.semesterStart) : tomorrow
+      const d = start > tomorrow ? start : new Date(tomorrow)
+      while (apiDay(d) !== entry.dayOfWeek.toUpperCase()) d.setDate(d.getDate() + 1)
+      return { entry, date: isoDate(d) }
+    })
+    .filter(({ entry, date }) => !entry.semesterEnd || date <= entry.semesterEnd)
+    .sort((a, b) => a.date.localeCompare(b.date) || minutes(a.entry.startTime) - minutes(b.entry.startTime))[0] ?? null
+}
+
+/** "No classes today. Next: Monday Sep 14, 2026 09:00, CS101 Section A", or only the first part. */
+export function noClassesText(entries: (WeeklyClass & { courseCode: string; sectionCode: string })[], now: Date): string {
+  const next = nextClass(entries, now)
+  if (!next) return t('dash.noClassesToday')
+  return `${t('dash.noClassesToday')} ${t('dash.nextClass', {
+    day: dayName(next.entry.dayOfWeek), date: date(next.date), time: time(next.entry.startTime),
+    name: `${next.entry.courseCode} ${t('common.sectionCode', { code: next.entry.sectionCode })}`,
+  })}`
 }
 
 /** Work not yet submitted whose due date has not passed, soonest first. */

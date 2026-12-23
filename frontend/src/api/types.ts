@@ -44,6 +44,9 @@ export interface TimetableEntry {
   courseName: string
   sectionCode: string
   semester: string
+  /** The class meets weekly between these days; null when the semester has no dates. */
+  semesterStart?: string | null
+  semesterEnd?: string | null
   building: string
   roomNumber: string
   teachers: TeacherRef[]

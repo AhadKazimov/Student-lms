@@ -124,6 +124,40 @@ class TeacherWorkspaceDbTest {
     }
 
     @Test
+    void studentsShowTheGradeOnWorkGradedSoFar() {
+        Assessment hw = assessment(a, "HW1", null, "30");
+        Assessment quiz = assessment(a, "Quiz", null, "10");
+        LocalDateTime at = LocalDateTime.of(2026, 9, 19, 10, 0);
+        submit(ali, hw, at, "GRADED", new BigDecimal("9"), "ok");
+        submit(ali, quiz, at, "GRADED", new BigDecimal("5"), "ok");
+        submit(bob, hw, at, "SUBMITTED", null, null);
+        flushAndClear();
+
+        var list = workspace.students(nigarEmail, a.getId());
+
+        // 27 of 30 and 5 of 10: 32 of the 40% graded.
+        assertThat(list.get(0).gradeSoFar()).isEqualByComparingTo("80");
+        assertThat(list.get(0).gradeSoFarLetter()).isEqualTo("B");
+        assertThat(list.get(1).gradeSoFar()).isNull();
+    }
+
+    @Test
+    void everyListOrdersStudentsByLastName() {
+        // First name Zara, last name Aaa: first by last name, last by first name.
+        Student zara = student("Aaa");
+        zara.getUser().setFirstName("Zara");
+        enroll(zara, a, "ACTIVE");
+        Assessment hw = assessment(a, "HW1", null, "30");
+        ClassSchedule mon = schedule(a, "MONDAY", "09:00", "10:30");
+        flushAndClear();
+
+        assertThat(workspace.students(nigarEmail, a.getId()).get(0).lastName()).isEqualTo("Aaa");
+        assertThat(workspace.submissions(nigarEmail, hw.getId()).rows().get(0).studentName()).isEqualTo("Zara Aaa");
+        assertThat(workspace.classMeeting(nigarEmail, mon.getId(), "2026-09-07").students().get(0).studentName())
+                .isEqualTo("Zara Aaa");
+    }
+
+    @Test
     void anotherTeachersSectionIsForbidden() {
         CourseSection notMine = section(ma, "B", 30, "ACTIVE");
         flushAndClear();

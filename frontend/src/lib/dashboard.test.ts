@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MyAssessment, MySubmission, TimetableEntry } from '../api/types'
-import { classesOn, latestGraded, overdue, upcomingDue, type DueItem } from './dashboard'
+import { classesOn, latestGraded, nextClass, noClassesText, overdue, upcomingDue, type DueItem } from './dashboard'
 
 const entry = (id: number, day: string, start: string): TimetableEntry => ({
   scheduleId: id, dayOfWeek: day, startTime: start, endTime: '23:00:00', courseSectionId: 1, courseCode: 'CS101',
@@ -23,6 +23,24 @@ describe('dashboard', () => {
   it("picks today's classes in time order", () => {
     const list = [entry(1, 'WEDNESDAY', '14:00:00'), entry(2, 'MONDAY', '09:00:00'), entry(3, 'WEDNESDAY', '08:30:00')]
     expect(classesOn(list, now).map((e) => e.scheduleId)).toEqual([3, 1])
+  })
+
+  it('leaves out classes of a semester that has not started or is over', () => {
+    const fall = { ...entry(1, 'WEDNESDAY', '14:00:00'), semesterStart: '2026-09-01', semesterEnd: '2027-01-15' }
+    const spring = { ...entry(2, 'WEDNESDAY', '09:00:00'), semesterStart: '2027-02-01', semesterEnd: '2027-06-01' }
+    const last = { ...entry(3, 'WEDNESDAY', '10:00:00'), semesterStart: '2026-02-01', semesterEnd: '2026-06-01' }
+    expect(classesOn([fall, spring, last], now).map((e) => e.scheduleId)).toEqual([1])
+  })
+
+  it('finds the next class after today, in a later semester if this one has none left', () => {
+    const monday = { ...entry(1, 'MONDAY', '09:00:00'), semesterStart: '2026-09-01', semesterEnd: '2027-01-15' }
+    const today = { ...entry(2, 'WEDNESDAY', '14:00:00'), semesterStart: '2026-09-01', semesterEnd: '2026-10-08' }
+    const spring = { ...entry(3, 'TUESDAY', '08:00:00'), semesterStart: '2027-02-01', semesterEnd: '2027-06-01' }
+    expect(nextClass([today, spring, monday], now)).toMatchObject({ entry: { scheduleId: 1 }, date: '2026-10-12' })
+    expect(nextClass([today, spring], now)).toMatchObject({ entry: { scheduleId: 3 }, date: '2027-02-02' })
+    expect(nextClass([today], now)).toBeNull()
+    expect(noClassesText([monday], now)).toBe('No classes today. Next: Monday Oct 12, 2026, 09:00, CS101 Section A.')
+    expect(noClassesText([], now)).toBe('No classes today.')
   })
 
   it('lists unsubmitted work due from now on, soonest first, at most five', () => {

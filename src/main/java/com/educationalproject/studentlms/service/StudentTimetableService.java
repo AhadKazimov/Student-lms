@@ -150,6 +150,8 @@ public class StudentTimetableService {
         r.setCourseName(sec.getCourse().getCourseName());
         r.setSectionCode(sec.getSectionCode());
         r.setSemester(sec.getSemester().getName());
+        r.setSemesterStart(sec.getSemester().getStartDate());
+        r.setSemesterEnd(sec.getSemester().getEndDate());
         r.setBuilding(c.getClassroom().getBuilding().getName());
         r.setRoomNumber(c.getClassroom().getRoomNumber());
         r.setTeachers(teachers);

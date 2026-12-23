@@ -34,6 +34,14 @@ public interface SubmissionRepository extends JpaRepository<Submission, Integer>
             """)
     List<Submission> findByStudentInSection(@Param("studentId") Integer studentId, @Param("sectionId") Integer sectionId);
 
+    /** Every graded submission in the section that counts towards a grade, with its assessment. */
+    @Query("""
+            select s from Submission s join fetch s.assessment a
+            where a.courseSection.id = :sectionId and s.status = 'GRADED' and s.score is not null
+              and a.weight > 0 and a.maxPoints > 0
+            """)
+    List<Submission> findGradedInSection(@Param("sectionId") Integer sectionId);
+
     boolean existsByAssessmentId(Integer assessmentId);
 
     @Query("select max(s.score) from Submission s where s.assessment.id = :assessmentId")

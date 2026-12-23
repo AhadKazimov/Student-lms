@@ -83,7 +83,7 @@ class WaitlistDbTest {
         assertThat(waitlist.join(mail(first), full.getId())).isEqualTo(new WaitlistService.Place(full.getId(), 1, 1));
         assertThat(waitlist.join(mail(second), full.getId())).isEqualTo(new WaitlistService.Place(full.getId(), 2, 2));
         // The enroll page shows the queue and the student's place in it.
-        assertThat(courses.openSections(mail(second), null, "FULL", 0, 20).items())
+        assertThat(courses.openSections(mail(second), null, "FULL", false, 0, 20).items())
                 .filteredOn(s -> s.courseSectionId().equals(full.getId())).singleElement()
                 .satisfies(s -> {
                     assertThat(s.waitlistLength()).isEqualTo(2);
@@ -119,13 +119,13 @@ class WaitlistDbTest {
     void theEnrollListNamesTheSectionOfTheCourseTheStudentIsAlreadyIn() {
         CourseSection sibling = f.section(em.find(CourseSection.class, full.getId()).getCourse(), "B");
         f.flushAndClear();
-        var sections = courses.openSections(mail(inside), null, "FULL", 0, 20).items();
+        var sections = courses.openSections(mail(inside), null, "FULL", false, 0, 20).items();
         assertThat(sections).filteredOn(s -> s.courseSectionId().equals(sibling.getId())).singleElement()
                 .extracting(com.educationalproject.studentlms.dto.StudentViews.OpenSection::inOtherSection).isEqualTo("A");
         // Not for the section they are in, nor for a student in neither.
         assertThat(sections).filteredOn(s -> s.courseSectionId().equals(full.getId())).singleElement()
                 .extracting(com.educationalproject.studentlms.dto.StudentViews.OpenSection::inOtherSection).isNull();
-        assertThat(courses.openSections(mail(first), null, "FULL", 0, 20).items())
+        assertThat(courses.openSections(mail(first), null, "FULL", false, 0, 20).items())
                 .allSatisfy(s -> assertThat(s.inOtherSection()).isNull());
     }
 

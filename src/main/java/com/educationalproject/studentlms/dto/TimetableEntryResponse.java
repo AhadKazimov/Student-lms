@@ -19,6 +19,9 @@ public class TimetableEntryResponse {
     private String courseName;
     private String sectionCode;
     private String semester;
+    /** The class meets weekly between these days; null when the semester has no dates. */
+    private java.time.LocalDate semesterStart;
+    private java.time.LocalDate semesterEnd;
     private String building;
     private String roomNumber;
     private List<TeacherRef> teachers;

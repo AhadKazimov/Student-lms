@@ -25,7 +25,7 @@ describe('dashboard and sections', () => {
 
     expect(await screen.findByRole('link', { name: 'CS101: Midterm' })).toHaveAttribute('href', '/grading/1')
     expect(screen.getByText('1 to grade')).toBeInTheDocument()
-    expect(screen.getByText('No classes today.')).toBeInTheDocument()
+    expect(screen.getByText(/^No classes today\. Next: Monday Sep/)).toBeInTheDocument()
   })
 
   it('offers to take attendance for a class today', async () => {
@@ -83,7 +83,7 @@ describe('students tab', () => {
   it('shows each student absences and marks those over the limit', async () => {
     teacherBackend({
       'GET /api/teacher/sections/1/students': () => ok([
-        { ...students[0], absent: 3, marked: 8, overAbsenceLimit: true },
+        { ...students[0], absent: 3, marked: 8, overAbsenceLimit: true, gradeSoFar: 81.7, gradeSoFarLetter: 'B' },
         { ...students[1], absent: 0, marked: 0, overAbsenceLimit: false },
       ]),
     })
@@ -92,6 +92,7 @@ describe('students tab', () => {
     const ali = (await screen.findByText('Ali Valiyev')).closest('tr') as HTMLElement
     expect(within(ali).getByText('3 of 8')).toBeInTheDocument()
     expect(within(ali).getByText('Over limit')).toBeInTheDocument()
+    expect(within(ali).getByText('81.7% B')).toBeInTheDocument()
     const gone = screen.getByText('Gone Student').closest('tr') as HTMLElement
     expect(within(gone).queryByText('Over limit')).not.toBeInTheDocument()
   })

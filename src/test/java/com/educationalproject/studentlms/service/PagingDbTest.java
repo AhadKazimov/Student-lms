@@ -175,11 +175,11 @@ class PagingDbTest {
         closed.setStatus("CANCELLED");
         f.flushAndClear();
 
-        var open = studentCourses.openSections(ali.getUser().getEmail(), f.fall.getId(), null, null, null);
+        var open = studentCourses.openSections(ali.getUser().getEmail(), f.fall.getId(), null, false, null, null);
 
         assertThat(open.total()).isEqualTo(1);
         assertThat(open.items().get(0).courseCode()).isEqualTo("T" + f.tag + "CS");
-        assertThat(studentCourses.openSections(ali.getUser().getEmail(), f.fall.getId(), "nothing-like-it", null, null)
+        assertThat(studentCourses.openSections(ali.getUser().getEmail(), f.fall.getId(), "nothing-like-it", false, null, null)
                 .items()).isEmpty();
     }
 

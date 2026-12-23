@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useUnread } from '../api/queries'
 import { useAuth } from '../auth/useAuth'
 import { currentTheme, setTheme, type Theme } from '../theme'
 import { t, type Key } from '../i18n'
+import { usePageTitle } from '../lib/usePageTitle'
 import { LanguagePicker } from './LanguagePicker'
 import { SessionWarning } from './SessionWarning'
 
@@ -87,6 +88,8 @@ export function Layout() {
   const [folded, setFolded] = useState(storedFolded)
   const [theme, setShownTheme] = useState<Theme>(currentTheme)
   const { pathname } = useLocation()
+  const page = useRef<HTMLElement>(null)
+  usePageTitle(page)
   // Going to another page closes the folded menu again.
   const [shownFor, setShownFor] = useState(pathname)
   if (shownFor !== pathname) {
@@ -148,7 +151,7 @@ export function Layout() {
           <LanguagePicker />
         </div>
       </aside>
-      <main className="page">
+      <main className="page" ref={page}>
         <SessionWarning />
         <Outlet />
       </main>

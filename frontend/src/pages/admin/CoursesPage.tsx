@@ -1,4 +1,4 @@
-import { useDeferredValue, useState } from 'react'
+import { useState } from 'react'
 import { admin, opt, optNum, useCourses, useDepartments, useWrite } from '../../api/adminApi'
 import type { Course } from '../../api/adminTypes'
 import { ConfirmButton } from '../../components/ConfirmButton'
@@ -6,11 +6,11 @@ import { QueryState } from '../../components/QueryState'
 import { Pager } from '../../components/Pager'
 import { SimpleForm, type Values } from '../../components/SimpleForm'
 import { usePage } from '../../lib/usePage'
+import { useSearch } from '../../lib/useSearch'
 import { t } from '../../i18n'
 
 export function CoursesPage() {
-  const [search, setSearch] = useState('')
-  const q = useDeferredValue(search.trim())
+  const { search, setSearch, q } = useSearch()
   const [page, setPage] = usePage()
   const courses = useCourses(q, page)
   const depts = useDepartments()
@@ -58,7 +58,7 @@ export function CoursesPage() {
         <label>
           {t('common.search')}
           <input type="search" placeholder={t('acourses.searchPlaceholder')} value={search}
-                 onChange={(e) => { setSearch(e.target.value); if (page !== 0) setPage(0) }} />
+                 onChange={(e) => setSearch(e.target.value)} />
         </label>
       </div>
       {remove.isError && <p className="error" role="alert">{remove.error.message}</p>}

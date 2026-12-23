@@ -4,6 +4,7 @@ import com.educationalproject.studentlms.dto.PageView;
 import com.educationalproject.studentlms.dto.StudentViews.MyAssessment;
 import com.educationalproject.studentlms.dto.StudentViews.MyEnrollment;
 import com.educationalproject.studentlms.dto.StudentViews.OpenSection;
+import com.educationalproject.studentlms.dto.StudentViews.OpenSemester;
 import com.educationalproject.studentlms.service.StudentCourseService;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,14 +31,22 @@ public class StudentCourseController {
         return service.myEnrollments(authentication.getName());
     }
 
-    /** Sections open for enrollment, with teachers, class times and seats left; q matches the course code or name. */
+    /** Sections open for enrollment, with teachers, class times and seats left; q matches the course code or name; joinable=true
+     *  leaves out those the student could not join now (full, already in the course, time clash). */
     @GetMapping("/sections/open")
     public PageView<OpenSection> openSections(@RequestParam(required = false) Integer semesterId,
                                               @RequestParam(required = false) String q,
+                                              @RequestParam(defaultValue = "false") boolean joinable,
                                               @RequestParam(required = false) Integer page,
                                               @RequestParam(required = false) Integer size,
                                               Authentication authentication) {
-        return service.openSections(authentication.getName(), semesterId, q, page, size);
+        return service.openSections(authentication.getName(), semesterId, q, joinable, page, size);
+    }
+
+    /** The semesters that have open sections, newest first. */
+    @GetMapping("/sections/open/semesters")
+    public List<OpenSemester> openSemesters() {
+        return service.openSemesters();
     }
 
     /** A section's assessments with the student's own submissions. */

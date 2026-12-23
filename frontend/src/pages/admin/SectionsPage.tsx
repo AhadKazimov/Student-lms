@@ -1,6 +1,7 @@
-import { useDeferredValue, useState } from 'react'
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { admin, optNum, useSections, useSemesters, useWrite } from '../../api/adminApi'
+import { useBackState } from '../../lib/useBackState'
 import { QueryState } from '../../components/QueryState'
 import { Pager } from '../../components/Pager'
 import { SearchPicker } from '../../components/SearchPicker'
@@ -8,29 +9,25 @@ import { SimpleForm } from '../../components/SimpleForm'
 import { isoDate, label } from '../../lib/format'
 import { useNow } from '../../lib/useNow'
 import { currentSemester } from '../../lib/semesters'
-import { usePage, withoutPage } from '../../lib/usePage'
+import { usePage } from '../../lib/usePage'
+import { useSearch, useSetFilter } from '../../lib/useSearch'
 import { t } from '../../i18n'
 
 export function SectionsPage() {
   const today = isoDate(useNow())
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
   const semesters = useSemesters()
   const fallback = semesters.data ? currentSemester(semesters.data, today)?.id : undefined
   const semesterId = params.get('semester') ? Number(params.get('semester')) || null : fallback ?? null
-  const [search, setSearch] = useState(params.get('q') ?? '')
-  const q = useDeferredValue(search.trim())
+  const setFilter = useSetFilter()
+  const { search, setSearch, q } = useSearch()
+  const back = useBackState()
   const [page, setPage] = usePage()
   const sections = useSections({ semesterId, q, page })
   const [creating, setCreating] = useState(false)
   const create = useWrite((v: Record<string, string>) => ({ method: 'POST', path: admin('/course-sections'), body: {
     courseId: Number(v.courseId), semesterId: Number(v.semesterId), sectionCode: v.sectionCode.trim(), capacity: optNum(v.capacity),
   } }))
-
-  const choose = (k: string, v: string) => {
-    const next = withoutPage(params)
-    if (v) next.set(k, v); else next.delete(k)
-    setParams(next, { replace: true })
-  }
 
   return (
     <section>
@@ -41,7 +38,7 @@ export function SectionsPage() {
       <div className="filters">
         <label>
           {t('field.semester')}
-          <select value={semesterId ?? ''} onChange={(e) => choose('semester', e.target.value || 'all')}>
+          <select value={semesterId ?? ''} onChange={(e) => setFilter('semester', e.target.value || 'all')}>
             <option value="">{t('asec.allSemesters')}</option>
             {(semesters.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
@@ -49,7 +46,7 @@ export function SectionsPage() {
         <label>
           {t('common.search')}
           <input type="search" placeholder={t('asec.searchPlaceholder')} value={search}
-                 onChange={(e) => { setSearch(e.target.value); choose('q', e.target.value.trim()) }} />
+                 onChange={(e) => setSearch(e.target.value)} />
         </label>
       </div>
       {creating && (
@@ -78,7 +75,7 @@ export function SectionsPage() {
             <tbody>
               {list.map((s) => (
                 <tr key={s.id} className={s.status === 'CANCELLED' ? 'dim' : undefined}>
-                  <td><Link to={`/admin/sections/${s.id}`}><strong>{s.courseCode}</strong> {t('common.sectionCode', { code: s.sectionCode })}</Link>
+                  <td><Link to={`/admin/sections/${s.id}`} state={back}><strong>{s.courseCode}</strong> {t('common.sectionCode', { code: s.sectionCode })}</Link>
                     <div className="muted small">{s.courseName}</div></td>
                   <td>{s.semester}</td>
                   <td>{s.capacity != null ? t('adash.ofCapacity', { n: s.enrolled, capacity: s.capacity }) : s.enrolled}</td>

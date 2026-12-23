@@ -71,6 +71,32 @@ describe('users', () => {
     await vi.waitFor(() => expect(server.calls.some((c) => c.path === '/api/admin/users?role=STUDENT&q=0001')).toBe(true))
   })
 
+  it('keeps the search and role when coming back from a person', async () => {
+    adminBackend({
+      'GET /api/admin/users': () => paged(users),
+      'GET /api/admin/users?q=ali': () => paged([users[2]]),
+      'GET /api/admin/users?role=STUDENT&q=ali': () => paged([users[2]]),
+      'GET /api/admin/students/1': () => ok({ studentId: 1, firstName: 'Ali', lastName: 'Valiyev', email: 'ali@uni.edu', status: 'ACTIVE' }),
+    })
+    renderApp('/admin/users')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('Search'), 'ali')
+    await user.selectOptions(screen.getByLabelText('Role'), 'STUDENT')
+    await user.click(await screen.findByRole('link', { name: 'Ali Valiyev' }))
+
+    expect(await screen.findByRole('heading', { name: 'Ali Valiyev' })).toBeInTheDocument()
+    expect(document.title).toBe('Ali Valiyev · Student LMS')
+    await user.click(screen.getByRole('link', { name: '← Users' }))
+
+    expect(await screen.findByLabelText('Search')).toHaveValue('ali')
+    expect(screen.getByLabelText('Role')).toHaveValue('STUDENT')
+    // The menu link starts over.
+    await user.click(screen.getByRole('link', { name: 'Users' }))
+    expect(screen.getByLabelText('Search')).toHaveValue('')
+    expect(screen.getByLabelText('Role')).toHaveValue('')
+    expect(document.title).toBe('Users · Student LMS')
+  })
+
   it('creates a student and shows their one-time login code once', async () => {
     const server = adminBackend({
       'GET /api/admin/users': () => paged(users),

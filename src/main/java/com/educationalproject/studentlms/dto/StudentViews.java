@@ -51,4 +51,8 @@ public final class StudentViews {
                                BigDecimal maxPoints, BigDecimal weight, LocalDateTime dueDate,
                                MySubmission submission) {
     }
+
+    /** A semester that has sections open for enrollment. */
+    public record OpenSemester(Integer id, String name) {
+    }
 }

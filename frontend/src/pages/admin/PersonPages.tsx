@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useSections, useStudent, useStudentEnrollments, useStudentTranscript, useTeacherRatings, useTeachers } from '../../api/adminApi'
+import { BackLink } from '../../components/BackLink'
 import { Pager } from '../../components/Pager'
 import { QueryState } from '../../components/QueryState'
 import { label, num } from '../../lib/format'
@@ -16,7 +17,7 @@ export function AdminStudentPage() {
   const enrollments = useStudentEnrollments(id)
   return (
     <section>
-      <p><Link to="/admin/users?role=STUDENT">← {t('menu.users')}</Link></p>
+      <BackLink to="/admin/users?role=STUDENT">{t('menu.users')}</BackLink>
       <QueryState query={student}>
         {(s) => (
           <>
@@ -86,7 +87,7 @@ export function AdminTeacherPage() {
 
   return (
     <section>
-      <p><Link to="/admin/users?role=TEACHER">← {t('menu.users')}</Link></p>
+      <BackLink to="/admin/users?role=TEACHER">{t('menu.users')}</BackLink>
       <QueryState query={teachers}>
         {() => !teacher ? <p className="error" role="alert">{t('person.teacherNotFound')}</p> : (
           <>
