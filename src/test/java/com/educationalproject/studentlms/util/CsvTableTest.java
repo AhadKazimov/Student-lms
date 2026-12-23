@@ -65,6 +65,17 @@ class CsvTableTest {
     }
 
     @Test
+    void refusesARowWithMoreValuesThanColumnsInsteadOfDroppingThem() {
+        assertThatThrownBy(() -> read("code,description\nCS1,ok\nCS2,Lists, trees\n")).hasMessageStartingWith("Row 3 has more values");
+        assertThat(read("a,b\n1,2,, \n").rows()).as("empty extra cells hold nothing to lose").hasSize(1);
+    }
+
+    @Test
+    void findsTheSeparatorBelowBlankLines() {
+        assertThat(read("\r\n\r\na;b\r\n1;2\r\n").rows().get(0).get("b")).isEqualTo("2");
+    }
+
+    @Test
     void refusesAFileThatIsNotUtf8() {
         // "José" as Windows-1252 saves it: é is the single byte E9, which is not UTF-8.
         byte[] windows = {'n', 'a', 'm', 'e', '\n', 'J', 'o', 's', (byte) 0xE9, '\n'};

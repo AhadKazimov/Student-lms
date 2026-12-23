@@ -200,7 +200,8 @@ public class AdminAcademicService {
         return classroom.getId();
     }
 
-    @Transactional
+    // READ COMMITTED: after waiting for the locks, the clash checks must see classes booked meanwhile.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Integer createClassSchedule(ClassScheduleRequest request) {
         InputValidation.requireValue(request.getCourseSectionId(), "courseSectionId");
         InputValidation.requireValue(request.getClassroomId(), "classroomId");
@@ -274,7 +275,8 @@ public class AdminAcademicService {
 
     /**
      * Section code, capacity and status. Status: ACTIVE (open for enrollment), CLOSED (no new enrollments)
-     * or CANCELLED. Capacity cannot drop below the number of students actively enrolled.
+     * or CANCELLED. Capacity cannot drop below the number of students actively enrolled. A cancelled section gives up
+     * its rooms and hours, so it can only come back while they are still free.
      */
     // READ COMMITTED: the enrolled count after the section lock must see enrollments committed meanwhile.
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -293,6 +295,13 @@ public class AdminAcademicService {
             if (request.getCapacity() < enrolled) {
                 throw new IllegalStateException("capacity " + request.getCapacity() + " is below the "
                         + enrolled + " students already enrolled");
+            }
+        }
+        if ("CANCELLED".equals(section.getStatus()) && !"CANCELLED".equals(status)) {
+            for (ClassSchedule c : classScheduleRepository.findWithRoomBySectionIds(java.util.List.of(id)).stream()
+                    .sorted(java.util.Comparator.comparing((ClassSchedule c) -> c.getClassroom().getId())).toList()) {
+                Classroom room = classroomRepository.findByIdForUpdate(c.getClassroom().getId()).orElseThrow();
+                checkClashes(section, room, DayOfWeek.valueOf(c.getDayOfWeek()), c.getStartTime(), c.getEndTime(), c.getId());
             }
         }
         var before = values("sectionCode", section.getSectionCode(), "capacity", section.getCapacity(),
@@ -405,7 +414,8 @@ public class AdminAcademicService {
      * The section cannot change. Once attendance has been taken, the day cannot change either,
      * because those records are dated on the old day; create a new schedule instead.
      */
-    @Transactional
+    // READ COMMITTED: after waiting for the locks, the clash checks must see classes booked meanwhile.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void updateClassSchedule(Integer id, ClassScheduleRequest request) {
         ClassSchedule schedule = classScheduleRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Class schedule not found: " + id));

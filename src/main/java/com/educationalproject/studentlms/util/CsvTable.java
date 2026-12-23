@@ -64,6 +64,13 @@ public record CsvTable(List<String> header, List<Row> rows) {
                     throw new IllegalArgumentException("The file has more than " + String.format("%,d", MAX_ROWS)
                             + " rows. Split it into smaller files.");
                 }
+                // Dropping them would lose what follows a comma that was typed without quotes.
+                for (int i = header.size(); i < record.size(); i++) {
+                    if (!record.get(i).isBlank()) {
+                        throw new IllegalArgumentException("Row " + record.getRecordNumber() + " has more values than there are"
+                                + " columns. Put quotes around a value that contains the separator.");
+                    }
+                }
                 Map<String, String> values = new LinkedHashMap<>();
                 for (int i = 0; i < header.size(); i++) {
                     String value = i < record.size() ? record.get(i) : "";
@@ -95,8 +102,7 @@ public record CsvTable(List<String> header, List<Row> rows) {
 
     /** Excel in some languages saves with semicolons: whichever the header line uses more is the separator. */
     private static char separator(String text) {
-        int end = text.indexOf('\n');
-        String first = end < 0 ? text : text.substring(0, end);
+        String first = text.lines().filter(l -> !l.isBlank()).findFirst().orElse("");
         long semicolons = first.chars().filter(c -> c == ';').count();
         long commas = first.chars().filter(c -> c == ',').count();
         return semicolons > commas ? ';' : ',';

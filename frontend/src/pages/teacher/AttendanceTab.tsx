@@ -72,39 +72,39 @@ function Editor({ meeting }: { meeting: ClassMeeting }) {
   const saved: Record<number, Edit> = Object.fromEntries(
     meeting.students.map((s) => [s.studentId, { status: s.status, note: s.note ?? '' }]))
   const [draft, keepDraft] = useDraft<Record<string, Edit>>(`attendance.${meeting.scheduleId}.${meeting.date}`)
-  const [edits, setEdits] = useState<Record<number, Edit>>(() => ({
-    ...saved,
-    // Marks not saved before leaving the page, for students still on the list.
-    ...Object.fromEntries(Object.entries(draft ?? {}).filter(([id]) => id in saved)),
-  }))
+  // Only the students touched here, so a mark someone else saves meanwhile shows up instead of being undone.
+  // Starts with marks not saved before leaving the page, for students still on the list.
+  const [edits, setEdits] = useState<Record<number, Edit>>(() =>
+    Object.fromEntries(Object.entries(draft ?? {}).filter(([id]) => id in saved)))
+  const current = (id: number) => edits[id] ?? saved[id]
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState<string[]>([])
   const [done, setDone] = useState<number | null>(null)
 
-  const changed = meeting.students.filter((s) => {
-    const e = edits[s.studentId]
-    return e.status !== null && (e.status !== saved[s.studentId].status || e.note.trim() !== saved[s.studentId].note.trim())
-  })
-  const unsaved = Object.fromEntries(meeting.students
-    .filter((s) => edits[s.studentId].status !== saved[s.studentId].status || edits[s.studentId].note !== saved[s.studentId].note)
-    .map((s) => [s.studentId, edits[s.studentId]]))
+  const differing = meeting.students.filter(({ studentId: id }) =>
+    current(id).status !== saved[id].status || current(id).note.trim() !== saved[id].note.trim())
+  const changed = differing.filter((s) => current(s.studentId).status !== null)
+  const unsaved = Object.fromEntries(differing.map((s) => [s.studentId, current(s.studentId)]))
   const unsavedJson = JSON.stringify(unsaved)
   useEffect(() => { keepDraft(unsavedJson === '{}' ? null : JSON.parse(unsavedJson) as Record<string, Edit>) }, [unsavedJson, keepDraft])
-  const unmarked = meeting.students.filter((s) => edits[s.studentId].status === null).length
+  const unmarked = meeting.students.filter((s) => current(s.studentId).status === null).length
 
   const set = (id: number, patch: Partial<Edit>) => {
     setDone(null)
-    setEdits((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }))
+    setEdits((prev) => ({ ...prev, [id]: { ...(prev[id] ?? saved[id]), ...patch } }))
   }
 
   async function save() {
     setSaving(true)
     setErrors([])
     const failed: string[] = []
+    // Rows touched but left as they were are done as well.
+    const settled: Record<number, Edit> = Object.fromEntries(Object.entries(edits).filter(([id]) => !(id in unsaved)))
     for (const s of changed) {
-      const e = edits[s.studentId]
+      const e = current(s.studentId)
       try {
         await markAttendance(meeting.scheduleId, s.studentId, meeting.date, e.status!, e.note)
+        settled[s.studentId] = e
       } catch (err) {
         failed.push(`${s.studentName}: ${err instanceof Error ? err.message : t('att.failed')}`)
       }
@@ -113,6 +113,8 @@ function Editor({ meeting }: { meeting: ClassMeeting }) {
     setErrors(failed)
     setDone(changed.length - failed.length)
     await queryClient.invalidateQueries({ queryKey: tkeys.meeting(meeting.scheduleId, meeting.date) })
+    // What was saved is no longer an edit, unless it was changed again while saving.
+    setEdits((prev) => Object.fromEntries(Object.entries(prev).filter(([id, e]) => settled[Number(id)] !== e)))
   }
 
   return (
@@ -120,8 +122,8 @@ function Editor({ meeting }: { meeting: ClassMeeting }) {
       <div className="row-between">
         <h2 className="sub" id={titleId}>{meeting.courseCode} {t('common.sectionCode', { code: meeting.sectionCode })}: {dayName(meeting.dayOfWeek)} {fmtDate(meeting.date)}, {time(meeting.startTime)}–{time(meeting.endTime)}</h2>
         <button type="button" className="link" disabled={unmarked === 0}
-                onClick={() => setEdits((prev) => Object.fromEntries(Object.entries(prev).map(([k, v]) =>
-                  [k, v.status === null ? { ...v, status: 'PRESENT' } : v]))) }>
+                onClick={() => meeting.students.filter((s) => current(s.studentId).status === null)
+                  .forEach((s) => set(s.studentId, { status: 'PRESENT' }))}>
           {t('att.markRest')}
         </button>
       </div>
@@ -130,7 +132,7 @@ function Editor({ meeting }: { meeting: ClassMeeting }) {
         <thead><tr><th>{t('col.student')}</th><th>{t('col.status')}</th><th>{t('col.note')}</th></tr></thead>
         <tbody>
           {meeting.students.map((s) => {
-            const e = edits[s.studentId]
+            const e = current(s.studentId)
             return (
               <tr key={s.studentId}>
                 <td>{s.studentName}<br /><span className="muted small">{s.universityNumber}</span></td>

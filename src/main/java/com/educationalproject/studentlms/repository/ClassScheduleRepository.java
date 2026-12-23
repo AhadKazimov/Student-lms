@@ -13,13 +13,14 @@ public interface ClassScheduleRepository extends JpaRepository<ClassSchedule, In
 
     /**
      * Schedules in the same room, on the same day and in the same semester whose time overlaps
-     * [start, end). Back-to-back classes (one ends when the next starts) do not overlap.
+     * [start, end). Cancelled sections do not meet, so they do not count. Back-to-back classes (one ends when the next starts) do not overlap.
      */
     @Query("""
             select cs from ClassSchedule cs
             where cs.classroom.id = :classroomId
               and cs.dayOfWeek = :dayOfWeek
               and cs.courseSection.semester.id = :semesterId
+              and (cs.courseSection.status is null or cs.courseSection.status <> 'CANCELLED')
               and cs.startTime < :end
               and cs.endTime > :start
             order by cs.startTime
@@ -46,7 +47,7 @@ public interface ClassScheduleRepository extends JpaRepository<ClassSchedule, In
 
     /**
      * For every teacher of the given section: their classes in other sections of the same semester,
-     * on the same day, overlapping [start, end).
+     * on the same day, overlapping [start, end). Cancelled sections do not count.
      */
     @Query("""
             select new com.educationalproject.studentlms.repository.TeacherScheduleConflict(other.teacher, cs)
@@ -56,6 +57,7 @@ public interface ClassScheduleRepository extends JpaRepository<ClassSchedule, In
               and other.courseSection = cs.courseSection
               and cs.courseSection.id <> :sectionId
               and cs.courseSection.semester.id = :semesterId
+              and (cs.courseSection.status is null or cs.courseSection.status <> 'CANCELLED')
               and cs.dayOfWeek = :dayOfWeek
               and cs.startTime < :end
               and cs.endTime > :start
@@ -69,7 +71,7 @@ public interface ClassScheduleRepository extends JpaRepository<ClassSchedule, In
 
     /**
      * Pairs of overlapping classes if the teacher were assigned to the section: the section's own
-     * schedules against the teacher's classes in other sections of the same semester.
+     * schedules against the teacher's classes in other, not cancelled sections of the same semester.
      */
     @Query("""
             select new com.educationalproject.studentlms.repository.ScheduleClash(a, b)
@@ -78,6 +80,7 @@ public interface ClassScheduleRepository extends JpaRepository<ClassSchedule, In
               and t.teacher.id = :teacherId
               and b.courseSection = t.courseSection
               and b.courseSection.id <> :sectionId
+              and (b.courseSection.status is null or b.courseSection.status <> 'CANCELLED')
               and b.courseSection.semester = a.courseSection.semester
               and b.dayOfWeek = a.dayOfWeek
               and b.startTime < a.endTime

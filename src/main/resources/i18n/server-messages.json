@@ -697,6 +697,16 @@
    "ru": "{0} — это {1}, а это занятие проходит в день {2}"
   },
   {
+   "en": "date {0} is in the future: attendance is taken once the day has come",
+   "az": "{0} tarixi hələ gəlməyib: davamiyyət yalnız dərs günü və ya ondan sonra qeyd olunur",
+   "ru": "Дата {0} ещё не наступила: посещаемость отмечают в день занятия или позже"
+  },
+  {
+   "en": "Row {0} has more values than there are columns. Put quotes around a value that contains the separator.",
+   "az": "{0}-ci sətirdə sütunlardan çox dəyər var. İçində ayırıcı işarə olan dəyəri dırnaq içinə alın.",
+   "ru": "В строке {0} значений больше, чем столбцов. Заключите в кавычки значение, внутри которого есть разделитель."
+  },
+  {
    "en": "date {0} is outside {1} ({2} to {3})",
    "az": "{0} tarixi {1} ({2} – {3}) xaricindədir",
    "ru": "Дата {0} вне периода {1} ({2} – {3})"

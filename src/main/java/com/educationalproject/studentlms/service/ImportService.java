@@ -143,13 +143,14 @@ public class ImportService {
         }
         Map<Long, String> duplicates = duplicatesWithinFile(kind, table);
         List<User> users = new ArrayList<>();
+        int done = 0;
         for (CsvTable.Row row : table.rows()) {
             if (duplicates.containsKey(row.number())) {
                 throw refused(row.number(), duplicates.get(row.number()));
             }
             try {
                 User user = create(kind, row);
-                em.flush();
+                saved(++done);
                 if (user != null) {
                     users.add(user);
                 }
@@ -208,6 +209,7 @@ public class ImportService {
     private List<RowProblem> checkRows(Kind kind, CsvTable table) {
         Map<Long, String> duplicates = duplicatesWithinFile(kind, table);
         List<RowProblem> problems = new ArrayList<>();
+        int done = 0;
         for (CsvTable.Row row : table.rows()) {
             if (duplicates.containsKey(row.number())) {
                 problems.add(new RowProblem(row.number(), duplicates.get(row.number())));
@@ -215,7 +217,7 @@ public class ImportService {
             }
             try {
                 create(kind, row);
-                em.flush(); // a database refusal belongs to this row
+                saved(++done); // a database refusal belongs to this row
             } catch (DataAccessException | PersistenceException e) {
                 // The database refused the row; the session cannot be trusted after that, so stop here.
                 problems.add(new RowProblem(row.number(), messageOf(e) + " (Checking stopped at this row.)"));
@@ -225,6 +227,17 @@ public class ImportService {
             }
         }
         return problems;
+    }
+
+    /**
+     * Writes the row, and now and then forgets the rows already written: every write looks through all remembered
+     * records for changes, so remembering them all makes a large file take minutes.
+     */
+    private void saved(int done) {
+        em.flush();
+        if (done % 50 == 0) {
+            em.clear();
+        }
     }
 
     /** Rows that repeat an earlier row's email, university number, course code or section. */

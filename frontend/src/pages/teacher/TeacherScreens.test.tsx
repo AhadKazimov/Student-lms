@@ -344,6 +344,27 @@ describe('attendance tab', () => {
     expect(posts.map((c) => c.body)).toEqual([{ scheduleId: 1, studentId: 2, date: '2026-09-07', status: 'LATE', note: 'bus' }])
   })
 
+  it("shows a mark a colleague saved meanwhile instead of undoing it", async () => {
+    let marks: Record<number, string | null> = { 1: 'PRESENT', 2: 'PRESENT' }
+    const server = teacherBackend({
+      'GET /api/teacher/attendance?scheduleId=1&date=2026-09-07': () => ok(meeting('2026-09-07', marks)),
+      'POST /api/teacher/attendance': () => {
+        marks = { 1: 'LATE', 2: 'ABSENT' } // Leyla's was corrected by someone else
+        return text('Attendance changed')
+      },
+    })
+    renderApp('/sections/1?tab=attendance&schedule=1&date=2026-09-07')
+    const user = userEvent.setup()
+
+    await user.click(within(await screen.findByRole('radiogroup', { name: /Ali Valiyev/ })).getByRole('radio', { name: 'Late' }))
+    await user.type(screen.getByLabelText('Note for Leyla Mammadova'), ' ') // a stray space is not a change
+    await user.click(screen.getByRole('button', { name: 'Save 1 change' }))
+
+    expect(await screen.findByRole('button', { name: 'Nothing to save' })).toBeDisabled()
+    expect(within(screen.getByRole('radiogroup', { name: /Leyla/ })).getByRole('radio', { name: 'Absent' })).toBeChecked()
+    expect(server.calls.filter((c) => c.method === 'POST')).toHaveLength(1)
+  })
+
   it('reports students whose mark could not be saved', async () => {
     teacherBackend({
       'GET /api/teacher/attendance?scheduleId=1&date=2026-09-07': () => ok(meeting('2026-09-07')),

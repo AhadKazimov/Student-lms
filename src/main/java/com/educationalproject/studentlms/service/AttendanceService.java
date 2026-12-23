@@ -29,6 +29,7 @@ public class AttendanceService {
     private final AuditService audit;
     private final Notifications notifications;
     private final AttendanceWarning warning;
+    private final java.time.Clock clock;
 
     public AttendanceService(UserRepository userRepository,
                              TeacherRepository teacherRepository,
@@ -38,7 +39,9 @@ public class AttendanceService {
                              TeacherCourseSectionRepository teacherCourseSectionRepository,
                              AuditService audit,
                              Notifications notifications,
-                             AttendanceWarning warning) {
+                             AttendanceWarning warning,
+                             java.time.Clock clock) {
+        this.clock = clock;
         this.notifications = notifications;
         this.warning = warning;
         this.audit = audit;
@@ -75,6 +78,9 @@ public class AttendanceService {
 
         schedule.getCourseSection().requireGradesOpen();
         checkClassDate(schedule, date);
+        if (date.isAfter(LocalDate.now(clock))) {
+            throw new IllegalArgumentException("date " + date + " is in the future: attendance is taken once the day has come");
+        }
 
         Enrollment enrollment = enrollmentRepository.findByStudentIdAndCourseSectionId(request.getStudentId(), sectionId)
                 .orElseThrow(() -> new IllegalArgumentException("Student is not enrolled in this course section"));

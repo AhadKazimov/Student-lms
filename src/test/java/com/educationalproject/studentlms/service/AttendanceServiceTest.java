@@ -48,6 +48,8 @@ class AttendanceServiceTest {
     @Mock AuditService audit;
     @Mock com.educationalproject.studentlms.mail.Notifications notifications;
     @Mock AttendanceWarning warning;
+    @org.mockito.Spy java.time.Clock clock = java.time.Clock.fixed(
+            java.time.Instant.parse("2026-12-18T08:00:00Z"), java.time.ZoneOffset.UTC); // a Friday
     @InjectMocks AttendanceService service;
 
     private ClassSchedule schedule;
@@ -95,6 +97,15 @@ class AttendanceServiceTest {
         assertThat(saved.getSchedule()).isSameAs(schedule);
         assertThat(saved.getNote()).isEqualTo("Bus delay");
         assertThat(result).isEqualTo("Attendance marked: LATE for student 20");
+    }
+
+    @Test
+    void aClassCanBeMarkedOnItsDayButNotBefore() {
+        service.markAttendance(EMAIL, request("2026-12-18", "PRESENT", null));
+
+        assertThatThrownBy(() -> service.markAttendance(EMAIL, request("2026-12-25", "PRESENT", null)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("2026-12-25 is in the future");
+        verify(attendanceRepository, org.mockito.Mockito.times(1)).save(any());
     }
 
     @Test
@@ -168,7 +179,7 @@ class AttendanceServiceTest {
         semester.setStartDate(null);
         semester.setEndDate(null);
 
-        service.markAttendance(EMAIL, request("2030-01-04", "present", null)); // a Friday
+        service.markAttendance(EMAIL, request("2024-01-05", "present", null)); // a Friday
 
         verify(attendanceRepository).save(any());
     }

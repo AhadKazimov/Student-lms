@@ -144,6 +144,41 @@ class EnrollmentRulesDbTest {
     }
 
     @Test
+    void aCancelledSectionFreesItsRoomAndComesBackOnlyWhileItIsFree() {
+        DbFixture.loginAs(f.user("Admin", User.Role.ADMIN));
+        CourseSection physics = f.section(f.course("PHYS"), "A");
+        f.flushAndClear();
+        var time = new com.educationalproject.studentlms.dto.ClassScheduleRequest();
+        time.setCourseSectionId(physics.getId());
+        time.setClassroomId(room.getId());
+        time.setDayOfWeek("MONDAY");
+        time.setStartTime("09:00");
+        time.setEndTime("10:30");
+        assertThatThrownBy(() -> admin.createClassSchedule(time)).hasMessageContaining("is already booked on MONDAY");
+
+        setStatus(calculusA, "CANCELLED");
+        Integer booked = admin.createClassSchedule(time);
+        assertThatThrownBy(() -> setStatus(calculusA, "ACTIVE")).hasMessageContaining("is already booked on MONDAY");
+        em.clear();
+
+        admin.deleteClassSchedule(booked);
+        setStatus(calculusA, "ACTIVE");
+        assertThat(em.find(CourseSection.class, calculusA.getId()).getStatus()).isEqualTo("ACTIVE");
+    }
+
+    private void setStatus(CourseSection section, String status) {
+        f.flushAndClear();
+        CourseSection now = em.find(CourseSection.class, section.getId());
+        var r = new com.educationalproject.studentlms.dto.UpdateSectionRequest();
+        r.setSectionCode(now.getSectionCode());
+        r.setCapacity(now.getCapacity());
+        r.setStatus(status);
+        r.setVersion(now.getVersion());
+        admin.updateSection(section.getId(), r);
+        f.flushAndClear();
+    }
+
+    @Test
     void reinstatingFollowsTheSameRules() {
         // Ali dropped section A and moved to B; putting A back would give him both.
         Enrollment a = em.createQuery("select e from Enrollment e where e.student.id = :st and e.courseSection.id = :s",
