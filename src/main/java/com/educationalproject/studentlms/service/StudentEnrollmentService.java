@@ -59,7 +59,8 @@ public class StudentEnrollmentService {
      * are open. Like an admin's drop: grades, submissions and attendance are kept, and the audit log records it.
      * Joining again goes through an admin (reinstate).
      */
-    @Transactional
+    // READ COMMITTED: once the section is locked, its seats and waitlist must be read as others left them.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void drop(String studentEmail, Integer courseSectionId) {
         User user = userRepository.findByEmail(studentEmail)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + studentEmail));

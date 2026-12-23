@@ -71,7 +71,7 @@ public class SubmissionService {
                 .orElseThrow(() -> new IllegalArgumentException("No student profile for this user"));
 
         InputValidation.requireValue(request.getAssessmentId(), "assessmentId");
-        String fileUrl = InputValidation.optionalText(request.getFileUrl(), "fileUrl", 500);
+        String fileUrl = InputValidation.optionalLink(request.getFileUrl(), "fileUrl");
         String textAnswer = InputValidation.optionalText(request.getTextAnswer(), "textAnswer", 100_000);
         var checked = StoredFileService.check(uploads);
         if (fileUrl == null && textAnswer == null && checked.isEmpty()) {
@@ -83,7 +83,8 @@ public class SubmissionService {
 
         Integer sectionId = assessment.getCourseSection().getId();
         assessment.getCourseSection().requireGradesOpen();
-        boolean enrolled = enrollmentRepository.existsByStudentIdAndCourseSectionId(student.getId(), sectionId);
+        // Someone who left the section can still read it, but not hand work in.
+        boolean enrolled = enrollmentRepository.existsByStudentIdAndCourseSectionIdAndStatus(student.getId(), sectionId, "ACTIVE");
         if (!enrolled) {
             throw new SecurityException("You are not enrolled in this course section");
         }
@@ -174,7 +175,7 @@ public class SubmissionService {
                 "status", submission.getStatus());
         boolean wasGraded = "GRADED".equals(submission.getStatus());
         submission.setScore(score);
-        submission.setFeedback(request.getFeedback());
+        submission.setFeedback(InputValidation.optionalText(request.getFeedback(), "feedback", InputValidation.MAX_COMMENT));
         submission.setStatus("GRADED");
         submission = submissionRepository.save(submission);
         // Write it now, so the reply carries the new version: the grading screen stays open for further changes.

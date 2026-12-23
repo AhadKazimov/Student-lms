@@ -14,6 +14,11 @@ public final class InputValidation {
 
     private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
+    private static final Pattern LINK = Pattern.compile("(?i)^https?://\\S+$");
+
+    /** Longest comment or description: in any script it fits a TEXT column, which holds 64 KB. */
+    public static final int MAX_COMMENT = 10_000;
+
     private InputValidation() {
     }
 
@@ -91,6 +96,15 @@ public final class InputValidation {
             return null;
         }
         return requireText(value, field, maxLength);
+    }
+
+    /** A link the app shows for others to click: null when missing, else http(s) only, never javascript: or the like. */
+    public static String optionalLink(String value, String field) {
+        String link = optionalText(value, field, 500);
+        if (link != null && !LINK.matcher(link).matches()) {
+            throw new IllegalArgumentException(field + " must be a link that starts with http:// or https://");
+        }
+        return link;
     }
 
     /** Null is allowed; otherwise the number must be within min..max. */

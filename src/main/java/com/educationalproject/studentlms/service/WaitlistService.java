@@ -29,8 +29,8 @@ import static com.educationalproject.studentlms.service.AuditService.values;
 /**
  * Waiting lists for full sections. A student joins the queue of a full, open section they could otherwise enroll
  * in. Whenever a seat opens (a drop, or more capacity), the first in line who still fits is enrolled at once, in
- * the same transaction, and emailed; anyone who no longer fits (another section of the course, a time clash) is
- * taken off the queue. First come, first served.
+ * the same transaction, and emailed; anyone who no longer fits (another section of the course, a time clash, a
+ * deactivated account) is taken off the queue. First come, first served.
  */
 @Service
 public class WaitlistService {
@@ -183,6 +183,12 @@ public class WaitlistService {
             waitlist.delete(next);
             waitlist.flush();
             if (enrollments.existsByStudentIdAndCourseSectionId(student.getId(), section.getId())) {
+                continue;
+            }
+            User account = student.getUser();
+            if (!Boolean.TRUE.equals(account.getIsActive()) || account.getRole() != User.Role.STUDENT) {
+                log.info("Waitlist of section {}: student {} taken off, the account is no longer an active student's",
+                        section.getId(), student.getId());
                 continue;
             }
             try {

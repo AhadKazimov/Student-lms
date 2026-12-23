@@ -33,6 +33,7 @@ class WaitlistDbTest {
     @Autowired WaitlistService waitlist;
     @Autowired StudentEnrollmentService enrollments;
     @Autowired StudentCourseService courses;
+    @Autowired SubmissionService submissions;
     @Autowired AdminAcademicService academic;
     @Autowired EntityManager em;
     @Autowired Clock clock;
@@ -148,6 +149,37 @@ class WaitlistDbTest {
         assertThat(status(first, full)).isNull();
         assertThat(status(second, full)).isEqualTo("ACTIVE");
         assertThat(waitlist.queueOf(full.getId())).isEmpty();
+    }
+
+    @Test
+    void aDeactivatedAccountIsSkippedAndTakenOff() {
+        waitlist.join(mail(first), full.getId());
+        waitlist.join(mail(second), full.getId());
+        em.find(User.class, first.getUser().getId()).setIsActive(false);
+
+        DbFixture.loginAs(inside.getUser());
+        enrollments.drop(mail(inside), full.getId());
+        f.flushAndClear();
+
+        assertThat(status(first, full)).isNull();
+        assertThat(status(second, full)).isEqualTo("ACTIVE");
+        assertThat(waitlist.queueOf(full.getId())).isEmpty();
+    }
+
+    /** 100,000 characters of Azerbaijani or Russian are twice as many bytes, more than a TEXT column holds. */
+    @Test
+    void theLongestAnswerFitsTheDatabaseButNotFromSomeoneWhoLeft() {
+        var work = new com.educationalproject.studentlms.dto.SubmitAssignmentRequest();
+        work.setAssessmentId(f.assessment(full, "Essay", "10").getId());
+        work.setTextAnswer("ə".repeat(100_000));
+        f.enroll(first, full, "DROPPED");
+        f.flushAndClear();
+
+        Integer id = submissions.submit(mail(inside), work).getSubmissionId();
+        f.flushAndClear();
+        assertThat(em.find(com.educationalproject.studentlms.entity.Submission.class, id).getTextAnswer()).hasSize(100_000);
+        assertThatThrownBy(() -> submissions.submit(mail(first), work))
+                .isInstanceOf(SecurityException.class).hasMessage("You are not enrolled in this course section");
     }
 
     @Test

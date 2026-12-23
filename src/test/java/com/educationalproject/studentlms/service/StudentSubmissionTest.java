@@ -81,7 +81,7 @@ class StudentSubmissionTest {
         lenient().when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         lenient().when(studentRepository.findByUserId(1)).thenReturn(Optional.of(student));
         lenient().when(assessmentRepository.findById(9)).thenReturn(Optional.of(assessment));
-        lenient().when(enrollmentRepository.existsByStudentIdAndCourseSectionId(20, 5)).thenReturn(true);
+        lenient().when(enrollmentRepository.existsByStudentIdAndCourseSectionIdAndStatus(20, 5, "ACTIVE")).thenReturn(true);
         lenient().when(submissionRepository.save(any(Submission.class))).thenAnswer(inv -> {
             Submission s = inv.getArgument(0);
             s.setId(70);
@@ -115,6 +115,15 @@ class StudentSubmissionTest {
         assertThatThrownBy(() -> service.submit(EMAIL, request(9, fileUrl, text)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("A submission needs a file, a fileUrl or a textAnswer");
+        verify(submissionRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"javascript:alert(1)", "data:text/html,x", "files/hw1.pdf", "https://a b"})
+    void onlyWebLinksAreAccepted(String link) {
+        assertThatThrownBy(() -> service.submit(EMAIL, request(9, link, "My answer")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("fileUrl must be a link that starts with http:// or https://");
         verify(submissionRepository, never()).save(any());
     }
 
@@ -183,7 +192,7 @@ class StudentSubmissionTest {
 
     @Test
     void studentNotEnrolledIsForbidden() {
-        when(enrollmentRepository.existsByStudentIdAndCourseSectionId(20, 5)).thenReturn(false);
+        when(enrollmentRepository.existsByStudentIdAndCourseSectionIdAndStatus(20, 5, "ACTIVE")).thenReturn(false);
 
         assertThatThrownBy(() -> service.submit(EMAIL, request(9, "https://f", null)))
                 .isInstanceOf(SecurityException.class);

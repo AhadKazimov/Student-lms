@@ -877,6 +877,11 @@
    "ru": "{0}: не менее {1} символов"
   },
   {
+   "en": "fileUrl must be a link that starts with http:// or https://",
+   "az": "Keçid http:// və ya https:// ilə başlamalıdır",
+   "ru": "Ссылка должна начинаться с http:// или https://"
+  },
+  {
    "en": "{0} must be at most {1} characters",
    "az": "{0} ən çoxu {1} simvol ola bilər",
    "ru": "{0}: не более {1} символов"

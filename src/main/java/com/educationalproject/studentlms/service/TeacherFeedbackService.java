@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.util.InputValidation;
 import com.educationalproject.studentlms.dto.SubmitFeedbackRequest;
 import com.educationalproject.studentlms.dto.TeacherFeedbackResponse;
 import com.educationalproject.studentlms.entity.*;
@@ -74,7 +75,7 @@ public class TeacherFeedbackService {
         feedback.setStudent(student);
         feedback.setCourseSection(courseSection);
         feedback.setRating(request.getRating());
-        feedback.setComment(request.getComment());
+        feedback.setComment(InputValidation.optionalText(request.getComment(), "comment", 1000));
         feedback = teacherFeedbackRepository.save(feedback);
 
         TeacherFeedbackResponse response = new TeacherFeedbackResponse();

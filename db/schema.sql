@@ -349,7 +349,7 @@ CREATE TABLE `submissions` (
   `assessment_id` int NOT NULL,
   `student_id` int NOT NULL,
   `file_url` varchar(500) DEFAULT NULL,
-  `text_answer` text,
+  `text_answer` mediumtext,
   `submitted_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `score` decimal(6,2) DEFAULT NULL,
   `feedback` text,

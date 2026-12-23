@@ -165,12 +165,9 @@ public class MessagingService {
         Conversation conversation = findConversationForParticipant(conversationId, me);
 
         String text = request.getMessageText() == null ? null : request.getMessageText().strip();
-        String fileUrl = request.getFileUrl() == null ? null : request.getFileUrl().strip();
-        if ((text == null || text.isEmpty()) && (fileUrl == null || fileUrl.isEmpty()) && request.getAssessmentId() == null) {
+        String fileUrl = com.educationalproject.studentlms.util.InputValidation.optionalLink(request.getFileUrl(), "fileUrl");
+        if ((text == null || text.isEmpty()) && fileUrl == null && request.getAssessmentId() == null) {
             throw new IllegalArgumentException("A message needs text, a file URL or a task");
-        }
-        if (fileUrl != null && fileUrl.length() > 500) {
-            throw new IllegalArgumentException("fileUrl must be at most 500 characters");
         }
         if (text != null && text.length() > MAX_TEXT) {
             throw new IllegalArgumentException("A message can be at most " + MAX_TEXT + " characters");
@@ -189,7 +186,7 @@ public class MessagingService {
         message.setConversation(conversation);
         message.setSender(me);
         message.setMessageText(text == null || text.isEmpty() ? null : text);
-        message.setFileUrl(fileUrl == null || fileUrl.isEmpty() ? null : fileUrl);
+        message.setFileUrl(fileUrl);
         message.setIsRead(false);
         if (target != null) {
             message.setAssessment(target.assessment());

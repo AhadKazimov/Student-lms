@@ -162,7 +162,7 @@ function SubmitForm({ a, sectionId, pastDue }: { a: MyAssessment; sectionId: num
       {pastDue && <p className="notice">{t('course.willBeLate')}</p>}
       <label>
         {t('course.answer')}
-        <textarea rows={4} value={text} onChange={(e) => change({ text: e.target.value })} />
+        <textarea rows={4} maxLength={100_000} value={text} onChange={(e) => change({ text: e.target.value })} />
       </label>
       <FilePicker files={files} disabled={mutation.isPending} onChange={(next) => { setLostFiles([]); change({ files: next }) }} />
       {lostFiles.length > 0 && <p className="notice" role="status">{t('files.chooseAgain', { names: lostFiles.join(', ') })}</p>}

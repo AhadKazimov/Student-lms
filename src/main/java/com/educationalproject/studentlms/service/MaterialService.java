@@ -61,7 +61,7 @@ public class MaterialService {
 
         InputValidation.requireValue(request.getCourseSectionId(), "courseSectionId");
         String title = InputValidation.requireText(request.getTitle(), "title", 200);
-        String fileUrl = InputValidation.optionalText(request.getFileUrl(), "fileUrl", 500);
+        String fileUrl = InputValidation.optionalLink(request.getFileUrl(), "fileUrl");
         String materialType = InputValidation.optionalText(request.getMaterialType(), "materialType", 50);
 
         CourseSection courseSection = courseSectionRepository.findById(request.getCourseSectionId())
@@ -79,7 +79,7 @@ public class MaterialService {
         material.setCourseSection(courseSection);
         material.setTeacher(teacher);
         material.setTitle(title);
-        material.setDescription(request.getDescription());
+        material.setDescription(InputValidation.optionalText(request.getDescription(), "description", InputValidation.MAX_COMMENT));
         material.setFileUrl(fileUrl);
         material.setMaterialType(materialType);
         Material saved = materialRepository.save(material);
@@ -100,8 +100,8 @@ public class MaterialService {
         Material material = findOwn(teacherEmail, materialId);
         com.educationalproject.studentlms.util.Versions.check(material.getVersion(), request.getVersion());
         material.setTitle(InputValidation.requireText(request.getTitle(), "title", 200));
-        material.setDescription(request.getDescription());
-        material.setFileUrl(InputValidation.optionalText(request.getFileUrl(), "fileUrl", 500));
+        material.setDescription(InputValidation.optionalText(request.getDescription(), "description", InputValidation.MAX_COMMENT));
+        material.setFileUrl(InputValidation.optionalLink(request.getFileUrl(), "fileUrl"));
         material.setMaterialType(InputValidation.optionalText(request.getMaterialType(), "materialType", 50));
         materialRepository.save(material);
         files.change(material, removeFiles, uploads);

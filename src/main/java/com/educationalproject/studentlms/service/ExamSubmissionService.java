@@ -65,6 +65,7 @@ public class ExamSubmissionService {
     @Transactional
     public ExamResponse submit(String teacherEmail, SubmitExamRequest request, List<StoredFileService.Upload> uploads) {
         Teacher teacher = currentTeacher(teacherEmail);
+        InputValidation.requireValue(request.getCourseSectionId(), "courseSectionId");
         CourseSection section = courseSectionRepository.findById(request.getCourseSectionId())
                 .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + request.getCourseSectionId()));
 
@@ -72,7 +73,7 @@ public class ExamSubmissionService {
             throw new SecurityException("You do not teach this course section");
         }
         String examType = InputValidation.requireText(request.getExamType(), "examType", 30);
-        String fileUrl = InputValidation.optionalText(request.getFileUrl(), "fileUrl", 500);
+        String fileUrl = InputValidation.optionalLink(request.getFileUrl(), "fileUrl");
         List<StoredFileService.Upload> checked = StoredFileService.check(uploads);
         if (fileUrl == null && checked.isEmpty()) {
             throw new IllegalArgumentException("An exam paper needs a file or a fileUrl");
@@ -136,7 +137,7 @@ public class ExamSubmissionService {
         }
 
         exam.setStatus(decision);
-        exam.setAdminComment(request.getComment());
+        exam.setAdminComment(InputValidation.optionalText(request.getComment(), "comment", InputValidation.MAX_COMMENT));
         exam = examRepository.save(exam);
         audit.record(event(decision == ExamSubmission.ExamStatus.APPROVED ? "EXAM_APPROVED" : "EXAM_REJECTED",
                 "exam_submission", exam.getId())

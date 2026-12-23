@@ -105,7 +105,7 @@ public class AdminAcademicService {
         course.setDepartment(department);
         course.setCourseCode(courseCode);
         course.setCourseName(courseName);
-        course.setDescription(request.getDescription());
+        course.setDescription(InputValidation.optionalText(request.getDescription(), "description", InputValidation.MAX_COMMENT));
         course.setCredits(request.getCredits());
         course = courseRepository.save(course);
 
@@ -253,7 +253,7 @@ public class AdminAcademicService {
         course.setDepartment(department);
         course.setCourseCode(courseCode);
         course.setCourseName(courseName);
-        course.setDescription(request.getDescription());
+        course.setDescription(InputValidation.optionalText(request.getDescription(), "description", InputValidation.MAX_COMMENT));
         course.setCredits(request.getCredits());
         courseRepository.save(course);
     }
@@ -476,7 +476,8 @@ public class AdminAcademicService {
     }
 
     /** Takes a student out of a section. Grades, submissions and attendance are kept. */
-    @Transactional
+    // READ COMMITTED: once the section is locked, its seats and waitlist must be read as others left them.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void dropEnrollment(Integer enrollmentId) {
         Enrollment e = enrollmentRepository.findById(enrollmentId)
                 .orElseThrow(() -> new IllegalArgumentException("Enrollment not found: " + enrollmentId));

@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.util.InputValidation;
 import com.educationalproject.studentlms.dto.GradeSubmissionRequest;
 import com.educationalproject.studentlms.entity.Assessment;
 import com.educationalproject.studentlms.entity.Enrollment;
@@ -106,6 +107,7 @@ public class ScoreSheetService {
         var ofAssessment = submissions.findWithStudentsByAssessmentId(assessmentId).stream()
                 .map(Submission::getId).collect(Collectors.toSet());
         for (GradeSubmissionRequest score : request.scores()) {
+            InputValidation.requireValue(score, "score");
             if (score.getSubmissionId() == null) {
                 score.setAssessmentId(assessmentId);
             } else if (!ofAssessment.contains(score.getSubmissionId())) {

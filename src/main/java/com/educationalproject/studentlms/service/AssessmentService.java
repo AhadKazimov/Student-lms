@@ -78,7 +78,7 @@ public class AssessmentService {
         Assessment assessment = new Assessment();
         assessment.setCourseSection(courseSection);
         assessment.setTitle(title);
-        assessment.setDescription(request.getDescription());
+        assessment.setDescription(InputValidation.optionalText(request.getDescription(), "description", InputValidation.MAX_COMMENT));
         assessment.setType(RequestParsing.parseEnum(Assessment.AssessmentType.class, request.getType(), "type"));
         assessment.setMaxPoints(request.getMaxPoints());
         assessment.setWeight(request.getWeight());
@@ -124,7 +124,7 @@ public class AssessmentService {
 
         var before = snapshot(assessment);
         assessment.setTitle(title);
-        assessment.setDescription(request.getDescription());
+        assessment.setDescription(InputValidation.optionalText(request.getDescription(), "description", InputValidation.MAX_COMMENT));
         assessment.setType(type);
         assessment.setMaxPoints(request.getMaxPoints());
         assessment.setWeight(request.getWeight());

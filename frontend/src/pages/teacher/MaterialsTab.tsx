@@ -101,7 +101,7 @@ function MaterialForm({ initial, busy, error, onSubmit, onCancel, onReload }: {
       <label>{t('mat.kind')}<input placeholder={t('mat.kindPlaceholder')} value={materialType} maxLength={50}
                                    onChange={(e) => setMaterialType(e.target.value)} /></label>
       <label className="span-2">{t('field.descriptionOpt')}
-        <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+        <textarea rows={2} maxLength={10_000} value={description} onChange={(e) => setDescription(e.target.value)} />
       </label>
       <div className="span-2">
         {attached.length > 0 && (

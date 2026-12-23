@@ -36,7 +36,7 @@ public class Submission {
     @Column(name = "file_url", length = 500)
     private String fileUrl;
 
-    @Column(name = "text_answer", columnDefinition = "TEXT")
+    @Column(name = "text_answer", columnDefinition = "MEDIUMTEXT")
     private String textAnswer;
 
     /**

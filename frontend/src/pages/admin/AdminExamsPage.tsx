@@ -62,7 +62,7 @@ function Paper({ e, teacher }: { e: ExamPaper; teacher: string }) {
           {rejecting && (
             <form className="stack" onSubmit={(ev) => { ev.preventDefault(); review.mutate({ decision: 'REJECTED', comment: comment.trim() }) }}>
               <label>{t('aexams.whatChange')}
-                <textarea rows={2} value={comment} onChange={(ev) => setComment(ev.target.value)} />
+                <textarea rows={2} maxLength={10_000} value={comment} onChange={(ev) => setComment(ev.target.value)} />
               </label>
               <div className="row">
                 <button type="submit" className="danger-btn" disabled={!comment.trim() || review.isPending}>{t('aexams.rejectWith')}</button>

@@ -52,7 +52,7 @@ export function AssessmentForm({ initial, maxWeight, busy, error, onSubmit, onCa
         <input type="number" min="0" step="any" value={weight} onChange={(e) => setWeight(e.target.value)} />
       </label>
       <label className="span-2">{t('field.descriptionOpt')}
-        <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+        <textarea rows={2} maxLength={10_000} value={description} onChange={(e) => setDescription(e.target.value)} />
       </label>
       {problem && <p className="error span-2" role="alert">{problem}</p>}
       <FormError error={error} onReload={onReload} className="span-2" />

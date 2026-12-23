@@ -183,7 +183,7 @@ function GradeRow({ r, a, highlight = false, onSaved }: {
             </label>
             <label className="grow">
               {t('grading.feedback')}
-              <textarea rows={2} value={feedback} onChange={(e) => change({ score, feedback: e.target.value })}
+              <textarea rows={2} maxLength={10_000} value={feedback} onChange={(e) => change({ score, feedback: e.target.value })}
                         onKeyDown={(e) => {
                           // Enter makes a new line in a comment; Ctrl+Enter (Cmd+Enter) saves, like Enter in the score.
                           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
