@@ -48,7 +48,7 @@ export function SearchPicker({ kind, label, value, selectedLabel, onChange, seme
       {q && (
         <ul className="picker-results" aria-label={t('picker.matches', { label })}>
           {options.isPending ? <li className="muted small">{t('picker.searching')}</li>
-            : options.isError ? <li className="error small">{options.error.message}</li>
+            : options.isError ? <li className="error small" role="alert">{options.error.message}</li>
             : list.length === 0 ? <li className="muted small">{t('picker.noMatches')}</li>
             : list.map((o) => (
               <li key={o.id}>

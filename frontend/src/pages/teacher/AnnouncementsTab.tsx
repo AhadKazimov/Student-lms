@@ -7,6 +7,7 @@ import { ConfirmButton } from '../../components/ConfirmButton'
 import { FormError } from '../../components/FormError'
 import { QueryState } from '../../components/QueryState'
 import { useDraft } from '../../lib/useDraft'
+import { named } from '../../lib/named'
 import { t } from '../../i18n'
 
 type Input = { title: string; text: string }
@@ -56,9 +57,9 @@ export function AnnouncementsTab({ sectionId }: { sectionId: number }) {
                 <span className="row">
                   {/* Not while a new one is being written: switching would hide it. */}
                   {editing !== 'new' && (
-                    <button type="button" className="link" onClick={() => { save.reset(); setEditing(a) }}>{t('common.edit')}</button>
+                    <button type="button" className="link" onClick={() => { save.reset(); setEditing(a) }} aria-label={named(t('common.edit'), a.title)}>{t('common.edit')}</button>
                   )}
-                  <ConfirmButton label={t('common.delete')} danger question={t('common.deleteQ', { name: a.title })} confirmLabel={t('common.delete')}
+                  <ConfirmButton label={t('common.delete')} about={a.title} danger question={t('common.deleteQ', { name: a.title })} confirmLabel={t('common.delete')}
                                  busy={remove.isPending} onConfirm={() => remove.mutate(a.announcementId)} />
                 </span>
               </AnnouncementText>

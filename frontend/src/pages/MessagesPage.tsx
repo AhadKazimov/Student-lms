@@ -11,6 +11,7 @@ import { QueryState } from '../components/QueryState'
 import { useAuth } from '../auth/useAuth'
 import { useDraft } from '../lib/useDraft'
 import { dateTime, label, parseLocal } from '../lib/format'
+import { named } from '../lib/named'
 import { t } from '../i18n'
 
 /** How often open screens check for new messages (no live connection; see the frontend plan). */
@@ -253,8 +254,8 @@ function Bubble({ m, mine, onChanged }: { m: Message; mine: boolean; onChanged: 
         {dateTime(m.sentAt)}{m.editedAt && !m.deleted && ` · ${t('msg.edited')}`}
         {canChange && !editing && (
           <>
-            {' · '}<button type="button" className="link tiny" onClick={() => setEditing(true)}>{t('common.edit')}</button>
-            <button type="button" className="link tiny" disabled={remove.isPending}
+            {' · '}<button type="button" className="link tiny" onClick={() => setEditing(true)} aria-label={named(t('common.edit'), dateTime(m.sentAt))}>{t('common.edit')}</button>
+            <button type="button" className="link tiny" disabled={remove.isPending} aria-label={named(t('common.delete'), dateTime(m.sentAt))}
                     onClick={() => { if (window.confirm(t('msg.confirmDelete'))) remove.mutate() }}>
               {t('common.delete')}
             </button>
@@ -262,7 +263,7 @@ function Bubble({ m, mine, onChanged }: { m: Message; mine: boolean; onChanged: 
         )}
         {!mine && !m.deleted && (m.reportedByMe
           ? <> · {t('msg.reported')}</>
-          : <>{' · '}<button type="button" className="link tiny" disabled={report.isPending} onClick={onReport}>{t('msg.report')}</button></>)}
+          : <>{' · '}<button type="button" className="link tiny" disabled={report.isPending} aria-label={named(t('msg.report'), dateTime(m.sentAt))} onClick={onReport}>{t('msg.report')}</button></>)}
       </span>
       {error && <span className="error small" role="alert">{error.message}</span>}
     </div>

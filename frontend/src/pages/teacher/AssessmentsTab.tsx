@@ -7,8 +7,12 @@ import { ConfirmButton } from '../../components/ConfirmButton'
 import { QueryState } from '../../components/QueryState'
 import { dateTime, label, num } from '../../lib/format'
 import { AssessmentForm } from './AssessmentForm'
+import { named } from '../../lib/named'
 import { t } from '../../i18n'
 import { Rich } from '../../i18n/rich'
+
+const workLabel = (a: { submitted: number; graded: number }) =>
+  a.submitted > a.graded ? t('tasks.grade', { n: a.submitted - a.graded }) : a.submitted === 0 ? t('tasks.enterGrades') : t('tasks.viewWork')
 
 export function AssessmentsTab({ sectionId }: { sectionId: number }) {
   const queryClient = useQueryClient()
@@ -60,7 +64,7 @@ export function AssessmentsTab({ sectionId }: { sectionId: number }) {
                 {d.assessments.map((a) => (
                   <article key={a.assessmentId} className="card" aria-label={a.title}>
                     <div className="row-between">
-                      <h3>{a.title} <span className="muted small">{label(a.type)}</span></h3>
+                      <h2 className="sub">{a.title} <span className="muted small">{label(a.type)}</span></h2>
                       <span className="small">
                         <Rich k="tasks.progress" values={{ submitted: <strong>{a.submitted}</strong>, total: d.activeStudents, graded: <strong>{a.graded + a.gradedWithoutWork}</strong> }} />
                       </span>
@@ -70,12 +74,12 @@ export function AssessmentsTab({ sectionId }: { sectionId: number }) {
                       {a.dueDate ? t('course.dueOn', { when: dateTime(a.dueDate) }) : t('course.noDueDate')} · {t('course.weight', { w: num(a.weight) })} · {t('course.outOf', { max: num(a.maxPoints) })}
                     </p>
                     <div className="row">
-                      <Link to={`/grading/${a.assessmentId}`} className="btn-link">
-                        {a.submitted > a.graded ? t('tasks.grade', { n: a.submitted - a.graded }) : a.submitted === 0 ? t('tasks.enterGrades') : t('tasks.viewWork')}
+                      <Link to={`/grading/${a.assessmentId}`} className="btn-link" aria-label={named(workLabel(a), a.title)}>
+                        {workLabel(a)}
                       </Link>
-                      <button type="button" className="link" onClick={() => { save.reset(); setEditing(a) }}>{t('common.edit')}</button>
+                      <button type="button" className="link" onClick={() => { save.reset(); setEditing(a) }} aria-label={named(t('common.edit'), a.title)}>{t('common.edit')}</button>
                       {a.submitted + a.gradedWithoutWork === 0 ? (
-                        <ConfirmButton label={t('common.delete')} danger question={t('common.deleteQ', { name: a.title })} confirmLabel={t('common.delete')}
+                        <ConfirmButton label={t('common.delete')} about={a.title} danger question={t('common.deleteQ', { name: a.title })} confirmLabel={t('common.delete')}
                                        busy={remove.isPending} onConfirm={() => remove.mutate(a.assessmentId)} />
                       ) : <span className="muted small">{t('tasks.cantDelete')}</span>}
                     </div>

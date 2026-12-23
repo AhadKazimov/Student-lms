@@ -11,6 +11,7 @@ import { clashesWith, date, dayName, isoDate, label, time } from '../lib/format'
 import { useNow } from '../lib/useNow'
 import { usePage } from '../lib/usePage'
 import { useSearch, useSetFilter } from '../lib/useSearch'
+import { named } from '../lib/named'
 import { t, tn } from '../i18n'
 
 export function EnrollPage() {
@@ -95,7 +96,7 @@ function SectionCard({ s, schedule, onEnrolled }: { s: OpenSection; schedule: Ti
 
   let action
   if (s.myEnrollmentStatus === 'ACTIVE') {
-    action = <span className="status status-active">{t('enroll.enrolled')} · <Link to={`/courses/${s.courseSectionId}`}>{t('enroll.open')}</Link></span>
+    action = <span className="status status-active">{t('enroll.enrolled')} · <Link to={`/courses/${s.courseSectionId}`} aria-label={named(t('enroll.open'), name)}>{t('enroll.open')}</Link></span>
   } else if (s.myEnrollmentStatus) {
     action = <span className="muted small">{t('enroll.before', { status: label(s.myEnrollmentStatus).toLowerCase() })}</span>
   } else if (s.inOtherSection) {
@@ -108,7 +109,7 @@ function SectionCard({ s, schedule, onEnrolled }: { s: OpenSection; schedule: Ti
     action = (
       <span className="row">
         {!asking && <span className="status status-submitted">{t('enroll.onWaitlist', { n: s.myWaitlistPosition, total: s.waitlistLength ?? s.myWaitlistPosition })}</span>}
-        <ConfirmButton onAskingChange={setAsking} label={t('enroll.leaveWaitlist')} danger busy={queue.isPending}
+        <ConfirmButton about={name} onAskingChange={setAsking} label={t('enroll.leaveWaitlist')} danger busy={queue.isPending}
                        question={t('enroll.leaveWaitlistQ', { name })} confirmLabel={t('enroll.leaveWaitlist')}
                        onConfirm={() => queue.mutate(false)} />
       </span>
@@ -117,7 +118,7 @@ function SectionCard({ s, schedule, onEnrolled }: { s: OpenSection; schedule: Ti
     action = (
       <span className="row">
         {!asking && <span className="status status-absent">{t('enroll.full')}</span>}
-        <ConfirmButton onAskingChange={setAsking} solid label={t('enroll.joinWaitlist')} busy={queue.isPending}
+        <ConfirmButton about={name} onAskingChange={setAsking} solid label={t('enroll.joinWaitlist')} busy={queue.isPending}
                        question={t('enroll.joinWaitlistQ', { name })} confirmLabel={t('enroll.joinWaitlist')}
                        onConfirm={() => queue.mutate(true)} />
       </span>
@@ -128,7 +129,7 @@ function SectionCard({ s, schedule, onEnrolled }: { s: OpenSection; schedule: Ti
       : s.dropUntil >= today ? t('enroll.confirmUntil', { name, date: date(s.dropUntil) })
       : t('enroll.confirmNoDrop', { name })
     action = (
-      <ConfirmButton onAskingChange={setAsking} solid busy={mutation.isPending}
+      <ConfirmButton about={name} onAskingChange={setAsking} solid busy={mutation.isPending}
                      label={mutation.isPending ? t('enroll.enrolling') : t('enroll.enroll')}
                      question={question}
                      confirmLabel={t('enroll.enroll')} onConfirm={() => mutation.mutate()} />
@@ -139,7 +140,7 @@ function SectionCard({ s, schedule, onEnrolled }: { s: OpenSection; schedule: Ti
     <article className="card" aria-label={`${s.courseCode} ${t('common.sectionCode', { code: s.sectionCode })}`}>
       <div className={asking ? 'row-between asking' : 'row-between'}>
         <div>
-          <h3>{s.courseCode} <span className="muted">{t('common.sectionCode', { code: s.sectionCode })}</span></h3>
+          <h2 className="sub">{s.courseCode} <span className="muted">{t('common.sectionCode', { code: s.sectionCode })}</span></h2>
           <p>{s.courseName}</p>
         </div>
         {action}

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { gradeSubmission, gradeWithoutWork, removeGrade, tkeys, useSubmissions } from '../../api/teacherApi'
 import type { AssessmentSummary, SubmissionRow } from '../../api/teacherTypes'
@@ -11,6 +11,7 @@ import { ClassResults } from './ClassResults'
 import { ScoreUpload } from './ScoreUpload'
 import { useDraft } from '../../lib/useDraft'
 import { dateTime, label, num } from '../../lib/format'
+import { named } from '../../lib/named'
 import { t } from '../../i18n'
 
 /** Waiting for a grade first, then graded, then students who handed nothing in, graded or not. */
@@ -141,10 +142,13 @@ function GradeRow({ r, a, highlight = false, onSaved }: {
   })
   const reload = () => { mutation.reset(); removal.reset(); setVersion(r.version); setSubmissionId(r.submissionId) }
   const value = Number(score)
+  const problemId = useId()
   const problem = score === '' ? null
     : Number.isNaN(value) || value < 0 ? t('grading.negative')
     : value > a.maxPoints ? t('grading.tooHigh', { max: num(a.maxPoints) })
     : null
+
+  const saveLabel = mutation.isPending ? t('form.saving') : r.status === 'GRADED' ? t('grading.update') : t('grading.save')
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -155,8 +159,8 @@ function GradeRow({ r, a, highlight = false, onSaved }: {
     <article ref={ref} className={highlight ? 'card highlight' : 'card'} aria-label={r.studentName}
              aria-current={highlight ? 'true' : undefined}>
       <div className="row-between">
-        <h3>{r.studentName} <span className="muted small">{r.universityNumber}</span>
-          {r.enrollmentStatus !== 'ACTIVE' && <span className="muted small"> ({label(r.enrollmentStatus)})</span>}</h3>
+        <h2 className="sub">{r.studentName} <span className="muted small">{r.universityNumber}</span>
+          {r.enrollmentStatus !== 'ACTIVE' && <span className="muted small"> ({label(r.enrollmentStatus)})</span>}</h2>
         {r.submissionId === null ? <span className="status">{t('grading.nothingSubmitted')}</span>
           : <span className={`status status-${(r.status ?? '').toLowerCase()}`}>{label(r.status)}{r.late && `, ${t('course.lateSuffix')}`}</span>}
       </div>
@@ -174,6 +178,7 @@ function GradeRow({ r, a, highlight = false, onSaved }: {
             <label>
               <span>{t('col.score')} <span className="muted small">/ {num(a.maxPoints)}</span></span>
               <input type="number" min="0" max={a.maxPoints} step="any" value={score}
+                     aria-invalid={problem !== null} aria-describedby={problem ? problemId : undefined}
                      onChange={(e) => change({ score: e.target.value, feedback })} />
             </label>
             <label className="grow">
@@ -187,17 +192,17 @@ function GradeRow({ r, a, highlight = false, onSaved }: {
                           }
                         }} />
             </label>
-            <button type="submit" disabled={score === '' || problem !== null || mutation.isPending}>
-              {mutation.isPending ? t('form.saving') : r.status === 'GRADED' ? t('grading.update') : t('grading.save')}
+            <button type="submit" disabled={score === '' || problem !== null || mutation.isPending} aria-label={named(saveLabel, r.studentName)}>
+              {saveLabel}
             </button>
           </form>
           {draft && !mutation.isSuccess && <p className="muted small" role="status">{t('draft.restored')}</p>}
-          {problem && <p className="error">{problem}</p>}
+          {problem && <p id={problemId} className="error" role="alert">{problem}</p>}
           <FormError error={mutation.error ?? removal.error} onReload={reload} />
           {mutation.isSuccess && <p className="ok-text" role="status">{t('grading.saved')}</p>}
           {r.submittedAt === null && r.submissionId !== null && submissionId !== null && (
             <div className="row">
-              <ConfirmButton label={t('grading.remove')} danger busy={removal.isPending} confirmLabel={t('grading.remove')}
+              <ConfirmButton label={t('grading.remove')} about={r.studentName} danger busy={removal.isPending} confirmLabel={t('grading.remove')}
                              question={t('grading.removeQ')} onConfirm={() => removal.mutate()} />
             </div>
           )}

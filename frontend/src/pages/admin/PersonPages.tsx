@@ -36,13 +36,13 @@ export function AdminStudentPage() {
       <EnrollForm key={id} studentId={id} />
       <QueryState query={enrollments} empty={(d) => d.length === 0} emptyText={t('person.noCourses')}>
         {(list) => (
-          <table>
+          <table aria-label={t('menu.courses')}>
             <thead><tr><th>{t('col.course')}</th><th>{t('col.section')}</th><th>{t('field.semester')}</th><th>{t('col.status')}</th></tr></thead>
             <tbody>
               {list.map((e) => (
                 <tr key={e.enrollmentId} className={e.status === 'ACTIVE' ? undefined : 'dim'}>
                   <td><strong>{e.courseCode}</strong> {e.courseName}</td>
-                  <td><Link to={`/admin/sections/${e.courseSectionId}`}>{t('common.sectionCode', { code: e.sectionCode })}</Link></td>
+                  <td><Link to={`/admin/sections/${e.courseSectionId}`} aria-label={`${e.courseCode} ${t('common.sectionCode', { code: e.sectionCode })}`}>{t('common.sectionCode', { code: e.sectionCode })}</Link></td>
                   <td>{e.semester}</td><td>{label(e.status)}</td>
                 </tr>
               ))}
@@ -56,7 +56,7 @@ export function AdminStudentPage() {
           <>
             <p>GPA <strong>{tr.courses.length === 0 ? '–' : num(tr.cumulativeGpa)}</strong> · {t('person.gradedCredits', { n: tr.totalCreditsCompleted ?? 0 })}</p>
             {tr.courses.length === 0 ? <p className="muted">{t('transcript.empty')}</p> : (
-              <table>
+              <table aria-label={t('menu.transcript')}>
                 <thead><tr><th>{t('col.course')}</th><th>{t('col.section')}</th><th>{t('col.credits')}</th><th>{t('col.grade')}</th><th>{t('col.letter')}</th></tr></thead>
                 <tbody>
                   {tr.courses.map((c) => (
@@ -122,7 +122,7 @@ export function AdminTeacherPage() {
             <ul className="list">
               {list.map((r) => (
                 <li key={r.feedbackId}>
-                  <span className="rating-stars" aria-label={t('course.ofFive', { n: r.rating })}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span>{' '}
+                  <span className="rating-stars" role="img" aria-label={t('course.ofFive', { n: r.rating })}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span>{' '}
                   {r.comment ?? <span className="muted">{t('ratings.noComment')}</span>}{r.sectionCode && <span className="muted small"> · {t('common.sectionCode', { code: r.sectionCode })}</span>}
                 </li>
               ))}

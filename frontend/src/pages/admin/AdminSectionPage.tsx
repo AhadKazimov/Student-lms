@@ -127,7 +127,7 @@ function Teachers({ s }: { s: Section }) {
           {s.teachers.map((x) => (
             <li key={x.id}>
               <Link to={`/admin/teachers/${x.id}`}>{x.name}</Link>{' '}
-              <ConfirmButton label={t('asp.unassign')} danger question={t('asp.unassignQ', { name: x.name })} confirmLabel={t('asp.unassign')}
+              <ConfirmButton label={t('asp.unassign')} about={x.name} danger question={t('asp.unassignQ', { name: x.name })} confirmLabel={t('asp.unassign')}
                              busy={unassign.isPending} onConfirm={() => unassign.mutate(x.id)} />
             </li>
           ))}
@@ -175,8 +175,8 @@ function Enrollments({ sectionId, open }: { sectionId: number; open: boolean }) 
       <QueryState query={list} empty={(d) => d.total === 0} emptyText={t('asp.nobody')}>
         {({ items: rows, total, size }) => (
           <>
-          <table>
-            <thead><tr><th>{t('col.student')}</th><th>{t('login.email')}</th><th>{t('asp.enrolledOn')}</th><th>{t('col.status')}</th><th>{t('col.finalGrade')}</th><th /></tr></thead>
+          <table aria-label={t('asp.enrollments')}>
+            <thead><tr><th>{t('col.student')}</th><th>{t('login.email')}</th><th>{t('asp.enrolledOn')}</th><th>{t('col.status')}</th><th>{t('col.finalGrade')}</th><th><span className="sr-only">{t('col.actions')}</span></th></tr></thead>
             <tbody>
               {rows.map((e) => (
                 <tr key={e.id} className={e.status === 'ACTIVE' ? undefined : 'dim'}>
@@ -187,10 +187,10 @@ function Enrollments({ sectionId, open }: { sectionId: number; open: boolean }) 
                   <td>{e.finalGrade == null ? '–' : `${num(e.finalGrade)} ${e.letterGrade ?? ''}`}</td>
                   <td className="actions">
                     {e.status === 'ACTIVE' ? (
-                      <ConfirmButton label={t('asp.drop')} danger question={t('asp.dropQ', { name: e.studentName })} confirmLabel={t('asp.drop')} busy={change.isPending}
+                      <ConfirmButton label={t('asp.drop')} about={e.studentName} danger question={t('asp.dropQ', { name: e.studentName })} confirmLabel={t('asp.drop')} busy={change.isPending}
                                      onConfirm={() => change.mutate({ id: e.id, action: 'drop' })} />
                     ) : e.status === 'DROPPED' ? (
-                      <ConfirmButton label={t('asp.reinstate')} question={t('asp.reinstateQ', { name: e.studentName })} confirmLabel={t('asp.reinstate')}
+                      <ConfirmButton label={t('asp.reinstate')} about={e.studentName} question={t('asp.reinstateQ', { name: e.studentName })} confirmLabel={t('asp.reinstate')}
                                      busy={change.isPending} onConfirm={() => change.mutate({ id: e.id, action: 'reinstate' })} />
                     ) : null}
                   </td>
@@ -217,8 +217,8 @@ function Waitlist({ sectionId }: { sectionId: number }) {
       {remove.isError && <p className="error" role="alert">{remove.error.message}</p>}
       <QueryState query={list} empty={(d) => d.length === 0} emptyText={t('asp.waitlistEmpty')}>
         {(rows) => (
-          <table>
-            <thead><tr><th>#</th><th>{t('col.student')}</th><th>{t('login.email')}</th><th>{t('asp.joined')}</th><th /></tr></thead>
+          <table aria-label={t('asp.waitlist')}>
+            <thead><tr><th>#</th><th>{t('col.student')}</th><th>{t('login.email')}</th><th>{t('asp.joined')}</th><th><span className="sr-only">{t('col.actions')}</span></th></tr></thead>
             <tbody>
               {rows.map((w) => (
                 <tr key={w.studentId}>
@@ -227,7 +227,7 @@ function Waitlist({ sectionId }: { sectionId: number }) {
                   <td>{w.email}</td>
                   <td>{dateTime(w.joinedAt)}</td>
                   <td className="actions">
-                    <ConfirmButton label={t('asp.removeWaiting')} danger question={t('asp.removeWaitingQ', { name: w.name })}
+                    <ConfirmButton label={t('asp.removeWaiting')} about={w.name} danger question={t('asp.removeWaitingQ', { name: w.name })}
                                    confirmLabel={t('asp.removeWaiting')} busy={remove.isPending} onConfirm={() => remove.mutate(w.studentId)} />
                   </td>
                 </tr>

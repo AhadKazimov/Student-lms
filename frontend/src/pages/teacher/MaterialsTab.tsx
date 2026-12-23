@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { createMaterial, deleteMaterial, tkeys, updateMaterial, useSectionMaterials } from '../../api/teacherApi'
 import type { MaterialInput } from '../../api/teacherTypes'
 import type { Material } from '../../api/types'
@@ -10,6 +10,7 @@ import { QueryState } from '../../components/QueryState'
 import { FormError } from '../../components/FormError'
 import { fileSize } from '../../lib/files'
 import { label } from '../../lib/format'
+import { named } from '../../lib/named'
 import { t } from '../../i18n'
 
 export function MaterialsTab({ sectionId }: { sectionId: number }) {
@@ -51,8 +52,8 @@ export function MaterialsTab({ sectionId }: { sectionId: number }) {
                     {m.materialType && <span className="muted small"> {label(m.materialType)}</span>}
                   </span>
                   <span className="row">
-                    <button type="button" className="link" onClick={() => { save.reset(); setEditing(m) }}>{t('common.edit')}</button>
-                    <ConfirmButton label={t('common.delete')} danger question={t('common.deleteQ', { name: m.title })} confirmLabel={t('common.delete')}
+                    <button type="button" className="link" onClick={() => { save.reset(); setEditing(m) }} aria-label={named(t('common.edit'), m.title)}>{t('common.edit')}</button>
+                    <ConfirmButton label={t('common.delete')} about={m.title} danger question={t('common.deleteQ', { name: m.title })} confirmLabel={t('common.delete')}
                                    busy={remove.isPending} onConfirm={() => remove.mutate(m.materialId)} />
                   </span>
                 </div>
@@ -82,6 +83,7 @@ function MaterialForm({ initial, busy, error, onSubmit, onCancel, onReload }: {
   const [files, setFiles] = useState<File[]>([])
   const [removed, setRemoved] = useState<number[]>([])
   const attached = (initial?.files ?? []).filter((f) => !removed.includes(f.id))
+  const problemId = useId()
   const badLink = fileUrl.trim() !== '' && !/^https?:\/\/\S+$/i.test(fileUrl.trim())
 
   function submit(e: FormEvent) {
@@ -94,7 +96,8 @@ function MaterialForm({ initial, busy, error, onSubmit, onCancel, onReload }: {
   return (
     <form className="card form-grid" onSubmit={submit} aria-label={initial ? t('mat.edit') : t('mat.newTitle')}>
       <label className="span-2">{t('field.title')}<input value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} /></label>
-      <label>{t('field.link')}<input type="url" placeholder="https://…" value={fileUrl} onChange={(e) => setFileUrl(e.target.value)} /></label>
+      <label>{t('field.link')}<input type="url" placeholder="https://…" value={fileUrl} aria-invalid={badLink}
+                                   aria-describedby={badLink ? problemId : undefined} onChange={(e) => setFileUrl(e.target.value)} /></label>
       <label>{t('mat.kind')}<input placeholder={t('mat.kindPlaceholder')} value={materialType} maxLength={50}
                                    onChange={(e) => setMaterialType(e.target.value)} /></label>
       <label className="span-2">{t('field.descriptionOpt')}
@@ -118,7 +121,7 @@ function MaterialForm({ initial, busy, error, onSubmit, onCancel, onReload }: {
         {removed.length > 0 && <p className="notice small" role="status">{t('files.removedOnSave')}</p>}
         <FilePicker files={files} onChange={setFiles} taken={attached.length} disabled={busy} />
       </div>
-      {badLink && <p className="error span-2">{t('course.linkInvalid')}</p>}
+      {badLink && <p id={problemId} className="error span-2" role="alert">{t('course.linkInvalid')}</p>}
       <FormError error={error} onReload={onReload} className="span-2" />
       <div className="row span-2">
         <button type="submit" disabled={busy || !title.trim() || badLink}>{busy ? t('form.saving') : initial ? t('common.saveChanges') : t('mat.postShort')}</button>

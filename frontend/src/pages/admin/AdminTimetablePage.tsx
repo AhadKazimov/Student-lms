@@ -9,6 +9,7 @@ import { SimpleForm, type Values } from '../../components/SimpleForm'
 import { dayName, isoDate, minutes, time } from '../../lib/format'
 import { useNow } from '../../lib/useNow'
 import { currentSemester } from '../../lib/semesters'
+import { named } from '../../lib/named'
 import { t } from '../../i18n'
 
 const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']
@@ -108,7 +109,7 @@ export function AdminTimetablePage() {
           <div className="week">
             {days.map((d) => (
               <div key={d} className="week-day">
-                <h3>{dayName(d)}</h3>
+                <h2 className="sub">{dayName(d)}</h2>
                 {shown.filter((c) => c.dayOfWeek === d).sort((a, b) => minutes(a.startTime) - minutes(b.startTime)).map((c) => (
                   <article key={c.id} className="card slot" aria-label={`${c.courseCode} ${c.sectionCode} ${dayName(d)}`}>
                     <strong>{time(c.startTime)}–{time(c.endTime)}</strong>
@@ -116,8 +117,8 @@ export function AdminTimetablePage() {
                     <span className="muted small">{c.building} {c.roomNumber}</span>
                     <span className="muted small">{c.teachers.map((x) => x.name).join(', ') || t('atime.noTeacher')}</span>
                     <span className="row">
-                      <button type="button" className="link" onClick={() => { save.reset(); setEditing(c) }}>{t('common.edit')}</button>
-                      <ConfirmButton label={t('common.delete')} danger question={t('atime.deleteQ')} confirmLabel={t('common.delete')}
+                      <button type="button" className="link" onClick={() => { save.reset(); setEditing(c) }} aria-label={named(t('common.edit'), `${c.courseCode} ${c.sectionCode} ${dayName(d)}`)}>{t('common.edit')}</button>
+                      <ConfirmButton label={t('common.delete')} about={`${c.courseCode} ${c.sectionCode} ${dayName(d)}`} danger question={t('atime.deleteQ')} confirmLabel={t('common.delete')}
                                      busy={remove.isPending} onConfirm={() => remove.mutate(c.id)} />
                     </span>
                   </article>

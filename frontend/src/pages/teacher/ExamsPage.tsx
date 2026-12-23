@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { submitExam, tkeys, useExams, useTeacherSections } from '../../api/teacherApi'
 import { FileList } from '../../components/FileList'
 import { FilePicker } from '../../components/FilePicker'
@@ -19,7 +19,7 @@ export function ExamsPage() {
       <h2>{t('exams.sent')}</h2>
       <QueryState query={exams} empty={(d) => d.length === 0} emptyText={t('exams.empty')}>
         {(list) => (
-          <table>
+          <table aria-label={t('exams.sent')}>
             <thead><tr><th>{t('col.course')}</th><th>{t('field.type')}</th><th>{t('col.paper')}</th><th>{t('col.status')}</th><th>{t('col.adminComment')}</th></tr></thead>
             <tbody>
               {[...list].sort((a, b) => b.examId - a.examId).map((e) => (
@@ -53,6 +53,7 @@ function SendForm() {
     mutationFn: () => submitExam(Number(sectionId), type, link, files),
     onSuccess: async () => { setLink(''); setFiles([]); await queryClient.invalidateQueries({ queryKey: tkeys.exams }) },
   })
+  const problemId = useId()
   const badLink = link.trim() !== '' && !/^https?:\/\/\S+$/i.test(link.trim())
 
   function submit(e: FormEvent) {
@@ -82,9 +83,10 @@ function SendForm() {
       </div>
       <label className="span-2">
         {t('exams.link')}
-        <input type="url" placeholder="https://…" value={link} onChange={(e) => { mutation.reset(); setLink(e.target.value) }} />
+        <input type="url" placeholder="https://…" value={link} aria-invalid={badLink} aria-describedby={badLink ? problemId : undefined}
+               onChange={(e) => { mutation.reset(); setLink(e.target.value) }} />
       </label>
-      {badLink && <p className="error span-2">{t('course.linkInvalid')}</p>}
+      {badLink && <p id={problemId} className="error span-2" role="alert">{t('course.linkInvalid')}</p>}
       {mutation.isError && <p className="error span-2" role="alert">{mutation.error.message}</p>}
       {mutation.isSuccess && <p className="ok-text span-2" role="status">{t('exams.sentOk')}</p>}
       <div className="span-2">

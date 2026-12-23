@@ -5,6 +5,7 @@ import { ConfirmButton } from '../../components/ConfirmButton'
 import { FileList } from '../../components/FileList'
 import { QueryState } from '../../components/QueryState'
 import { label } from '../../lib/format'
+import { named } from '../../lib/named'
 import { t } from '../../i18n'
 
 export function AdminExamsPage() {
@@ -44,7 +45,7 @@ function Paper({ e, teacher }: { e: ExamPaper; teacher: string }) {
   return (
     <article className="card" aria-label={`${e.courseCode} ${label(e.examType)}`}>
       <div className="row-between">
-        <h3>{e.courseCode}: {label(e.examType)} <span className="muted small">{t('aexams.from', { name: teacher })}</span></h3>
+        <h2 className="sub">{e.courseCode}: {label(e.examType)} <span className="muted small">{t('aexams.from', { name: teacher })}</span></h2>
         <span className={`status exam-${e.status.toLowerCase()}`}>{label(e.status)}</span>
       </div>
       {e.fileUrl && <p><a href={e.fileUrl} target="_blank" rel="noreferrer">{t('aexams.openPaper')}</a></p>}
@@ -53,9 +54,10 @@ function Paper({ e, teacher }: { e: ExamPaper; teacher: string }) {
       {e.status === 'PENDING' && (
         <>
           <div className="row">
-            <ConfirmButton label={t('aexams.approve')} question={t('aexams.approveQ')} confirmLabel={t('aexams.approve')}
+            <ConfirmButton label={t('aexams.approve')} about={`${e.courseCode} ${label(e.examType)}`} question={t('aexams.approveQ')} confirmLabel={t('aexams.approve')}
                            busy={review.isPending} onConfirm={() => review.mutate({ decision: 'APPROVED', comment: null })} />
-            {!rejecting && <button type="button" className="link danger" onClick={() => setRejecting(true)}>{t('aexams.reject')}</button>}
+            {!rejecting && <button type="button" className="link danger" aria-label={named(t('aexams.reject'), `${e.courseCode} ${label(e.examType)}`)}
+                                   onClick={() => setRejecting(true)}>{t('aexams.reject')}</button>}
           </div>
           {rejecting && (
             <form className="stack" onSubmit={(ev) => { ev.preventDefault(); review.mutate({ decision: 'REJECTED', comment: comment.trim() }) }}>

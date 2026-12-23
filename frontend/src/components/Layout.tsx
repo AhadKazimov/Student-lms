@@ -4,6 +4,7 @@ import { useUnread } from '../api/queries'
 import { useAuth } from '../auth/useAuth'
 import { currentTheme, setTheme, type Theme } from '../theme'
 import { t, type Key } from '../i18n'
+import { usePageFocus } from '../lib/usePageFocus'
 import { usePageTitle } from '../lib/usePageTitle'
 import { LanguagePicker } from './LanguagePicker'
 import { SessionWarning } from './SessionWarning'
@@ -91,6 +92,7 @@ export function Layout() {
   const { pathname } = useLocation()
   const page = useRef<HTMLElement>(null)
   usePageTitle(page)
+  usePageFocus(page)
   // Going to another page closes the folded menu again.
   const [shownFor, setShownFor] = useState(pathname)
   if (shownFor !== pathname) {
@@ -110,6 +112,7 @@ export function Layout() {
 
   return (
     <div className="shell">
+      <a href="#page" className="skip-link" onClick={(e) => { e.preventDefault(); page.current?.focus() }}>{t('layout.skip')}</a>
       <aside className={['sidebar', open && 'open', folded && 'collapsed'].filter(Boolean).join(' ')}>
         <div className="sidebar-head">
           <span className="brand">Student LMS</span>
@@ -152,7 +155,7 @@ export function Layout() {
           <LanguagePicker />
         </div>
       </aside>
-      <main className="page" ref={page}>
+      <main id="page" className="page" ref={page} tabIndex={-1}>
         <SessionWarning />
         <Outlet />
       </main>

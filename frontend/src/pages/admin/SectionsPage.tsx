@@ -70,7 +70,7 @@ export function SectionsPage() {
       <QueryState query={sections} empty={(d) => d.total === 0} emptyText={q ? t('enroll.noMatch') : t('asec.none')}>
         {({ items: list, total, size }) => (
           <>
-          <table>
+          <table aria-label={t('menu.sections')}>
             <thead><tr><th>{t('col.section')}</th><th>{t('field.semester')}</th><th>{t('tab.students')}</th><th>{t('tab.teachers')}</th><th>{t('col.status')}</th></tr></thead>
             <tbody>
               {list.map((s) => (

@@ -60,7 +60,7 @@ export function EmailPage() {
       <QueryState query={outbox} empty={(d) => d.total === 0} emptyText={t('email.none')}>
         {({ items, total, size }) => (
           <>
-            <table>
+            <table aria-label={t('menu.email')}>
               <thead><tr><th>{t('email.queued')}</th><th>{t('email.to')}</th><th>{t('email.kind')}</th><th>{t('email.subject')}</th><th>{t('col.status')}</th><th>{t('email.tries')}</th><th>{t('email.lastProblem')}</th></tr></thead>
               <tbody>
                 {items.map((e) => (

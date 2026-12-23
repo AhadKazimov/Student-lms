@@ -138,20 +138,20 @@ describe('users', () => {
     const row = (name: string) => screen.getByRole('link', { name }).closest('tr')!
     await screen.findByRole('link', { name: 'Ali Valiyev' })
     const me = within(screen.getByRole('table')).getByText('System Admin').closest('tr')!
-    expect(within(me).queryByRole('button', { name: 'Deactivate' })).not.toBeInTheDocument()
-    expect(within(me).queryByRole('button', { name: 'Issue login code' })).not.toBeInTheDocument()
+    expect(within(me).queryByRole('button', { name: /^Deactivate(:|$)/ })).not.toBeInTheDocument()
+    expect(within(me).queryByRole('button', { name: /^Issue login code(:|$)/ })).not.toBeInTheDocument()
 
-    await user.click(within(row('Ali Valiyev')).getByRole('button', { name: 'Deactivate' }))
+    await user.click(within(row('Ali Valiyev')).getByRole('button', { name: /^Deactivate(:|$)/ }))
     expect(server.calls.some((c) => c.path.endsWith('/deactivate'))).toBe(false)
-    await user.click(within(row('Ali Valiyev')).getByRole('button', { name: 'Deactivate' }))
+    await user.click(within(row('Ali Valiyev')).getByRole('button', { name: /^Deactivate(:|$)/ }))
     expect(await within(row('Ali Valiyev')).findByText('Deactivated')).toBeInTheDocument()
 
-    await user.click(within(row('Nigar Huseynova')).getByRole('button', { name: 'Issue login code' }))
+    await user.click(within(row('Nigar Huseynova')).getByRole('button', { name: /^Issue login code(:|$)/ }))
     expect(server.calls.some((c) => c.path.endsWith('/reset-code'))).toBe(false)
     await user.click(within(row('Nigar Huseynova')).getByRole('button', { name: 'Issue code' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('One-time login code for Nigar Huseynova: PQRS-TUVW-XYZ2')
-    expect(screen.queryByRole('button', { name: 'Email login code' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Email login code(:|$)/ })).not.toBeInTheDocument()
   })
 
   it('changes a student into a teacher, asking for teacher details, and shows a refusal', async () => {
@@ -168,9 +168,9 @@ describe('users', () => {
     const user = userEvent.setup()
 
     const me = within(await screen.findByRole('table')).getByText('System Admin').closest('tr')!
-    expect(within(me).queryByRole('button', { name: 'Change role…' })).not.toBeInTheDocument()
+    expect(within(me).queryByRole('button', { name: /^Change role…(:|$)/ })).not.toBeInTheDocument()
     const ali = screen.getByRole('link', { name: 'Ali Valiyev' }).closest('tr')!
-    await user.click(within(ali).getByRole('button', { name: 'Change role…' }))
+    await user.click(within(ali).getByRole('button', { name: /^Change role…(:|$)/ }))
 
     await user.selectOptions(screen.getByLabelText(/Change Ali Valiyev from student to/), 'TEACHER')
     const form = screen.getByRole('form', { name: 'Make Ali Valiyev a teacher' })
@@ -200,7 +200,7 @@ describe('users', () => {
     const user = userEvent.setup()
 
     const row = within(await screen.findByRole('table')).getByText('Nigar Huseynova').closest('tr')!
-    await user.click(within(row).getByRole('button', { name: 'Change role…' }))
+    await user.click(within(row).getByRole('button', { name: /^Change role…(:|$)/ }))
     await user.selectOptions(screen.getByLabelText(/Change Nigar Huseynova from admin to/), 'TEACHER')
     const form = screen.getByRole('form', { name: 'Make Nigar Huseynova a teacher' })
     expect(within(form).queryByLabelText('Department')).not.toBeInTheDocument()
@@ -221,7 +221,7 @@ describe('users', () => {
     const user = userEvent.setup()
 
     const row = (await screen.findByRole('link', { name: 'Nigar Huseynova' })).closest('tr')!
-    await user.click(await within(row).findByRole('button', { name: 'Email login code' }))
+    await user.click(await within(row).findByRole('button', { name: /^Email login code(:|$)/ }))
     await user.click(within(row).getByRole('button', { name: 'Issue and email' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('It is also being emailed to them.')
@@ -316,8 +316,8 @@ describe('courses', () => {
       .toEqual({ departmentId: 1, courseCode: 'cs102', courseName: 'Data', description: null, credits: 4 })
 
     const row = screen.getByText('CS101').closest('tr')!
-    await user.click(within(row).getByRole('button', { name: 'Delete' }))
-    await user.click(within(row).getByRole('button', { name: 'Delete' }))
+    await user.click(within(row).getByRole('button', { name: /^Delete(:|$)/ }))
+    await user.click(within(row).getByRole('button', { name: /^Delete(:|$)/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent('has sections')
   })
 })
@@ -398,14 +398,14 @@ describe('sections', () => {
     await user.click(screen.getByRole('button', { name: 'Assign' }))
     expect(await screen.findByRole('link', { name: 'Nigar Huseynova' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Unassign' }))
-    await user.click(screen.getByRole('button', { name: 'Unassign' }))
+    await user.click(screen.getByRole('button', { name: /^Unassign(:|$)/ }))
+    await user.click(screen.getByRole('button', { name: /^Unassign(:|$)/ }))
     expect(await screen.findByText('No teacher yet.')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Drop' }))
+    await user.click(screen.getByRole('button', { name: /^Drop(:|$)/ }))
     expect(server.calls.some((c) => c.path.endsWith('/drop'))).toBe(false)
-    await user.click(screen.getByRole('button', { name: 'Drop' }))
-    expect(await screen.findByRole('button', { name: 'Reinstate' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Drop(:|$)/ }))
+    expect(await screen.findByRole('button', { name: /^Reinstate(:|$)/ })).toBeInTheDocument()
   })
 })
 
@@ -433,9 +433,9 @@ describe('section waitlist', () => {
     expect(within(first).getByText('1')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Murad Aliyev' })).toHaveAttribute('href', '/admin/students/5')
 
-    await user.click(within(first).getByRole('button', { name: 'Remove' }))
+    await user.click(within(first).getByRole('button', { name: /^Remove(:|$)/ }))
     expect(screen.getByText('Take Aysel Mammadli off the waitlist?')).toBeInTheDocument()
-    await user.click(within(first).getByRole('button', { name: 'Remove' }))
+    await user.click(within(first).getByRole('button', { name: /^Remove(:|$)/ }))
 
     await vi.waitFor(() => expect(screen.queryByRole('link', { name: 'Aysel Mammadli' })).not.toBeInTheDocument())
     expect(server.calls.some((c) => c.method === 'DELETE' && c.path === '/api/admin/course-sections/1/waitlist/4')).toBe(true)
@@ -493,7 +493,7 @@ describe('rooms', () => {
     renderApp('/admin/rooms')
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Add room' }))
+    await user.click(await screen.findByRole('button', { name: /^Add room(:|$)/ }))
     const form = screen.getByRole('form', { name: 'New room' })
     await user.type(within(form).getByLabelText('Room number'), '102')
     await user.type(within(form).getByLabelText(/Seats/), '25')
@@ -517,7 +517,7 @@ describe('rooms', () => {
     renderApp('/admin/rooms')
     const user = userEvent.setup()
 
-    await user.click(within(await screen.findByRole('article', { name: 'Main' })).getByRole('button', { name: 'Edit' }))
+    await user.click(within(await screen.findByRole('article', { name: 'Main' })).getByRole('button', { name: /^Edit(:|$)/ }))
     const form = screen.getByRole('form', { name: 'Edit Main' })
     // Meanwhile another admin renames it.
     building = { ...building, name: 'Main Hall', version: 1 }
@@ -554,7 +554,7 @@ describe('semesters', () => {
     renderApp('/admin/semesters')
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Add semester' }))
+    await user.click(await screen.findByRole('button', { name: /^Add semester(:|$)/ }))
     const form = screen.getByRole('form', { name: 'New semester' })
     await user.type(within(form).getByLabelText('Name'), 'Spring 2027')
     await user.type(within(form).getByLabelText('Starts'), '2027-02-01')
@@ -576,8 +576,8 @@ describe('semesters', () => {
     expect(screen.getByText(/drop until Sep 15, 2026 \(default\)/)).toBeInTheDocument()
 
     const fallRow = screen.getByText('Fall 2026').closest('li')!
-    await user.click(within(fallRow).getByRole('button', { name: 'Delete' }))
-    await user.click(within(fallRow).getByRole('button', { name: 'Delete' }))
+    await user.click(within(fallRow).getByRole('button', { name: /^Delete(:|$)/ }))
+    await user.click(within(fallRow).getByRole('button', { name: /^Delete(:|$)/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent('has course sections')
   })
 })
@@ -603,11 +603,11 @@ describe('exam papers', () => {
     const [second, first] = screen.getAllByRole('article')
     expect(within(first).getByRole('button', { name: 'Download midterm.pdf' })).toBeInTheDocument()
     expect(within(first).queryByRole('link')).not.toBeInTheDocument()
-    await user.click(within(second).getByRole('button', { name: 'Approve' }))
-    await user.click(within(second).getByRole('button', { name: 'Approve' }))
+    await user.click(within(second).getByRole('button', { name: /^Approve(:|$)/ }))
+    await user.click(within(second).getByRole('button', { name: /^Approve(:|$)/ }))
     await vi.waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1))
 
-    await user.click(within(first).getByRole('button', { name: 'Reject…' }))
+    await user.click(within(first).getByRole('button', { name: /^Reject…/ }))
     expect(within(first).getByRole('button', { name: 'Reject with this comment' })).toBeDisabled()
     await user.type(within(first).getByLabelText(/What should the teacher change/), 'Fix Q3')
     await user.click(within(first).getByRole('button', { name: 'Reject with this comment' }))
@@ -856,9 +856,9 @@ describe('message reports', () => {
 
     const card = await screen.findByRole('article', { name: /Nigar Huseynova/ })
     expect(within(card).getByText('You are useless')).toBeInTheDocument()
-    expect(within(card).getByRole('button', { name: 'Remove message' })).toBeDisabled()
+    expect(within(card).getByRole('button', { name: /^Remove message(:|$)/ })).toBeDisabled()
     await user.type(within(card).getByLabelText('Reason for removing'), 'Insulting a student')
-    await user.click(within(card).getByRole('button', { name: 'Remove message' }))
+    await user.click(within(card).getByRole('button', { name: /^Remove message(:|$)/ }))
     expect(await screen.findByText('No open reports.')).toBeInTheDocument()
     expect(server.calls.find((c) => c.path === '/api/admin/messages/30/remove')?.body).toEqual({ text: 'Insulting a student' })
 

@@ -49,11 +49,11 @@ describe('registrar', () => {
 
     const table = await screen.findByRole('table')
     const row = (name: string) => within(table).getByText(name).closest('tr')!
-    expect(within(row('Ali Valiyev')).getByRole('button', { name: 'Issue login code' })).toBeInTheDocument()
-    expect(within(row('Nigar Huseynova')).getByRole('button', { name: 'Deactivate' })).toBeInTheDocument()
+    expect(within(row('Ali Valiyev')).getByRole('button', { name: /^Issue login code(:|$)/ })).toBeInTheDocument()
+    expect(within(row('Nigar Huseynova')).getByRole('button', { name: /^Deactivate(:|$)/ })).toBeInTheDocument()
     expect(within(row('System Admin')).queryByRole('button')).not.toBeInTheDocument()
     expect(within(row('Rena Registrar')).queryByRole('button')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Change role…' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Change role…(:|$)/ })).not.toBeInTheDocument()
   })
 
   it('sees a submitted section without History or Reopen grades', async () => {

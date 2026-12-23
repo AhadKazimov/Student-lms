@@ -85,7 +85,7 @@ export function ScoreUpload({ d, onSaved }: { d: AssessmentSubmissions; onSaved:
             {withoutWork > 0 && <p className="notice">{t('scores.withoutWork', { n: withoutWork })}</p>}
             {listed.length > 0 && (
               <div className="table-wrap">
-                <table>
+                <table aria-label={t('import.checkOf', { file: file.name })}>
                   <thead><tr><th>{t('import.row')}</th><th>{t('col.student')}</th><th>{t('col.score')}</th><th>{t('audit.f.feedback')}</th></tr></thead>
                   <tbody>
                     {listed.map((r) => (

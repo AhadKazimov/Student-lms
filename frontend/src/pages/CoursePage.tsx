@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { dropCourse, rateTeacher, submitWork } from '../api/endpoints'
 import { keys, useAnnouncements, useAssessments, useEnrollments, useGrade, useMaterials } from '../api/queries'
@@ -9,9 +9,10 @@ import { ConfirmButton } from '../components/ConfirmButton'
 import { FileList } from '../components/FileList'
 import { FilePicker } from '../components/FilePicker'
 import { QueryState } from '../components/QueryState'
+import { RadioButtons } from '../components/RadioButtons'
+import { Tabs } from '../components/Tabs'
 import { date, dateTime, gradedSoFar, label, num, parseLocal } from '../lib/format'
 import { useNow } from '../lib/useNow'
-import { showActiveTab } from '../lib/showActiveTab'
 import { useDraft } from '../lib/useDraft'
 import { t } from '../i18n'
 
@@ -30,7 +31,7 @@ export function CoursePage() {
   const enrollments = useEnrollments()
   const enrollment = enrollments.data?.find((e) => e.courseSectionId === sectionId)
 
-  if (!Number.isInteger(sectionId)) return <p className="error">{t('course.unknown')}</p>
+  if (!Number.isInteger(sectionId)) return <p className="error" role="alert">{t('course.unknown')}</p>
 
   return (
     <section>
@@ -46,22 +47,13 @@ export function CoursePage() {
               </p>
               {enrollment.canDrop && <DropButton sectionId={sectionId} until={enrollment.dropUntil ?? null} />}
             </div>
-            <div role="tablist" className="tabs">
-              {TABS.map((x) => (
-                <button key={x.id} ref={tab === x.id ? showActiveTab : undefined} type="button" role="tab" aria-selected={tab === x.id}
-                        className={tab === x.id ? 'tab active' : 'tab'}
-                        onClick={() => setParams({ tab: x.id }, { replace: true })}>
-                  {t(x.label)}
-                </button>
-              ))}
-            </div>
-            <div role="tabpanel">
+            <Tabs tabs={TABS} active={tab} onChange={(id) => setParams({ tab: id }, { replace: true })}>
               {tab === 'assessments' && <AssessmentsTab sectionId={sectionId} canSubmit={enrollment.status === 'ACTIVE'} />}
               {tab === 'announcements' && <AnnouncementsTab sectionId={sectionId} />}
               {tab === 'materials' && <MaterialsTab sectionId={sectionId} />}
               {tab === 'grade' && <GradeTab sectionId={sectionId} />}
               {tab === 'teachers' && <TeachersTab enrollment={enrollment} />}
-            </div>
+            </Tabs>
           </>
         )}
       </QueryState>
@@ -98,7 +90,7 @@ function AssessmentCard({ a, sectionId, canSubmit, highlight = false }:
     <article ref={ref} className={highlight ? 'card highlight' : 'card'} aria-label={a.title}
              aria-current={highlight ? 'true' : undefined}>
       <div className="row-between">
-        <h3>{a.title} <span className="muted small">{label(a.type)}</span></h3>
+        <h2 className="sub">{a.title} <span className="muted small">{label(a.type)}</span></h2>
         {s ? <span className={`status status-${s.status.toLowerCase()}`}>{label(s.status)}{s.late && `, ${t('course.lateSuffix')}`}</span>
           : <span className={`status ${pastDue ? 'status-absent' : ''}`}>{pastDue ? t('course.pastDue') : t('course.notSubmitted')}</span>}
       </div>
@@ -153,6 +145,7 @@ function SubmitForm({ a, sectionId, pastDue }: { a: MyAssessment; sectionId: num
       return queryClient.invalidateQueries({ queryKey: keys.assessments(sectionId) })
     },
   })
+  const problemId = useId()
   const linkInvalid = link.trim() !== '' && !/^https?:\/\/\S+$/i.test(link.trim())
 
   if (!open) {
@@ -175,9 +168,10 @@ function SubmitForm({ a, sectionId, pastDue }: { a: MyAssessment; sectionId: num
       {lostFiles.length > 0 && <p className="notice" role="status">{t('files.chooseAgain', { names: lostFiles.join(', ') })}</p>}
       <label>
         {t('course.fileLink')}
-        <input type="url" placeholder="https://…" value={link} onChange={(e) => change({ link: e.target.value })} />
+        <input type="url" placeholder="https://…" value={link} aria-invalid={linkInvalid} aria-describedby={linkInvalid ? problemId : undefined}
+               onChange={(e) => change({ link: e.target.value })} />
       </label>
-      {linkInvalid && <p className="error">{t('course.linkInvalid')}</p>}
+      {linkInvalid && <p id={problemId} className="error" role="alert">{t('course.linkInvalid')}</p>}
       {mutation.isError && <p className="error" role="alert">{mutation.error.message}</p>}
       <div className="row">
         <button type="submit" disabled={mutation.isPending || linkInvalid || (!text.trim() && !link.trim() && files.length === 0)}>
@@ -286,7 +280,7 @@ function GradeTab({ sectionId }: { sectionId: number }) {
           </div>
           <p className="muted small">{t('course.formula')}</p>
           {g.breakdown.length === 0 ? <p className="muted">{t('course.noAssessments')}</p> : (
-            <table>
+            <table aria-label={t('course.courseGrade')}>
               <thead><tr><th>{t('col.assessment')}</th><th>{t('col.score')}</th><th>{t('col.weight')}</th><th>{t('col.adds')}</th><th>{t('col.status')}</th></tr></thead>
               <tbody>
                 {g.breakdown.map((b, i) => (
@@ -326,16 +320,14 @@ function RateTeacher({ teacher, sectionId }: { teacher: TeacherRef; sectionId: n
 
   return (
     <article className="card" aria-label={teacher.name}>
-      <h3>{teacher.name}</h3>
+      <h2 className="sub">{teacher.name}</h2>
       {mutation.isSuccess ? <p className="ok-text" role="status">{t('course.rated')}</p> : (
         <form onSubmit={(e) => { e.preventDefault(); mutation.mutate() }}>
           <p className="muted small">{t('course.rateNote')}</p>
-          <div className="stars" role="radiogroup" aria-label={t('course.rating')}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={t('course.ofFive', { n })}
-                      className={n <= rating ? 'star on' : 'star'} onClick={() => setRating(n)}>★</button>
-            ))}
-          </div>
+          <RadioButtons label={t('course.rating')} className="stars" value={rating || null} onChange={setRating}
+                        options={[1, 2, 3, 4, 5].map((n) => ({
+                          value: n, text: n <= rating ? '★' : '☆', label: t('course.ofFive', { n }), className: n <= rating ? 'star on' : 'star',
+                        }))} />
           <label>
             {t('course.comment')}
             <textarea rows={2} value={comment} maxLength={1000} onChange={(e) => setComment(e.target.value)} />

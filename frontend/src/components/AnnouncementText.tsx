@@ -8,7 +8,7 @@ export function AnnouncementText({ a, children }: { a: Announcement; children?: 
   return (
     <article className="card" aria-label={a.title}>
       <div className="row-between">
-        <h3>{a.title}</h3>
+        <h2 className="sub">{a.title}</h2>
         {children}
       </div>
       <p className="muted small">

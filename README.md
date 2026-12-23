@@ -567,6 +567,11 @@ The web app, the server's messages and the emails come in English, Azerbaijani a
 - **Server messages** (errors, import problems): the services write them in English, and they are translated on their way out by matching them against `src/main/resources/i18n/server-messages.json`, which has each message with its translations; `{0}`, `{1}` are the values filled in (a name, a number), and `words` translates values such as statuses and roles. A message not in the file is sent in English.
 - **Emails** are written in each person's language: the one they last picked in the web app (saved to their account), English until they pick one. One change can so email each student of a section in their own language.
 
+### Keyboard and screen readers
+Everything works without a mouse. The first Tab stop skips the menu, opening a screen moves the focus to its heading, and a confirm question takes the focus and gives it back (Escape cancels it). The arrow keys choose an attendance status, a rating or a tab.
+
+When adding screens: use `ConfirmButton`, `RadioButtons` and `Tabs`, which do this already. Give a table an `aria-label`, name buttons that repeat in a list with `named('Edit', title)` (or `about` on `ConfirmButton`), and give error messages `role="alert"`.
+
 ### Timetable
 A new class schedule is rejected with 409 when, on the same day and at an overlapping time:
 - the **room** is already booked in the same semester,

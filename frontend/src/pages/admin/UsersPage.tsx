@@ -12,6 +12,7 @@ import { Pager } from '../../components/Pager'
 import { dateTime, label } from '../../lib/format'
 import { usePage } from '../../lib/usePage'
 import { useSearch, useSetFilter } from '../../lib/useSearch'
+import { named } from '../../lib/named'
 import { t, tAny } from '../../i18n'
 
 /** The server accepts admission years from 1950 to next year. */
@@ -77,8 +78,8 @@ export function UsersPage() {
       <QueryState query={users} empty={(d) => d.total === 0} emptyText={t('users.nobody')}>
         {({ items: list, total, size }) => (
           <>
-          <table>
-            <thead><tr><th>{t('field.name')}</th><th>{t('login.email')}</th><th>{t('users.role')}</th><th>{t('col.number')}</th><th>{t('account.title')}</th><th /></tr></thead>
+          <table aria-label={t('menu.users')}>
+            <thead><tr><th>{t('field.name')}</th><th>{t('login.email')}</th><th>{t('users.role')}</th><th>{t('col.number')}</th><th>{t('account.title')}</th><th><span className="sr-only">{t('col.actions')}</span></th></tr></thead>
             <tbody>{list.map((u) => <UserRow key={u.id} u={u} />)}</tbody>
           </table>
           <Pager page={page} size={size} total={total} shown={list.length} onPage={setPage} />
@@ -115,22 +116,23 @@ function UserRow({ u }: { u: AdminUser }) {
         <td>{u.active ? t('users.active') : <strong>{t('users.deactivated')}</strong>}</td>
         <td className="actions">
           {mayManage && (
-            <ConfirmButton label={u.active ? t('users.deactivate') : t('users.activate')} danger={u.active} busy={toggle.isPending}
+            <ConfirmButton label={u.active ? t('users.deactivate') : t('users.activate')} about={name} danger={u.active} busy={toggle.isPending}
                            question={u.active ? t('users.deactivateQ', { name }) : t('users.activateQ', { name })}
                            confirmLabel={u.active ? t('users.deactivate') : t('users.activate')} onConfirm={() => toggle.mutate(undefined)} />
           )}
           {mayManage && (
-            <ConfirmButton label={t('users.issueCode')} busy={issue.isPending} confirmLabel={t('users.issue')}
+            <ConfirmButton label={t('users.issueCode')} about={name} busy={issue.isPending} confirmLabel={t('users.issue')}
                            question={t('users.issueQ', { name })}
                            onConfirm={() => issue.mutate(false)} />
           )}
           {isAdmin && u.id !== me?.id && !changingRole && (
-            <button type="button" className="link" onClick={() => { setRoleChanged(null); setChangingRole(true) }}>
+            <button type="button" className="link" aria-label={named(t('users.changeRole'), name)}
+                    onClick={() => { setRoleChanged(null); setChangingRole(true) }}>
               {t('users.changeRole')}
             </button>
           )}
           {mayManage && emailOn && (
-            <ConfirmButton label={t('users.emailCode')} busy={issue.isPending} confirmLabel={t('users.issueEmail')}
+            <ConfirmButton label={t('users.emailCode')} about={name} busy={issue.isPending} confirmLabel={t('users.issueEmail')}
                            question={t('users.emailCodeQ', { name, email: u.email })}
                            onConfirm={() => issue.mutate(true)} />
           )}

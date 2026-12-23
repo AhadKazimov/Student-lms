@@ -1,13 +1,13 @@
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useTeacherSections } from '../../api/teacherApi'
 import { QueryState } from '../../components/QueryState'
+import { Tabs } from '../../components/Tabs'
 import { dateTime, label } from '../../lib/format'
 import { AnnouncementsTab } from './AnnouncementsTab'
 import { AssessmentsTab } from './AssessmentsTab'
 import { AttendanceTab } from './AttendanceTab'
 import { MaterialsTab } from './MaterialsTab'
 import { StudentsTab } from './StudentsTab'
-import { showActiveTab } from '../../lib/showActiveTab'
 import { t } from '../../i18n'
 
 const TABS = [
@@ -43,22 +43,13 @@ export function TeacherSectionPage() {
                   {t('tsec.locked', { when: dateTime(s.gradesSubmittedAt) })}
                 </p>
               )}
-              <div role="tablist" className="tabs">
-                {TABS.map((x) => (
-                  <button key={x.id} ref={tab === x.id ? showActiveTab : undefined} type="button" role="tab" aria-selected={tab === x.id}
-                          className={tab === x.id ? 'tab active' : 'tab'}
-                          onClick={() => setParams({ tab: x.id }, { replace: true })}>
-                    {t(x.label)}
-                  </button>
-                ))}
-              </div>
-              <div role="tabpanel">
+              <Tabs tabs={TABS} active={tab} onChange={(id) => setParams({ tab: id }, { replace: true })}>
                 {tab === 'students' && <StudentsTab sectionId={s.courseSectionId} locked={s.gradesSubmittedAt != null} />}
                 {tab === 'assessments' && <AssessmentsTab sectionId={s.courseSectionId} />}
                 {tab === 'announcements' && <AnnouncementsTab sectionId={s.courseSectionId} />}
                 {tab === 'materials' && <MaterialsTab sectionId={s.courseSectionId} />}
                 {tab === 'attendance' && <AttendanceTab section={s} />}
-              </div>
+              </Tabs>
             </>
           )
         }}

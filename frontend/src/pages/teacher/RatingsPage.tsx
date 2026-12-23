@@ -22,7 +22,7 @@ export function RatingsPage() {
               {r.ratings.map((x, i) => (
                 <article key={i} className="card">
                   <div className="row-between">
-                    <span className="rating-stars" aria-label={t('course.ofFive', { n: x.rating })}>{stars(x.rating)}</span>
+                    <span className="rating-stars" role="img" aria-label={t('course.ofFive', { n: x.rating })}>{stars(x.rating)}</span>
                     <span className="muted small">{x.courseCode} {t('common.sectionCode', { code: x.sectionCode })}{x.createdAt && <> · {date(x.createdAt)}</>}</span>
                   </div>
                   {x.comment ? <p>{x.comment}</p> : <p className="muted small">{t('ratings.noComment')}</p>}

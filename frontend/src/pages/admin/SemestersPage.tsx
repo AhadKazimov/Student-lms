@@ -5,6 +5,7 @@ import { ConfirmButton } from '../../components/ConfirmButton'
 import { QueryState } from '../../components/QueryState'
 import { SimpleForm, type Values } from '../../components/SimpleForm'
 import { date } from '../../lib/format'
+import { named } from '../../lib/named'
 import { t } from '../../i18n'
 
 type Editing = { kind: 'year'; y?: AcademicYear } | { kind: 'semester'; yearId: number; s?: Semester } | null
@@ -74,8 +75,8 @@ export function SemestersPage() {
               <div className="row-between">
                 <h2>{y.name} <span className="muted small">{date(y.startDate)} – {date(y.endDate)}</span></h2>
                 <span className="row">
-                  <button type="button" className="link" onClick={() => start({ kind: 'year', y })}>{t('common.edit')}</button>
-                  <button type="button" className="link" onClick={() => start({ kind: 'semester', yearId: y.id })}>{t('sem.add')}</button>
+                  <button type="button" className="link" onClick={() => start({ kind: 'year', y })} aria-label={named(t('common.edit'), y.name)}>{t('common.edit')}</button>
+                  <button type="button" className="link" onClick={() => start({ kind: 'semester', yearId: y.id })} aria-label={named(t('sem.add'), y.name)}>{t('sem.add')}</button>
                 </span>
               </div>
               {(editing?.kind === 'year' && editing.y?.id === y.id) || (editing?.kind === 'semester' && editing.yearId === y.id) ? form : null}
@@ -86,8 +87,8 @@ export function SemestersPage() {
                       <span><strong>{s.name}</strong> <span className="muted">{date(s.startDate)} – {date(s.endDate)}</span>
                         {s.dropUntil && <span className="muted small"> · {t(s.dropDeadline ? 'sem.dropUntil' : 'sem.dropUntilDefault', { date: date(s.dropUntil) })}</span>}</span>
                       <span className="row">
-                        <button type="button" className="link" onClick={() => start({ kind: 'semester', yearId: y.id, s })}>{t('common.edit')}</button>
-                        <ConfirmButton label={t('common.delete')} danger question={t('common.deletePlain', { name: s.name })} confirmLabel={t('common.delete')}
+                        <button type="button" className="link" onClick={() => start({ kind: 'semester', yearId: y.id, s })} aria-label={named(t('common.edit'), s.name)}>{t('common.edit')}</button>
+                        <ConfirmButton label={t('common.delete')} about={s.name} danger question={t('common.deletePlain', { name: s.name })} confirmLabel={t('common.delete')}
                                        busy={remove.isPending} onConfirm={() => remove.mutate(s.id)} />
                       </span>
                     </li>

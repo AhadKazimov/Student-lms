@@ -108,7 +108,7 @@ describe('unsaved teacher work', () => {
     expect(await screen.findByLabelText(/Feedback/)).toHaveValue('Good, but')
     expect(screen.getByLabelText(/Score/)).toHaveValue(70)
     expect(screen.getByText(/Not saved yet/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Save grade' }))
+    await user.click(screen.getByRole('button', { name: /^Save grade(:|$)/ }))
     await waitFor(() => expect(drafts()).toHaveLength(0))
     expect(server.calls.find((c) => c.method !== 'GET')?.body).toMatchObject({ version: 3 })
   })
@@ -177,11 +177,11 @@ describe('staff enroll a student', () => {
     const user = userEvent.setup()
     await user.type(await screen.findByLabelText('Enroll a student'), 'ali')
     await user.click(await screen.findByRole('button', { name: /Ali Valiyev/ }))
-    await user.click(screen.getByRole('button', { name: 'Enroll' }))
+    await user.click(screen.getByRole('button', { name: /^Enroll(:|$)/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent('This course section is full')
 
     full = false
-    await user.click(screen.getByRole('button', { name: 'Enroll' }))
+    await user.click(screen.getByRole('button', { name: /^Enroll(:|$)/ }))
     expect(await screen.findByText('Ali Valiyev is enrolled.')).toBeInTheDocument()
     // The student id, not the user id.
     expect(server.calls.filter((c) => c.method === 'POST').at(-1)?.body).toEqual({ studentId: 41 })
@@ -210,12 +210,12 @@ describe('staff enroll a student', () => {
     renderApp('/admin/students/41')
     const user = userEvent.setup()
     expect(await screen.findByText('MATH101')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Section B' })).toHaveAttribute('href', '/admin/sections/9')
+    expect(screen.getByRole('link', { name: / Section B$/ })).toHaveAttribute('href', '/admin/sections/9')
     // Nothing graded yet: a dash, not a GPA of 0.
     expect((await screen.findByText(/GPA/)).textContent).toMatch(/GPA –/)
     await user.type(screen.getByLabelText('Enroll in a section'), 'cs101')
     await user.click(await screen.findByRole('button', { name: /CS101 Section A/ }))
-    await user.click(screen.getByRole('button', { name: 'Enroll' }))
+    await user.click(screen.getByRole('button', { name: /^Enroll(:|$)/ }))
     expect(await screen.findByText('Enrolled in CS101 Section A.')).toBeInTheDocument()
     expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ studentId: 41 })
   })

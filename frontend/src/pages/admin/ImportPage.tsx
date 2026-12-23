@@ -98,7 +98,7 @@ export function ImportPage() {
       {check.isError && <p className="error" role="alert">{check.error.message}</p>}
 
       {report && !run.isSuccess && (
-        <div className="card stack" aria-label={t('import.check')}>
+        <div className="card stack" role="group" aria-label={t('import.check')}>
           <h2>{t('import.checkOf', { file: report.fileName })}</h2>
           {report.fileProblems.length > 0 ? (
             <>
@@ -116,7 +116,7 @@ export function ImportPage() {
           )}
           {report.problems.length > 0 && (
             <>
-              <table>
+              <table aria-label={t('import.checkOf', { file: report.fileName })}>
                 <thead><tr><th>{t('import.row')}</th><th>{t('import.problem')}</th></tr></thead>
                 <tbody>
                   {report.problems.slice(0, SHOWN_PROBLEMS).map((p, i) => (
@@ -164,7 +164,7 @@ function Imported({ result, what, onAnother }: { result: ImportResult; what: str
   }
 
   return (
-    <div className="card stack" aria-label={t('import.imported')}>
+    <div className="card stack" role="group" aria-label={t('import.imported')}>
       <p className="ok-text" role="status">{t('import.importedWhat', { what, file: result.fileName })}</p>
       {accounts.length > 0 && (
         <div className="notice stack">

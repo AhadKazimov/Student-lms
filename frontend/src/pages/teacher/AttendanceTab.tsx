@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { markAttendance, tkeys, useClassMeeting } from '../../api/teacherApi'
 import type { ClassMeeting, TeacherSection } from '../../api/teacherTypes'
 import { QueryState } from '../../components/QueryState'
+import { RadioButtons } from '../../components/RadioButtons'
 import { date as fmtDate, dayName, label, meetingDates, time } from '../../lib/format'
 import { useDraft } from '../../lib/useDraft'
 import { useNow } from '../../lib/useNow'
@@ -66,6 +67,7 @@ function MeetingList({ scheduleId, date }: { scheduleId: number; date: string })
 type Edit = { status: string | null; note: string }
 
 function Editor({ meeting }: { meeting: ClassMeeting }) {
+  const titleId = useId()
   const queryClient = useQueryClient()
   const saved: Record<number, Edit> = Object.fromEntries(
     meeting.students.map((s) => [s.studentId, { status: s.status, note: s.note ?? '' }]))
@@ -116,7 +118,7 @@ function Editor({ meeting }: { meeting: ClassMeeting }) {
   return (
     <div className="card">
       <div className="row-between">
-        <h3>{meeting.courseCode} {t('common.sectionCode', { code: meeting.sectionCode })}: {dayName(meeting.dayOfWeek)} {fmtDate(meeting.date)}, {time(meeting.startTime)}–{time(meeting.endTime)}</h3>
+        <h2 className="sub" id={titleId}>{meeting.courseCode} {t('common.sectionCode', { code: meeting.sectionCode })}: {dayName(meeting.dayOfWeek)} {fmtDate(meeting.date)}, {time(meeting.startTime)}–{time(meeting.endTime)}</h2>
         <button type="button" className="link" disabled={unmarked === 0}
                 onClick={() => setEdits((prev) => Object.fromEntries(Object.entries(prev).map(([k, v]) =>
                   [k, v.status === null ? { ...v, status: 'PRESENT' } : v]))) }>
@@ -124,7 +126,7 @@ function Editor({ meeting }: { meeting: ClassMeeting }) {
         </button>
       </div>
       {draft && unsavedJson !== '{}' && <p className="notice" role="status">{t('draft.restored')}</p>}
-      <table className="register">
+      <table className="register" aria-labelledby={titleId}>
         <thead><tr><th>{t('col.student')}</th><th>{t('col.status')}</th><th>{t('col.note')}</th></tr></thead>
         <tbody>
           {meeting.students.map((s) => {
@@ -133,15 +135,11 @@ function Editor({ meeting }: { meeting: ClassMeeting }) {
               <tr key={s.studentId}>
                 <td>{s.studentName}<br /><span className="muted small">{s.universityNumber}</span></td>
                 <td>
-                  <div className="segmented" role="radiogroup" aria-label={t('att.statusOf', { name: s.studentName })}>
-                    {STATUSES.map((st) => (
-                      <button key={st} type="button" role="radio" aria-checked={e.status === st}
-                              className={e.status === st ? `seg on seg-${st.toLowerCase()}` : 'seg'}
-                              onClick={() => set(s.studentId, { status: st })}>
-                        {label(st)}
-                      </button>
-                    ))}
-                  </div>
+                  <RadioButtons label={t('att.statusOf', { name: s.studentName })} className="segmented" value={e.status}
+                                onChange={(status) => set(s.studentId, { status })}
+                                options={STATUSES.map((st) => ({
+                                  value: st as string, text: label(st), className: e.status === st ? `seg on seg-${st.toLowerCase()}` : 'seg',
+                                }))} />
                 </td>
                 <td>
                   <input aria-label={t('att.noteFor', { name: s.studentName })} placeholder={t('col.note')} value={e.note} maxLength={1000}

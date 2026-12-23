@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { useEmailSettings, useSaveEmailSettings, type EmailSettings } from '../api/emailApi'
 import { changePassword } from '../api/endpoints'
 import { useAuth } from '../auth/useAuth'
@@ -17,6 +17,7 @@ export function AccountPage() {
     onSuccess: async (res) => { await passwordChanged(res.token); setCurrent(''); setNext(''); setRepeat('') },
   })
 
+  const problemId = useId()
   const problem =
     next && next.length < 8 ? t('password.tooShort')
       : next.length > 72 ? t('password.tooLong')
@@ -44,13 +45,15 @@ export function AccountPage() {
         </label>
         <label>
           {t('password.new')}
-          <input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+          <input type="password" autoComplete="new-password" value={next} aria-describedby={problem ? problemId : undefined}
+                 onChange={(e) => setNext(e.target.value)} />
         </label>
         <label>
           {t('password.again')}
-          <input type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />
+          <input type="password" autoComplete="new-password" value={repeat} aria-describedby={problem ? problemId : undefined}
+                 onChange={(e) => setRepeat(e.target.value)} />
         </label>
-        {problem && <p className="error">{problem}</p>}
+        {problem && <p id={problemId} className="error" role="alert">{problem}</p>}
         {mutation.isError && <p className="error" role="alert">{mutation.error.message}</p>}
         {mutation.isSuccess && <p className="ok-text" role="status">{t('account.passwordChanged')}</p>}
         <button type="submit" disabled={!current || !next || next !== repeat || problem !== null || mutation.isPending}>

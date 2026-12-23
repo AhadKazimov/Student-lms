@@ -237,14 +237,14 @@ describe('enroll', () => {
     const ph = screen.getByRole('article', { name: 'PH101 Section A' })
     expect(within(ph).getByText(/Time clash with CS101 \(Monday 09:00–10:30\)/)).toBeInTheDocument()
     // The server refuses a clash, so there is nothing to click.
-    expect(within(ph).queryByRole('button', { name: 'Enroll' })).not.toBeInTheDocument()
+    expect(within(ph).queryByRole('button', { name: /^Enroll(:|$)/ })).not.toBeInTheDocument()
     expect(within(ph).getByText('Time clash')).toBeInTheDocument()
     expect(within(ph).getByText('25 of 30 seats left', { exact: false })).toBeInTheDocument()
     expect(within(screen.getByRole('article', { name: 'HI101 Section A' })).getByText(/Ask an admin to reinstate you/)).toBeInTheDocument()
     // Same time as CS101, but next semester: no clash.
     const next = screen.getByRole('article', { name: 'PH102 Section A' })
     expect(within(next).queryByText(/Time clash/)).not.toBeInTheDocument()
-    expect(within(next).getByRole('button', { name: 'Enroll' })).toBeInTheDocument()
+    expect(within(next).getByRole('button', { name: /^Enroll(:|$)/ })).toBeInTheDocument()
   })
 
   it('enrolls and refreshes the list', async () => {
@@ -259,11 +259,11 @@ describe('enroll', () => {
     renderApp('/enroll')
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Enroll' }))
+    await user.click(await screen.findByRole('button', { name: /^Enroll(:|$)/ }))
     // Asked first, with the last day to drop it.
     expect(screen.getByText('Enroll in CS201 Section A? You can drop it yourself until Sep 15, 2099.')).toBeInTheDocument()
     expect(server.calls.some((c) => c.method === 'POST')).toBe(false)
-    await user.click(screen.getByRole('button', { name: 'Enroll' }))
+    await user.click(screen.getByRole('button', { name: /^Enroll(:|$)/ }))
 
     expect(await screen.findByText(/Enrolled/)).toBeInTheDocument()
     expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ courseSectionId: 5 })
@@ -288,18 +288,18 @@ describe('enroll', () => {
     const card = await screen.findByRole('article', { name: 'CS201 Section A' })
     expect(within(card).getByText('Full')).toBeInTheDocument()
     expect(within(card).getByText('2 waiting', { exact: false })).toBeInTheDocument()
-    await user.click(within(card).getByRole('button', { name: 'Join waitlist' }))
+    await user.click(within(card).getByRole('button', { name: /^Join waitlist(:|$)/ }))
     expect(within(card).getByText(/you are enrolled automatically and get an email/)).toBeInTheDocument()
     // The question gets a line of its own, without the Full label squeezed beside it.
     expect(within(card).queryByText('Full')).not.toBeInTheDocument()
-    await user.click(within(card).getByRole('button', { name: 'Join waitlist' }))
+    await user.click(within(card).getByRole('button', { name: /^Join waitlist(:|$)/ }))
 
     expect(await within(card).findByText('Waitlist: #3 of 3')).toBeInTheDocument()
     expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ courseSectionId: 5 })
 
-    await user.click(within(card).getByRole('button', { name: 'Leave waitlist' }))
-    await user.click(within(card).getByRole('button', { name: 'Leave waitlist' }))
-    expect(await within(card).findByRole('button', { name: 'Join waitlist' })).toBeInTheDocument()
+    await user.click(within(card).getByRole('button', { name: /^Leave waitlist(:|$)/ }))
+    await user.click(within(card).getByRole('button', { name: /^Leave waitlist(:|$)/ }))
+    expect(await within(card).findByRole('button', { name: /^Join waitlist(:|$)/ })).toBeInTheDocument()
     expect(server.calls.some((c) => c.method === 'DELETE' && c.path === '/api/student/waitlist/5')).toBe(true)
   })
 
@@ -325,7 +325,7 @@ describe('enroll', () => {
     renderApp('/enroll')
     const ph = await screen.findByRole('article', { name: 'PH101 Section A' })
     expect(within(ph).getByText('Time clash')).toBeInTheDocument()
-    expect(within(ph).queryByRole('button', { name: 'Join waitlist' })).not.toBeInTheDocument()
+    expect(within(ph).queryByRole('button', { name: /^Join waitlist(:|$)/ })).not.toBeInTheDocument()
   })
 
   it('says before enrolling when the drop deadline has already passed', async () => {
@@ -333,7 +333,7 @@ describe('enroll', () => {
     renderApp('/enroll')
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Enroll' }))
+    await user.click(await screen.findByRole('button', { name: /^Enroll(:|$)/ }))
     expect(screen.getByText(/Enroll in CS201 Section A\? The last day to drop courses this semester has passed/)).toBeInTheDocument()
   })
 
@@ -384,8 +384,8 @@ describe('enroll', () => {
     await vi.waitFor(() => expect(screen.queryByRole('article', { name: 'CS101 Section A' })).not.toBeInTheDocument())
     await user.click(screen.getByLabelText('Only sections I can join'))
     await vi.waitFor(() => expect(server.calls.at(-1)?.path).toBe('/api/student/sections/open?semesterId=2&joinable=true'))
-    await user.click(await screen.findByRole('button', { name: 'Enroll' }))
-    await user.click(screen.getByRole('button', { name: 'Enroll' }))
+    await user.click(await screen.findByRole('button', { name: /^Enroll(:|$)/ }))
+    await user.click(screen.getByRole('button', { name: /^Enroll(:|$)/ }))
 
     // The section leaves the list, so the page confirms it.
     expect(await screen.findByText('Enrolled in CS201 Section A.')).toBeInTheDocument()
@@ -588,7 +588,7 @@ describe('messages', () => {
     const user = userEvent.setup()
 
     await screen.findByText('Helo')
-    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await user.click(screen.getByRole('button', { name: /^Edit(:|$)/ }))
     await user.clear(screen.getByLabelText('Edit message'))
     await user.type(screen.getByLabelText('Edit message'), 'Hello')
     await user.click(screen.getByRole('button', { name: 'Save' }))
@@ -610,7 +610,7 @@ describe('messages', () => {
     renderApp('/messages/4')
 
     await screen.findByText('Old one')
-    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Edit(:|$)/ })).not.toBeInTheDocument()
     expect(screen.getByText('Message deleted')).toBeInTheDocument()
     expect(screen.getByText('Message removed by an administrator')).toBeInTheDocument()
   })
@@ -627,7 +627,7 @@ describe('messages', () => {
     const user = userEvent.setup()
 
     await screen.findByText('Something rude')
-    await user.click(screen.getByRole('button', { name: 'Report' }))
+    await user.click(screen.getByRole('button', { name: /^Report(:|$)/ }))
 
     expect(await screen.findByText(/· reported/)).toBeInTheDocument()
     expect(server.calls.find((c) => c.path === '/api/messages/5/report')?.body).toEqual({ text: 'It is rude' })

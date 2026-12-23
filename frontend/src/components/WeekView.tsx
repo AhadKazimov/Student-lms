@@ -48,7 +48,7 @@ export function WeekView<T extends WeekEntry>({ entries, card }: { entries: T[];
             .filter((e) => e.dayOfWeek.toUpperCase() === day)
             .sort((a, b) => minutes(a.startTime) - minutes(b.startTime))
           return (
-            <div key={day} className="day" aria-label={dayName(day)}>
+            <div key={day} className="day" role="group" aria-label={dayName(day)}>
               <h2>{dayName(day)}</h2>
               {list.length === 0 ? <p className="muted small">{t('timetable.noClasses')}</p>
                 : list.map((e) => <div key={e.scheduleId}>{card(e)}</div>)}

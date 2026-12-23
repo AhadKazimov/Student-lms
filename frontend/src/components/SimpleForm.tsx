@@ -51,7 +51,7 @@ export function SimpleForm({ title, fields, initial = {}, submitLabel, busy, err
 
   return (
     <form className="card form-grid" onSubmit={submit} aria-label={title}>
-      <h3 className="span-2">{title}</h3>
+      <h2 className="sub span-2">{title}</h2>
       {fields.map((f) => {
         const set = (v: string) => setValues((prev) => ({ ...prev, [f.name]: v }))
         const common = { value: values[f.name], required: f.required }
@@ -78,7 +78,7 @@ export function SimpleForm({ title, fields, initial = {}, submitLabel, busy, err
           </label>
         )
       })}
-      {problem && <p className="error span-2">{problem}</p>}
+      {problem && <p className="error span-2" role="alert">{problem}</p>}
       <FormError error={error} onReload={onReload} className="span-2" />
       <div className="row span-2">
         <button type="submit" disabled={busy || missing || problem !== null}>{busy ? t('form.saving') : submitLabel}</button>

@@ -7,6 +7,7 @@ import { Pager } from '../../components/Pager'
 import { SimpleForm, type Values } from '../../components/SimpleForm'
 import { usePage } from '../../lib/usePage'
 import { useSearch } from '../../lib/useSearch'
+import { named } from '../../lib/named'
 import { t } from '../../i18n'
 
 export function CoursesPage() {
@@ -65,8 +66,8 @@ export function CoursesPage() {
       <QueryState query={courses} empty={(d) => d.total === 0} emptyText={q ? t('acourses.noMatch') : t('acourses.none')}>
         {({ items: list, total, size }) => (
           <>
-          <table>
-            <thead><tr><th>{t('field.code')}</th><th>{t('field.name')}</th><th>{t('field.department')}</th><th>{t('col.credits')}</th><th /></tr></thead>
+          <table aria-label={t('menu.courses')}>
+            <thead><tr><th>{t('field.code')}</th><th>{t('field.name')}</th><th>{t('field.department')}</th><th>{t('col.credits')}</th><th><span className="sr-only">{t('col.actions')}</span></th></tr></thead>
             <tbody>
               {list.map((c) => (
                 <tr key={c.id}>
@@ -75,8 +76,8 @@ export function CoursesPage() {
                   <td>{c.departmentCode}</td>
                   <td>{c.credits ?? '–'}</td>
                   <td className="actions">
-                    <button type="button" className="link" onClick={() => start(c)}>{t('common.edit')}</button>
-                    <ConfirmButton label={t('common.delete')} danger question={t('common.deletePlain', { name: c.courseCode })} confirmLabel={t('common.delete')}
+                    <button type="button" className="link" onClick={() => start(c)} aria-label={named(t('common.edit'), c.courseCode)}>{t('common.edit')}</button>
+                    <ConfirmButton label={t('common.delete')} about={c.courseCode} danger question={t('common.deletePlain', { name: c.courseCode })} confirmLabel={t('common.delete')}
                                    busy={remove.isPending} onConfirm={() => remove.mutate(c.id)} />
                   </td>
                 </tr>

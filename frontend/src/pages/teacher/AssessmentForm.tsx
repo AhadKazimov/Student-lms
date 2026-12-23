@@ -54,7 +54,7 @@ export function AssessmentForm({ initial, maxWeight, busy, error, onSubmit, onCa
       <label className="span-2">{t('field.descriptionOpt')}
         <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
       </label>
-      {problem && <p className="error span-2">{problem}</p>}
+      {problem && <p className="error span-2" role="alert">{problem}</p>}
       <FormError error={error} onReload={onReload} className="span-2" />
       <div className="row span-2">
         <button type="submit" disabled={busy || !title.trim() || weight === '' || problem !== null}>

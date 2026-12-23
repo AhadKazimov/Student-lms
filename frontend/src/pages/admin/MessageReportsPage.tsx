@@ -7,6 +7,7 @@ import { Pager } from '../../components/Pager'
 import { QueryState } from '../../components/QueryState'
 import { dateTime, label } from '../../lib/format'
 import { usePage } from '../../lib/usePage'
+import { named } from '../../lib/named'
 import { t } from '../../i18n'
 import { Rich } from '../../i18n/rich'
 
@@ -65,8 +66,9 @@ function Report({ r }: { r: ReportRow }) {
           {t('reports.reason')}
           <input value={reason} maxLength={300} onChange={(e) => { remove.reset(); setReason(e.target.value) }} />
         </label>
-        <button type="submit" disabled={!reason.trim() || remove.isPending}>{t('reports.remove')}</button>
-        <button type="button" className="secondary" disabled={dismiss.isPending} onClick={() => dismiss.mutate(r.messageId)}>
+        <button type="submit" disabled={!reason.trim() || remove.isPending} aria-label={named(t('reports.remove'), r.senderName)}>{t('reports.remove')}</button>
+        <button type="button" className="secondary" disabled={dismiss.isPending} aria-label={named(t('reports.dismiss'), r.senderName)}
+                onClick={() => dismiss.mutate(r.messageId)}>
           {t('reports.dismiss')}
         </button>
       </form>

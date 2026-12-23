@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { changePassword } from '../api/endpoints'
 import { useAuth } from '../auth/useAuth'
 import { t } from '../i18n'
@@ -14,6 +14,7 @@ export function ChoosePasswordPage() {
     onSuccess: (res) => passwordChanged(res.token),
   })
 
+  const problemId = useId()
   const problem =
     next && next.length < 8 ? t('password.tooShort')
       : next.length > 72 ? t('password.tooLong')
@@ -35,13 +36,15 @@ export function ChoosePasswordPage() {
         </p>
         <label>
           {t('password.new')}
-          <input type="password" autoComplete="new-password" value={next} autoFocus onChange={(e) => setNext(e.target.value)} />
+          <input type="password" autoComplete="new-password" value={next} autoFocus aria-describedby={problem ? problemId : undefined}
+                 onChange={(e) => setNext(e.target.value)} />
         </label>
         <label>
           {t('password.again')}
-          <input type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />
+          <input type="password" autoComplete="new-password" value={repeat} aria-describedby={problem ? problemId : undefined}
+                 onChange={(e) => setRepeat(e.target.value)} />
         </label>
-        {problem && <p className="error">{problem}</p>}
+        {problem && <p id={problemId} className="error" role="alert">{problem}</p>}
         {mutation.isError && <p className="error" role="alert">{mutation.error.message}</p>}
         <button type="submit" disabled={!next || next !== repeat || problem !== null || mutation.isPending}>
           {mutation.isPending ? t('form.saving') : t('password.saveContinue')}

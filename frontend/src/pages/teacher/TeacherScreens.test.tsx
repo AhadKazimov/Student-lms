@@ -187,7 +187,7 @@ describe('assessments tab', () => {
     renderApp('/sections/1?tab=assessments')
     const user = userEvent.setup()
 
-    await user.click(within(await screen.findByRole('article', { name: 'Midterm' })).getByRole('button', { name: 'Edit' }))
+    await user.click(within(await screen.findByRole('article', { name: 'Midterm' })).getByRole('button', { name: /^Edit(:|$)/ }))
     const form = screen.getByRole('form', { name: 'Edit assessment' })
     expect(within(form).getByLabelText('Title')).toHaveValue('Midterm')
     expect(within(form).getByText('up to 100')).toBeInTheDocument()
@@ -209,11 +209,11 @@ describe('assessments tab', () => {
     const user = userEvent.setup()
 
     const midterm = await screen.findByRole('article', { name: 'Midterm' })
-    expect(within(midterm).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
+    expect(within(midterm).queryByRole('button', { name: /^Delete(:|$)/ })).not.toBeInTheDocument()
     expect(within(midterm).getByText(/it has work or grades/)).toBeInTheDocument()
 
-    await user.click(within(screen.getByRole('article', { name: 'Draft quiz' })).getByRole('button', { name: 'Delete' }))
-    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await user.click(within(screen.getByRole('article', { name: 'Draft quiz' })).getByRole('button', { name: /^Delete(:|$)/ }))
+    await user.click(screen.getByRole('button', { name: /^Delete(:|$)/ }))
 
     await vi.waitFor(() => expect(screen.queryByRole('article', { name: 'Draft quiz' })).not.toBeInTheDocument())
   })
@@ -248,7 +248,7 @@ describe('announcements tab', () => {
     expect(screen.getByLabelText('Title')).toHaveValue('')
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await user.click(screen.getByRole('button', { name: /^Edit(:|$)/ }))
     expect(screen.getByText('Students are not emailed again about a change.')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Title'), '!')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -278,7 +278,7 @@ describe('materials tab', () => {
     expect([posted.get('courseSectionId'), posted.get('title'), posted.has('fileUrl')]).toEqual(['1', 'Week 2', false])
     expect((posted.get('files') as File).name).toBe('w2.pptx')
 
-    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    await user.click(await screen.findByRole('button', { name: /^Edit(:|$)/ }))
     const form = screen.getByRole('form', { name: 'Edit material' })
     await user.click(within(form).getByRole('button', { name: 'Remove old.pdf' }))
     // One is still attached, so four more fit.
@@ -416,11 +416,11 @@ describe('grading', () => {
 
     await user.type(within(leyla).getByLabelText(/Score/), '55')
     expect(within(leyla).getByText('The score cannot be above 50.')).toBeInTheDocument()
-    expect(within(leyla).getByRole('button', { name: 'Save grade' })).toBeDisabled()
+    expect(within(leyla).getByRole('button', { name: /^Save grade(:|$)/ })).toBeDisabled()
     await user.clear(within(leyla).getByLabelText(/Score/))
     await user.type(within(leyla).getByLabelText(/Score/), '45')
     await user.type(within(leyla).getByLabelText(/Feedback/), 'Well argued')
-    await user.click(within(leyla).getByRole('button', { name: 'Save grade' }))
+    await user.click(within(leyla).getByRole('button', { name: /^Save grade(:|$)/ }))
 
     await vi.waitFor(() => expect(server.calls.find((c) => c.method === 'POST')?.body)
       .toEqual({ submissionId: 11, score: 45, feedback: 'Well argued', version: 2 }))
@@ -477,7 +477,7 @@ describe('grading', () => {
 
     const ali = await screen.findByRole('article', { name: 'Ali Valiyev' })
     await user.type(within(ali).getByLabelText(/Score/), '30')
-    await user.click(within(ali).getByRole('button', { name: 'Save grade' }))
+    await user.click(within(ali).getByRole('button', { name: /^Save grade(:|$)/ }))
     expect(await within(ali).findByText('Grade saved.')).toBeInTheDocument()
     await user.clear(within(ali).getByLabelText(/Score/))
     await user.type(within(ali).getByLabelText(/Score/), '35')
@@ -585,15 +585,15 @@ describe('grading without handed-in work', () => {
     renderApp('/grading/1')
     const user = userEvent.setup()
     const aysel = await screen.findByRole('article', { name: 'Aysel Aliyeva' })
-    expect(within(aysel).queryByRole('button', { name: 'Remove grade' })).not.toBeInTheDocument()
+    expect(within(aysel).queryByRole('button', { name: /^Remove grade(:|$)/ })).not.toBeInTheDocument()
     await user.type(within(aysel).getByLabelText(/Score/), '42{Enter}')
     expect(await screen.findByText('Saved: Aysel Aliyeva, 42 / 50')).toBeInTheDocument()
     expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ assessmentId: 1, studentId: 1, score: 42, feedback: null })
     await vi.waitFor(() => expect(within(screen.getByRole('article', { name: 'Babak Bayramov' })).getByLabelText(/Score/)).toHaveFocus())
     expect(await screen.findByText(/0 submitted, 1 graded/)).toBeInTheDocument()
 
-    await user.click(await within(aysel).findByRole('button', { name: 'Remove grade' }))
-    await user.click(within(aysel).getByRole('button', { name: 'Remove grade' }))
+    await user.click(await within(aysel).findByRole('button', { name: /^Remove grade(:|$)/ }))
+    await user.click(within(aysel).getByRole('button', { name: /^Remove grade(:|$)/ }))
     expect(await screen.findByText('Grade removed: Aysel Aliyeva')).toBeInTheDocument()
     expect(within(aysel).getByLabelText(/Score/)).toHaveValue(null)
     expect(await within(aysel).findByText('Nothing submitted')).toBeInTheDocument()

@@ -31,7 +31,7 @@ export function AttendancePage() {
                 {s.total === 0 ? <p className="muted">{t('attendance.noneMarked')}</p> : (
                   <details>
                     <summary>{t('attendance.allMarked', { n: s.total })}</summary>
-                    <table>
+                    <table aria-label={`${s.courseCode} ${t('common.sectionCode', { code: s.sectionCode })}`}>
                       <thead><tr><th>{t('col.date')}</th><th>{t('col.class')}</th><th>{t('col.status')}</th><th>{t('col.note')}</th></tr></thead>
                       <tbody>
                         {s.records.map((r, i) => (
