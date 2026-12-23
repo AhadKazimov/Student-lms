@@ -111,7 +111,7 @@ function AssessmentCard({ a, sectionId, canSubmit, highlight = false }:
       {s ? (
         <div className="submission">
           <p className="small">
-            {t('course.submittedOn', { when: dateTime(s.submittedAt) })}
+            {s.submittedAt ? t('course.submittedOn', { when: dateTime(s.submittedAt) }) : t('course.gradedWithoutWork')}
             {s.fileUrl && <> · <a href={s.fileUrl} target="_blank" rel="noreferrer">{t('course.yourFile')}</a></>}
           </p>
           <FileList files={s.files} />

@@ -47,9 +47,11 @@ public interface SubmissionRepository extends JpaRepository<Submission, Integer>
     @Query("select max(s.score) from Submission s where s.assessment.id = :assessmentId")
     BigDecimal findHighestScore(@Param("assessmentId") Integer assessmentId);
 
-    /** Rows of [assessmentId, submissions, graded] for the given section. */
+    /** Rows of [assessmentId, handed in, of those graded, graded with nothing handed in] for the given section. */
     @Query("""
-            select s.assessment.id, count(s), sum(case when s.status = 'GRADED' then 1 else 0 end)
+            select s.assessment.id, count(s.submittedAt),
+                   sum(case when s.status = 'GRADED' and s.submittedAt is not null then 1 else 0 end),
+                   sum(case when s.submittedAt is null then 1 else 0 end)
             from Submission s where s.assessment.courseSection.id = :sectionId
             group by s.assessment.id
             """)

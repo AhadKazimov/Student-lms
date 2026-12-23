@@ -32,9 +32,10 @@ public final class TeacherViews {
                           long absent, long marked, boolean overAbsenceLimit) {
     }
 
+    /** submitted: work handed in, and graded: how much of it is graded. gradedWithoutWork: grades of students who handed nothing in. */
     public record AssessmentSummary(Integer assessmentId, String title, String description, String type,
                                     BigDecimal maxPoints, BigDecimal weight, LocalDateTime dueDate,
-                                    long submitted, long graded, Integer version) {
+                                    long submitted, long graded, long gradedWithoutWork, Integer version) {
     }
 
     /** weightLeft = 100 - totalWeight; activeStudents is how many could submit. */
@@ -42,7 +43,8 @@ public final class TeacherViews {
                                      List<AssessmentSummary> assessments) {
     }
 
-    /** A student's row for one assessment; the submission fields are null when nothing was submitted. */
+    /** A student's row for one assessment; the submission fields are null when nothing was submitted.
+     *  A grade without submittedAt was given with nothing handed in (an exam on paper, say). */
     public record SubmissionRow(Integer studentId, String studentName, String universityNumber, String enrollmentStatus,
                                 Integer submissionId, String status, LocalDateTime submittedAt, boolean late,
                                 String textAnswer, String fileUrl, BigDecimal score, String feedback,

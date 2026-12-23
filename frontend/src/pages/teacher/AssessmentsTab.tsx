@@ -62,7 +62,7 @@ export function AssessmentsTab({ sectionId }: { sectionId: number }) {
                     <div className="row-between">
                       <h3>{a.title} <span className="muted small">{label(a.type)}</span></h3>
                       <span className="small">
-                        <Rich k="tasks.progress" values={{ submitted: <strong>{a.submitted}</strong>, total: d.activeStudents, graded: <strong>{a.graded}</strong> }} />
+                        <Rich k="tasks.progress" values={{ submitted: <strong>{a.submitted}</strong>, total: d.activeStudents, graded: <strong>{a.graded + a.gradedWithoutWork}</strong> }} />
                       </span>
                     </div>
                     {a.description && <p>{a.description}</p>}
@@ -71,10 +71,10 @@ export function AssessmentsTab({ sectionId }: { sectionId: number }) {
                     </p>
                     <div className="row">
                       <Link to={`/grading/${a.assessmentId}`} className="btn-link">
-                        {a.submitted > a.graded ? t('tasks.grade', { n: a.submitted - a.graded }) : t('tasks.viewWork')}
+                        {a.submitted > a.graded ? t('tasks.grade', { n: a.submitted - a.graded }) : a.submitted === 0 ? t('tasks.enterGrades') : t('tasks.viewWork')}
                       </Link>
                       <button type="button" className="link" onClick={() => { save.reset(); setEditing(a) }}>{t('common.edit')}</button>
-                      {a.submitted === 0 ? (
+                      {a.submitted + a.gradedWithoutWork === 0 ? (
                         <ConfirmButton label={t('common.delete')} danger question={t('common.deleteQ', { name: a.title })} confirmLabel={t('common.delete')}
                                        busy={remove.isPending} onConfirm={() => remove.mutate(a.assessmentId)} />
                       ) : <span className="muted small">{t('tasks.cantDelete')}</span>}

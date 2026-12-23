@@ -2,6 +2,7 @@ package com.educationalproject.studentlms.service;
 
 import com.educationalproject.studentlms.dto.GradeSubmissionRequest;
 import com.educationalproject.studentlms.entity.Assessment;
+import com.educationalproject.studentlms.entity.Enrollment;
 import com.educationalproject.studentlms.entity.Student;
 import com.educationalproject.studentlms.entity.Submission;
 import com.educationalproject.studentlms.entity.User;
@@ -38,13 +39,13 @@ public class ScoreSheetService {
 
     /**
      * NEW: not graded yet. CHANGED: replaces a grade. SAME: already saved. NO_SCORE: the cell is empty.
-     * NO_WORK: nothing was handed in, so there is nothing to grade. PROBLEM: stops the save until fixed.
+     * NOT_IN_SECTION: left the section and handed nothing in. PROBLEM: stops the save until fixed.
      */
-    public enum Outcome { NEW, CHANGED, SAME, NO_SCORE, NO_WORK, PROBLEM }
+    public enum Outcome { NEW, CHANGED, SAME, NO_SCORE, NOT_IN_SECTION, PROBLEM }
 
-    /** One row of the file; `message` is set for a PROBLEM. */
+    /** One row of the file; `message` is set for a PROBLEM. No submissionId with a NEW grade: nothing was handed in. */
     public record SheetRow(long row, String universityNumber, String studentName, Outcome outcome, String message,
-                           Integer submissionId, Integer version, BigDecimal oldScore, BigDecimal score, String feedback) {
+                           Integer studentId, Integer submissionId, Integer version, BigDecimal oldScore, BigDecimal score, String feedback) {
     }
 
     public record SheetCheck(List<SheetRow> rows) {
@@ -77,11 +78,11 @@ public class ScoreSheetService {
         a.getCourseSection().requireGradesOpen();
         CsvTable table = read(file);
 
-        Map<String, Student> byNumber = new HashMap<>();
+        Map<String, Enrollment> byNumber = new HashMap<>();
         enrollments.findWithStudentsBySectionId(a.getCourseSection().getId()).forEach(e -> {
             String number = e.getStudent().getUser().getUniversityNumber();
             if (number != null) {
-                byNumber.put(key(number), e.getStudent());
+                byNumber.put(key(number), e);
             }
         });
         Map<Integer, Submission> work = submissions.findWithStudentsByAssessmentId(assessmentId).stream()
@@ -105,7 +106,9 @@ public class ScoreSheetService {
         var ofAssessment = submissions.findWithStudentsByAssessmentId(assessmentId).stream()
                 .map(Submission::getId).collect(Collectors.toSet());
         for (GradeSubmissionRequest score : request.scores()) {
-            if (!ofAssessment.contains(score.getSubmissionId())) {
+            if (score.getSubmissionId() == null) {
+                score.setAssessmentId(assessmentId);
+            } else if (!ofAssessment.contains(score.getSubmissionId())) {
                 throw new IllegalArgumentException("Submission not found: " + score.getSubmissionId());
             }
             grading.grade(teacherEmail, score);
@@ -141,18 +144,19 @@ public class ScoreSheetService {
         return table;
     }
 
-    private static SheetRow row(CsvTable.Row r, BigDecimal max, Map<String, Student> byNumber, Map<Integer, Submission> work,
+    private static SheetRow row(CsvTable.Row r, BigDecimal max, Map<String, Enrollment> byNumber, Map<Integer, Submission> work,
                                 Map<String, Long> seen) {
         String number = r.get(NUMBER);
         String text = r.get(SCORE);
         if (number == null) {
-            return text == null ? new SheetRow(r.number(), null, null, Outcome.NO_SCORE, null, null, null, null, null, null)
+            return text == null ? new SheetRow(r.number(), null, null, Outcome.NO_SCORE, null, null, null, null, null, null, null)
                     : problem(r, null, "universityNumber is required");
         }
-        Student student = byNumber.get(key(number));
-        if (student == null) {
+        Enrollment enrollment = byNumber.get(key(number));
+        if (enrollment == null) {
             return problem(r, null, "No student of this section has the number " + number);
         }
+        Student student = enrollment.getStudent();
         User u = student.getUser();
         String name = u.getFirstName() + " " + u.getLastName();
         Long earlier = seen.putIfAbsent(key(number), r.number());
@@ -160,7 +164,7 @@ public class ScoreSheetService {
             return problem(r, name, "The same student is also in row " + earlier);
         }
         if (text == null) {
-            return new SheetRow(r.number(), number, name, Outcome.NO_SCORE, null, null, null, null, null, null);
+            return new SheetRow(r.number(), number, name, Outcome.NO_SCORE, null, null, null, null, null, null, null);
         }
         // Excel in Azerbaijani or Russian writes 8,5.
         if (!text.matches("-?\\d{1,9}([.,]\\d{1,9})?")) {
@@ -175,19 +179,22 @@ public class ScoreSheetService {
         }
         Submission s = work.get(student.getId());
         if (s == null) {
-            return new SheetRow(r.number(), number, name, Outcome.NO_WORK, null, null, null, null, score, null);
+            // Nothing handed in, as for an exam on paper: the grade stands on its own.
+            boolean active = "ACTIVE".equalsIgnoreCase(enrollment.getStatus());
+            return new SheetRow(r.number(), number, name, active ? Outcome.NEW : Outcome.NOT_IN_SECTION, null, student.getId(),
+                    null, null, null, score, active ? r.get(FEEDBACK) : null);
         }
         // An empty feedback cell keeps what is there: a sheet with only scores must not wipe comments.
         String feedback = r.get(FEEDBACK) == null ? s.getFeedback() : r.get(FEEDBACK);
         boolean graded = "GRADED".equals(s.getStatus()) && s.getScore() != null;
         Outcome outcome = !graded ? Outcome.NEW
                 : s.getScore().compareTo(score) == 0 && Objects.equals(s.getFeedback(), feedback) ? Outcome.SAME : Outcome.CHANGED;
-        return new SheetRow(r.number(), number, name, outcome, null, s.getId(), s.getVersion(), graded ? s.getScore() : null,
+        return new SheetRow(r.number(), number, name, outcome, null, student.getId(), s.getId(), s.getVersion(), graded ? s.getScore() : null,
                 score, feedback);
     }
 
     private static SheetRow problem(CsvTable.Row r, String name, String message) {
-        return new SheetRow(r.number(), r.get(NUMBER), name, Outcome.PROBLEM, message, null, null, null, null, null);
+        return new SheetRow(r.number(), r.get(NUMBER), name, Outcome.PROBLEM, message, null, null, null, null, null, null);
     }
 
     private static String key(String number) {

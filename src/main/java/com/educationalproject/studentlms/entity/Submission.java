@@ -39,7 +39,10 @@ public class Submission {
     @Column(name = "text_answer", columnDefinition = "TEXT")
     private String textAnswer;
 
-    /** Set by the app when the student submits (see SubmissionService), so it matches due dates. */
+    /**
+     * Set by the app when the student submits (see SubmissionService), so it matches due dates.
+     * Null: nothing was handed in through the app; the row holds only the teacher's grade.
+     */
     @Column(name = "submitted_at", updatable = false)
     private LocalDateTime submittedAt;
 

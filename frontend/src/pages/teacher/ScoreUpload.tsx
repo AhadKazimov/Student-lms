@@ -15,11 +15,11 @@ function classSheet(d: AssessmentSubmissions): string {
   const score = (n: number | null) => n == null ? null : local ? String(n).replace('.', ',') : String(n)
   // The mark at the start tells Excel that the file is UTF-8.
   return '\uFEFF' + [line(['universityNumber', 'name', 'score', 'feedback']),
-    ...d.rows.filter((r) => r.universityNumber && r.submissionId !== null)
+    ...d.rows.filter((r) => r.universityNumber)
       .map((r) => line([r.universityNumber, r.studentName, score(r.score), r.feedback]))].join('\r\n') + '\r\n'
 }
 
-const RANK = { PROBLEM: 0, CHANGED: 1, NEW: 2, NO_WORK: 3, SAME: 4, NO_SCORE: 5 }
+const RANK = { PROBLEM: 0, CHANGED: 1, NEW: 2, NOT_IN_SECTION: 3, SAME: 4, NO_SCORE: 5 }
 
 /** Grades a whole assessment from a CSV file: choose it, look at what would change, save. */
 export function ScoreUpload({ d, onSaved }: { d: AssessmentSubmissions; onSaved: (message: string) => void }) {
@@ -51,6 +51,7 @@ export function ScoreUpload({ d, onSaved }: { d: AssessmentSubmissions; onSaved:
   const count = (...outcomes: SheetRow['outcome'][]) => rows.filter((r) => outcomes.includes(r.outcome)).length
   const problems = count('PROBLEM')
   const toSave = rows.filter((r) => r.outcome === 'NEW' || r.outcome === 'CHANGED')
+  const withoutWork = toSave.filter((r) => r.submissionId === null).length
   const untouched = count('SAME', 'NO_SCORE')
   const listed = rows.filter((r) => r.outcome !== 'SAME' && r.outcome !== 'NO_SCORE')
     .sort((a, b) => RANK[a.outcome] - RANK[b.outcome] || a.row - b.row)
@@ -81,7 +82,7 @@ export function ScoreUpload({ d, onSaved }: { d: AssessmentSubmissions; onSaved:
               {untouched > 0 && <> {t('scores.untouched', { n: untouched })}</>}
             </p>
             {problems > 0 && <p className="error" role="alert">{t('scores.fix')}</p>}
-            {count('NO_WORK') > 0 && <p className="notice">{t('scores.noWorkNote')}</p>}
+            {withoutWork > 0 && <p className="notice">{t('scores.withoutWork', { n: withoutWork })}</p>}
             {listed.length > 0 && (
               <div className="table-wrap">
                 <table>
@@ -92,7 +93,7 @@ export function ScoreUpload({ d, onSaved }: { d: AssessmentSubmissions; onSaved:
                         <td>{r.row}</td>
                         <td>{r.studentName ?? r.universityNumber ?? '–'}</td>
                         {r.outcome === 'PROBLEM' ? <td colSpan={2} className="error">{r.message}</td>
-                          : r.outcome === 'NO_WORK' ? <td colSpan={2} className="muted">{t('scores.noWork')}</td>
+                          : r.outcome === 'NOT_IN_SECTION' ? <td colSpan={2} className="muted">{t('scores.notInSection')}</td>
                           : (
                             <>
                               <td className="nowrap">{r.outcome === 'CHANGED' && <span className="muted">{num(r.oldScore)} → </span>}<strong>{num(r.score)}</strong></td>

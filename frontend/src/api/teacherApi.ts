@@ -56,7 +56,7 @@ export const checkScores = (assessmentId: number, file: File) => {
 export const saveScores = (assessmentId: number, rows: SheetRow[]) =>
   api<{ saved: number }>(`${T}/assessments/${assessmentId}/scores`, {
     method: 'POST',
-    body: { scores: rows.map(({ submissionId, score, feedback, version }) => ({ submissionId, score, feedback, version })) },
+    body: { scores: rows.map(({ studentId, submissionId, score, feedback, version }) => ({ studentId, submissionId, score, feedback, version })) },
   })
 
 const materialBody = (m: MaterialInput) => ({
@@ -81,7 +81,13 @@ export const deleteMaterial = (id: number) => api<unknown>(`${T}/materials/${id}
 
 /** Answers with the work's new version, for the next change from the same screen. */
 export const gradeSubmission = (submissionId: number, score: number, feedback: string, version: number | null) =>
-  api<{ version: number | null }>(`${T}/grade`, { method: 'POST', body: { submissionId, score, feedback: feedback.trim() || null, version } })
+  api<{ submissionId: number; version: number | null }>(`${T}/grade`, { method: 'POST', body: { submissionId, score, feedback: feedback.trim() || null, version } })
+/** For a student who handed nothing in, such as for an exam on paper. */
+export const gradeWithoutWork = (assessmentId: number, studentId: number, score: number, feedback: string) =>
+  api<{ submissionId: number; version: number | null }>(`${T}/grade`, { method: 'POST', body: { assessmentId, studentId, score, feedback: feedback.trim() || null } })
+/** Only for a grade given with nothing handed in. */
+export const removeGrade = (submissionId: number, version: number | null) =>
+  api<unknown>(`${T}/grade/${submissionId}?version=${version ?? ''}`, { method: 'DELETE' })
 
 export const markAttendance = (scheduleId: number, studentId: number, date: string, status: string, note: string) =>
   api<string>(`${T}/attendance`, { method: 'POST', body: { scheduleId, studentId, date, status, note: note.trim() || null } })

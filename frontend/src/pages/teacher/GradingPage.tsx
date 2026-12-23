@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { gradeSubmission, tkeys, useSubmissions } from '../../api/teacherApi'
+import { gradeSubmission, gradeWithoutWork, removeGrade, tkeys, useSubmissions } from '../../api/teacherApi'
 import type { AssessmentSummary, SubmissionRow } from '../../api/teacherTypes'
+import { ConfirmButton } from '../../components/ConfirmButton'
 import { FileList } from '../../components/FileList'
 import { QueryState } from '../../components/QueryState'
 import { FormError } from '../../components/FormError'
@@ -11,9 +12,9 @@ import { useDraft } from '../../lib/useDraft'
 import { dateTime, label, num } from '../../lib/format'
 import { t } from '../../i18n'
 
-/** Waiting for a grade first, then graded, then students who handed nothing in. */
+/** Waiting for a grade first, then graded, then students who handed nothing in, graded or not. */
 function order(r: SubmissionRow): number {
-  if (r.submissionId === null) return 2
+  if (r.submittedAt === null) return 2
   return r.status === 'GRADED' ? 1 : 0
 }
 
@@ -34,7 +35,9 @@ export function GradingPage() {
         {(d) => {
           const rows = [...d.rows].sort((a, b) => order(a) - order(b)) // within each group as the server sends them: by last name
           const waiting = rows.filter((r) => order(r) === 0).length
-          const shown = showAll ? rows : rows.filter((r) => order(r) === 0 || r.studentId === target)
+          // Nothing handed in at all, as for an exam on paper: the whole class is there to grade.
+          const onPaper = d.assessment.submitted === 0
+          const shown = showAll || onPaper ? rows : rows.filter((r) => order(r) === 0 || r.studentId === target)
           return (
             <>
               <p><Link to={`/sections/${d.courseSectionId}?tab=assessments`}>← {d.courseCode} {t('common.sectionCode', { code: d.sectionCode })}</Link></p>
@@ -42,18 +45,21 @@ export function GradingPage() {
               <p className="muted">
                 {t('grading.outOf', { max: num(d.assessment.maxPoints) })} · {t('course.weight', { w: num(d.assessment.weight) })}
                 {d.assessment.dueDate && <> · {t('dash.due', { when: dateTime(d.assessment.dueDate) })}</>}
-                {' · '}{t('grading.counts', { submitted: d.assessment.submitted, graded: d.assessment.graded })}
+                {' · '}{t('grading.counts', { submitted: d.assessment.submitted, graded: d.assessment.graded + d.assessment.gradedWithoutWork })}
               </p>
-              {d.assessment.submitted > 0 && (
+              {d.rows.length > 0 && (
                 <ScoreUpload d={d} onSaved={(message) => { setLastSaved(message); setUploads((n) => n + 1) }} />
               )}
               <div className="filters">
-                <label className="inline">
-                  <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
-                  {t('grading.showAll')}
-                </label>
+                {!onPaper && (
+                  <label className="inline">
+                    <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
+                    {t('grading.showAll')}
+                  </label>
+                )}
                 <span className="muted small">{t('grading.keys')}</span>
               </div>
+              {shown.some((r) => r.submissionId === null) && <p className="muted small">{t('grading.withoutWork')}</p>}
               {lastSaved && <p className="ok-text" role="status">{lastSaved}</p>}
               {shown.length === 0
                 ? <p className="muted">{waiting === 0 ? t('grading.nothingWaiting') : ''}</p>
@@ -83,11 +89,18 @@ function GradeRow({ r, a, highlight = false, onSaved }: {
   useEffect(() => { if (highlight) ref.current?.scrollIntoView?.({ block: 'center' }) }, [highlight])
   const queryClient = useQueryClient()
   const savedScore = r.score == null ? '' : String(r.score)
-  const [draft, keepDraft] = useDraft<{ score: string; feedback: string; version: number | null }>(`grade.${r.submissionId}`)
+  const [draft, keepDraft] = useDraft<{ score: string; feedback: string; version: number | null }>(`grade.${a.assessmentId}.${r.studentId}`)
   const [score, setScore] = useState(draft?.score ?? savedScore)
   const [feedback, setFeedback] = useState(draft?.feedback ?? r.feedback ?? '')
   // The version this grade starts from (a draft keeps its own, so it cannot hide a newer grade): the row's when it was shown, then each save's own; Reload takes the latest.
   const [version, setVersion] = useState(draft ? draft.version : r.version)
+  // Like the version: null until a student who handed nothing in is graded.
+  const [submissionId, setSubmissionId] = useState(draft && draft.version === null ? null : r.submissionId)
+  const refresh = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: tkeys.submissions(a.assessmentId) }),
+    queryClient.invalidateQueries({ queryKey: ['t-assessments'] }),
+    queryClient.invalidateQueries({ queryKey: ['t-students'] }),
+  ])
   const change = (next: { score: string; feedback: string }) => {
     mutation.reset()
     setScore(next.score)
@@ -95,10 +108,12 @@ function GradeRow({ r, a, highlight = false, onSaved }: {
     keepDraft(next.score === savedScore && next.feedback === (r.feedback ?? '') ? null : { ...next, version })
   }
   const mutation = useMutation({
-    mutationFn: () => gradeSubmission(r.submissionId!, Number(score), feedback, version),
+    mutationFn: () => submissionId === null ? gradeWithoutWork(a.assessmentId, r.studentId, Number(score), feedback)
+      : gradeSubmission(submissionId, Number(score), feedback, version),
     onSuccess: (saved) => {
       keepDraft(null)
       setVersion(saved.version)
+      setSubmissionId(saved.submissionId ?? submissionId)
       onSaved(t('grading.savedFor', { name: r.studentName, score: num(Number(score)), max: num(a.maxPoints) }))
       // On to the next paper, ready to type its score.
       const next = nextScoreBox(ref.current)
@@ -107,11 +122,22 @@ function GradeRow({ r, a, highlight = false, onSaved }: {
         next.scrollIntoView?.({ block: 'center' })
       }
     },
-    onSettled: () => Promise.all([
-      queryClient.invalidateQueries({ queryKey: tkeys.submissions(a.assessmentId) }),
-      queryClient.invalidateQueries({ queryKey: ['t-assessments'] }),
-    ]),
+    onSettled: refresh,
   })
+  const removal = useMutation({
+    mutationFn: () => removeGrade(submissionId!, version),
+    onSuccess: () => {
+      mutation.reset()
+      keepDraft(null)
+      setScore('')
+      setFeedback('')
+      setVersion(null)
+      setSubmissionId(null)
+      onSaved(t('grading.removedFor', { name: r.studentName }))
+    },
+    onSettled: refresh,
+  })
+  const reload = () => { mutation.reset(); removal.reset(); setVersion(r.version); setSubmissionId(r.submissionId) }
   const value = Number(score)
   const problem = score === '' ? null
     : Number.isNaN(value) || value < 0 ? t('grading.negative')
@@ -132,12 +158,14 @@ function GradeRow({ r, a, highlight = false, onSaved }: {
         {r.submissionId === null ? <span className="status">{t('grading.nothingSubmitted')}</span>
           : <span className={`status status-${(r.status ?? '').toLowerCase()}`}>{label(r.status)}{r.late && `, ${t('course.lateSuffix')}`}</span>}
       </div>
-      {r.submissionId !== null && (
+      {(r.submissionId !== null || r.enrollmentStatus === 'ACTIVE') && (
         <>
-          <p className="muted small">
-            {t('course.submittedOn', { when: dateTime(r.submittedAt) })}
-            {r.fileUrl && <> · <a href={r.fileUrl} target="_blank" rel="noreferrer">{t('grading.openFile')}</a></>}
-          </p>
+          {r.submittedAt !== null ? (
+            <p className="muted small">
+              {t('course.submittedOn', { when: dateTime(r.submittedAt) })}
+              {r.fileUrl && <> · <a href={r.fileUrl} target="_blank" rel="noreferrer">{t('grading.openFile')}</a></>}
+            </p>
+          ) : r.submissionId !== null && <p className="muted small">{t('grading.nothingSubmitted')}</p>}
           <FileList files={r.files} />
           {r.textAnswer && <blockquote>{r.textAnswer}</blockquote>}
           <form className="grade-form" onSubmit={submit}>
@@ -163,8 +191,14 @@ function GradeRow({ r, a, highlight = false, onSaved }: {
           </form>
           {draft && !mutation.isSuccess && <p className="muted small" role="status">{t('draft.restored')}</p>}
           {problem && <p className="error">{problem}</p>}
-          <FormError error={mutation.error} onReload={() => setVersion(r.version)} />
+          <FormError error={mutation.error ?? removal.error} onReload={reload} />
           {mutation.isSuccess && <p className="ok-text" role="status">{t('grading.saved')}</p>}
+          {r.submittedAt === null && r.submissionId !== null && submissionId !== null && (
+            <div className="row">
+              <ConfirmButton label={t('grading.remove')} danger busy={removal.isPending} confirmLabel={t('grading.remove')}
+                             question={t('grading.removeQ')} onConfirm={() => removal.mutate()} />
+            </div>
+          )}
         </>
       )}
     </article>

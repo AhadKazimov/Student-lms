@@ -126,8 +126,9 @@ class ScoreSheetTest {
         check(teacher, "\uFEFFUniversityNumber;Name;Score;Feedback;Bonus\r\n"
                 + aliNo.toLowerCase() + ";Ali;8,5;Well done;x\r\n" + leylaNo + ";Leyla;90;;\r\n" + idleNo + ";Idle;50;;\r\n")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.rows[*].outcome", contains("NEW", "CHANGED", "NO_WORK")))
+                .andExpect(jsonPath("$.rows[*].outcome", contains("NEW", "CHANGED", "NEW")))
                 .andExpect(jsonPath("$.rows[*].row", contains(2, 3, 4)))
+                .andExpect(jsonPath("$.rows[2].submissionId").isEmpty()).andExpect(jsonPath("$.rows[2].studentId").isNumber())
                 .andExpect(jsonPath("$.rows[0].score").value(8.5)).andExpect(jsonPath("$.rows[0].feedback").value("Well done"))
                 .andExpect(jsonPath("$.rows[1].oldScore").value(70.0))
                 // An empty cell keeps the comment that is there.
@@ -170,6 +171,68 @@ class ScoreSheetTest {
         save(teacher, score(leyla, "75", 0)).andExpect(status().isOk());
         save(teacher, score(leyla, "10", 0)).andExpect(status().isConflict());
         assertThat(now(leyla).getScore()).isEqualByComparingTo("75");
+    }
+
+    private Integer studentId(String number) {
+        return em.createQuery("select s.id from Student s where s.user.universityNumber = :n", Integer.class)
+                .setParameter("n", number).getSingleResult();
+    }
+
+    private ResultActions send(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request, User by, String json) throws Exception {
+        f.flushAndClear();
+        return mvc.perform(request.contentType(MediaType.APPLICATION_JSON).content(json).header("Authorization", token(by)));
+    }
+
+    @Test
+    void aStudentWhoHandedNothingInCanBeGraded() throws Exception {
+        Integer idle = studentId(idleNo);
+        String grade = "{\"assessmentId\":" + quiz.getId() + ",\"studentId\":" + idle + ",\"score\":80,\"feedback\":\"On paper\"}";
+        send(post("/api/teacher/grade"), stranger.getUser(), grade).andExpect(status().isForbidden());
+        send(post("/api/teacher/grade"), teacher.getUser(), grade.replace("80", "101")).andExpect(status().isBadRequest());
+        send(post("/api/teacher/grade"), teacher.getUser(), grade).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("GRADED")).andExpect(jsonPath("$.submittedAt").isEmpty())
+                .andExpect(jsonPath("$.late").value(false));
+        // Graded already: a second teacher's page is out of date.
+        send(post("/api/teacher/grade"), teacher.getUser(), grade).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("STALE_VERSION"));
+
+        // Counted apart from handed-in work, of which one paper still waits.
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/teacher/sections/" + section.getId() + "/assessments")
+                        .header("Authorization", token(teacher.getUser())))
+                .andExpect(jsonPath("$.assessments[0].submitted").value(2)).andExpect(jsonPath("$.assessments[0].graded").value(1))
+                .andExpect(jsonPath("$.assessments[0].gradedWithoutWork").value(1));
+
+        User student = em.createQuery("select u from Student s join s.user u where s.id = :s", User.class).setParameter("s", idle).getSingleResult();
+        String work = "{\"assessmentId\":" + quiz.getId() + ",\"textAnswer\":\"late\"}";
+        send(post("/api/student/submit"), student, work).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("Your teacher has already graded this assessment. Ask them if you still need to hand in work"));
+
+        // Taken back, the student can hand work in again; a grade for handed-in work cannot be taken back.
+        Integer id = em.createQuery("select s.id from Submission s where s.student.id = :s", Integer.class).setParameter("s", idle).getSingleResult();
+        String remove = "/api/teacher/grade/" + id + "?version=";
+        send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(remove + "0"), stranger.getUser(), "").andExpect(status().isForbidden());
+        send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(remove + "7"), teacher.getUser(), "").andExpect(status().isConflict());
+        send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(remove + "0"), teacher.getUser(), "").andExpect(status().isNoContent());
+        send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/teacher/grade/" + leyla.getId() + "?version=0"), teacher.getUser(), "")
+                .andExpect(status().isConflict());
+        send(post("/api/student/submit"), student, work).andExpect(status().isOk());
+        assertThat(em.createQuery("select a.action from AuditEntry a where a.entityType = 'submission' and a.entityId = :i order by a.id", String.class)
+                .setParameter("i", id).getResultList()).containsExactly("GRADE_GIVEN", "GRADE_REMOVED");
+    }
+
+    @Test
+    void aSheetGradesStudentsWhoHandedNothingInButNotThoseWhoLeft() throws Exception {
+        Integer idle = studentId(idleNo);
+        save(teacher, "{\"studentId\":" + idle + ",\"score\":60}").andExpect(status().isOk());
+        assertThat(em.createQuery("select s.score from Submission s where s.student.id = :s and s.assessment.id = :a", BigDecimal.class)
+                .setParameter("s", idle).setParameter("a", quiz.getId()).getSingleResult()).isEqualByComparingTo("60");
+
+        Student gone = f.student("Gone");
+        gone.getUser().setUniversityNumber("G-" + gone.getId());
+        f.enroll(gone, section, "DROPPED");
+        check(teacher, "universityNumber,score\nG-" + gone.getId() + ",5\n" + idleNo + ",60\n")
+                .andExpect(jsonPath("$.rows[*].outcome", contains("NOT_IN_SECTION", "SAME")));
+        save(teacher, "{\"studentId\":" + gone.getId() + ",\"score\":5}").andExpect(status().isBadRequest());
     }
 
     @Test

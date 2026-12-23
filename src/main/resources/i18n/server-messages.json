@@ -432,6 +432,21 @@
    "ru": "Балл не является числом: {0}"
   },
   {
+   "en": "This student is not active in the section",
+   "az": "Bu tələbə qrupda aktiv deyil",
+   "ru": "Этот студент не числится в группе"
+  },
+  {
+   "en": "Your teacher has already graded this assessment. Ask them if you still need to hand in work",
+   "az": "Müəlliminiz bu tapşırığı artıq qiymətləndirib. İş təhvil verməlisinizsə, ondan soruşun",
+   "ru": "Преподаватель уже оценил это задание. Если вам всё же нужно сдать работу, спросите у него"
+  },
+  {
+   "en": "The student handed work in; change the grade instead of removing it",
+   "az": "Tələbə iş təhvil verib; qiyməti silmək əvəzinə dəyişin",
+   "ru": "Студент сдал работу; измените оценку, а не удаляйте её"
+  },
+  {
    "en": "There are no scores to save",
    "az": "Yadda saxlanacaq bal yoxdur",
    "ru": "Нет баллов для сохранения"

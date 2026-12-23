@@ -64,10 +64,12 @@ export function overdue(items: DueItem[], now: Date): DueItem[] {
   return items.filter((i) => !i.assessment.submission && i.assessment.dueDate && parseLocal(i.assessment.dueDate) < now)
 }
 
-/** Graded work, most recently submitted first. */
+const when = (i: DueItem) => i.assessment.submission!.submittedAt ?? i.assessment.dueDate ?? ''
+
+/** Graded work, most recently submitted first (by due date when nothing was handed in, as for an exam on paper). */
 export function latestGraded(items: DueItem[], limit = 5): DueItem[] {
   return items
     .filter((i) => i.assessment.submission?.status === 'GRADED')
-    .sort((a, b) => (b.assessment.submission!.submittedAt ?? '').localeCompare(a.assessment.submission!.submittedAt ?? ''))
+    .sort((a, b) => when(b).localeCompare(when(a)))
     .slice(0, limit)
 }

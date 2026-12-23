@@ -39,6 +39,15 @@ public class TeacherAssessmentController {
         return ResponseEntity.ok(submissionService.grade(authentication.getName(), request));
     }
 
+    /** Only for a grade given with nothing handed in. */
+    @org.springframework.web.bind.annotation.DeleteMapping("/grade/{submissionId}")
+    public ResponseEntity<Void> removeGrade(@org.springframework.web.bind.annotation.PathVariable Integer submissionId,
+                                            @org.springframework.web.bind.annotation.RequestParam(required = false) Integer version,
+                                            Authentication authentication) {
+        submissionService.removeGrade(authentication.getName(), submissionId, version);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/calculate-grade")
     public ResponseEntity<FinalGradeResponse> calculateGrade(@RequestBody CalculateGradeRequest request, Authentication authentication) {
         FinalGradeResponse response = gradeCalculationService.teacherCalculate(

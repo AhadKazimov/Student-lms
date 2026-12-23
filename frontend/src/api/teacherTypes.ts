@@ -16,8 +16,10 @@ export interface SheetRow {
   row: number
   universityNumber: string | null
   studentName: string | null
-  outcome: 'NEW' | 'CHANGED' | 'SAME' | 'NO_SCORE' | 'NO_WORK' | 'PROBLEM'
+  outcome: 'NEW' | 'CHANGED' | 'SAME' | 'NO_SCORE' | 'NOT_IN_SECTION' | 'PROBLEM'
   message: string | null
+  studentId: number | null
+  /** null with a NEW grade: nothing was handed in. */
   submissionId: number | null
   version: number | null
   oldScore: number | null
@@ -73,7 +75,10 @@ export interface AssessmentSummary {
   weight: number
   dueDate: string | null
   submitted: number
+  /** Of the submitted work. */
   graded: number
+  /** Grades of students who handed nothing in, such as for an exam on paper. */
+  gradedWithoutWork: number
   version: number
 }
 

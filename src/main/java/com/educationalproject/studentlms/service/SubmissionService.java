@@ -86,7 +86,11 @@ public class SubmissionService {
         }
 
         if (submissionRepository.existsByAssessmentIdAndStudentId(assessment.getId(), student.getId())) {
-            throw new IllegalStateException("You have already submitted this assessment");
+            boolean gradedWithoutWork = submissionRepository.findByAssessmentIdAndStudentId(assessment.getId(), student.getId())
+                    .filter(s -> s.getSubmittedAt() == null).isPresent();
+            throw new IllegalStateException(gradedWithoutWork
+                    ? "Your teacher has already graded this assessment. Ask them if you still need to hand in work"
+                    : "You have already submitted this assessment");
         }
 
         Submission submission = new Submission();
@@ -105,6 +109,10 @@ public class SubmissionService {
         return toResponse(submission);
     }
 
+    /**
+     * Grades handed-in work (submissionId), or a student who handed nothing in through the app (assessmentId and
+     * studentId), such as for an exam on paper. After that the student can no longer hand work in for it.
+     */
     @Transactional
     public SubmissionResponse grade(String teacherEmail, GradeSubmissionRequest request) {
         User user = userRepository.findByEmail(teacherEmail)
@@ -112,9 +120,18 @@ public class SubmissionService {
         Teacher teacher = teacherRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new IllegalArgumentException("No teacher profile for this user"));
 
-        InputValidation.requireValue(request.getSubmissionId(), "submissionId");
-        Submission submission = submissionRepository.findById(request.getSubmissionId())
-                .orElseThrow(() -> new IllegalArgumentException("Submission not found: " + request.getSubmissionId()));
+        boolean withoutWork = request.getSubmissionId() == null && request.getStudentId() != null;
+        Submission submission;
+        if (withoutWork) {
+            InputValidation.requireValue(request.getAssessmentId(), "assessmentId");
+            submission = new Submission();
+            submission.setAssessment(assessmentRepository.findById(request.getAssessmentId())
+                    .orElseThrow(() -> new IllegalArgumentException("Assessment not found: " + request.getAssessmentId())));
+        } else {
+            InputValidation.requireValue(request.getSubmissionId(), "submissionId");
+            submission = submissionRepository.findById(request.getSubmissionId())
+                    .orElseThrow(() -> new IllegalArgumentException("Submission not found: " + request.getSubmissionId()));
+        }
 
         Integer sectionId = submission.getAssessment().getCourseSection().getId();
         boolean teachesThisSection = teacherCourseSectionRepository
@@ -124,8 +141,19 @@ public class SubmissionService {
         }
 
         submission.getAssessment().getCourseSection().requireGradesOpen();
-        // Another teacher of the section graded it since this teacher opened it.
-        com.educationalproject.studentlms.util.Versions.check(submission.getVersion(), request.getVersion());
+        if (withoutWork) {
+            if (!enrollmentRepository.existsByStudentIdAndCourseSectionIdAndStatus(request.getStudentId(), sectionId, "ACTIVE")) {
+                throw new IllegalArgumentException("This student is not active in the section");
+            }
+            // The student handed something in, or a colleague graded them, since this teacher opened the page.
+            if (submissionRepository.existsByAssessmentIdAndStudentId(submission.getAssessment().getId(), request.getStudentId())) {
+                throw new com.educationalproject.studentlms.util.StaleVersionException();
+            }
+            submission.setStudent(studentRepository.getReferenceById(request.getStudentId()));
+        } else {
+            // Another teacher of the section graded it since this teacher opened it.
+            com.educationalproject.studentlms.util.Versions.check(submission.getVersion(), request.getVersion());
+        }
 
         BigDecimal score = request.getScore();
         BigDecimal maxPoints = submission.getAssessment().getMaxPoints();
@@ -161,6 +189,33 @@ public class SubmissionService {
         }
 
         return toResponse(submission);
+    }
+
+    /** Takes back a grade given with nothing handed in, so the student can hand work in again. */
+    @Transactional
+    public void removeGrade(String teacherEmail, Integer submissionId, Integer version) {
+        Submission submission = submissionRepository.findById(submissionId)
+                .orElseThrow(() -> new IllegalArgumentException("Submission not found: " + submissionId));
+        Assessment assessment = submission.getAssessment();
+        Integer sectionId = assessment.getCourseSection().getId();
+        Integer userId = userRepository.findByEmail(teacherEmail).map(User::getId).orElse(null);
+        if (!teacherRepository.findByUserId(userId)
+                .filter(t -> teacherCourseSectionRepository.existsByTeacherIdAndCourseSectionId(t.getId(), sectionId)).isPresent()) {
+            throw new SecurityException("You do not teach this course section");
+        }
+        assessment.getCourseSection().requireGradesOpen();
+        com.educationalproject.studentlms.util.Versions.check(submission.getVersion(), version);
+        if (submission.getSubmittedAt() != null) {
+            throw new IllegalStateException("The student handed work in; change the grade instead of removing it");
+        }
+        audit.record(event("GRADE_REMOVED", "submission", submission.getId())
+                .section(sectionId)
+                .student(submission.getStudent())
+                .with("assessmentId", assessment.getId())
+                .with("assessment", assessment.getTitle())
+                .before(values("score", submission.getScore(), "feedback", submission.getFeedback(), "status", submission.getStatus()))
+                .after(values("score", null, "feedback", null, "status", null)));
+        submissionRepository.delete(submission);
     }
 
     private SubmissionResponse toResponse(Submission submission) {

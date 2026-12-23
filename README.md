@@ -355,14 +355,15 @@ Teachers can only act on sections they are assigned to.
 | POST | `/api/teacher/materials` | `courseSectionId`, `title`, optional `description`, `fileUrl`, `materialType`; or a multipart form with the same fields and up to 5 `files` | See [Files](#files) |
 | POST | `/api/teacher/assessments` | `courseSectionId`, `title`, `type`, `maxPoints`, `weight`, optional `description`, `dueDate` | `type`: `HOMEWORK`, `QUIZ`, `MIDTERM`, `FINAL`, `PROJECT`, `PRESENTATION`; `maxPoints` above 0; `weight` above 0, and the section's weights may not add up to more than 100 (409 says how much is left) |
 | PUT | `/api/teacher/assessments/{id}` | same fields as creating, without `courseSectionId` | Replaces the details; no `dueDate` clears it. Same weight rule; `maxPoints` can't drop below a score already given |
-| DELETE | `/api/teacher/assessments/{id}` | | Only while nobody has submitted work (409 otherwise) |
+| DELETE | `/api/teacher/assessments/{id}` | | Only while it has no work and no grades (409 otherwise) |
 | PUT | `/api/teacher/materials/{id}` | `title`, optional `description`, `fileUrl`, `materialType`; as a multipart form also `files` to add and `removeFiles` (ids) | Replaces the details; files not named stay |
 | DELETE | `/api/teacher/materials/{id}` | | |
 | GET | `/api/teacher/sections/{id}/announcements` | | The section's announcements, newest first |
 | POST | `/api/teacher/announcements` | `courseSectionId`, `title`, `text` (up to 5000 characters) | Tells the whole section: active students also get an email |
 | PUT | `/api/teacher/announcements/{id}` | `title`, `text`, `version` | Any teacher of the section; sends no new email |
 | DELETE | `/api/teacher/announcements/{id}` | | |
-| POST | `/api/teacher/grade` | `submissionId`, `score`, `feedback` | Score from 0 to the assessment's max points |
+| POST | `/api/teacher/grade` | `submissionId`, `score`, `feedback`, `version`; or, for an active student who handed nothing in, `assessmentId` and `studentId` instead of `submissionId` and `version` | Score from 0 to the assessment's max points. Grading without handed-in work is for exams on paper and the like; the student can then no longer hand work in |
+| DELETE | `/api/teacher/grade/{submissionId}?version=` | | Takes back a grade given without handed-in work; 409 if there is work |
 | POST | `/api/teacher/assessments/{id}/scores/check` | a CSV `file` | Says what each row would do and saves nothing; see [Scores from a spreadsheet](#scores-from-a-spreadsheet) |
 | POST | `/api/teacher/assessments/{id}/scores` | `scores`: a list of `submissionId`, `score`, `feedback`, `version` | Saves all of them or none; 409 when one was graded since the check |
 | POST | `/api/teacher/calculate-grade` | `courseSectionId`, `studentId` | Calculates and saves the final grade |
@@ -448,7 +449,8 @@ On an assessment's grading page, a teacher can upload the scores of the whole cl
 
 - **The file** is a CSV (UTF-8, comma or semicolon, up to 5 MB) with the columns `universityNumber` and `score`, and optionally `feedback`. Other columns are ignored. `8.5` and `8,5` are both read. The page offers the class list as a file to fill in.
 - **It is checked first.** The preview lists new grades, changed ones (old → new) and rows with a problem: an unknown student, a student twice, a score that is not a number or is out of range. Nothing can be saved until the problems are fixed.
-- **Skipped rows:** an empty score, a grade that is already the same, and students who handed nothing in (they cannot be graded by hand either). An empty feedback cell keeps the feedback already there.
+- **Skipped rows:** an empty score, a grade that is already the same, and students who left the section without handing anything in. An empty feedback cell keeps the feedback already there.
+- **Students who handed nothing in** are graded too, as for an exam on paper. The preview says how many, because they can then no longer hand work in.
 - **Then it is saved,** all of it or nothing, with the same rules and audit log entries as grading by hand. If a colleague graded one of them since the check, nothing is saved and the page offers to check again.
 
 ### Files
@@ -578,7 +580,7 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 641 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-eight test classes need MySQL running with the settings above:
+Backend: 643 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-eight test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
 - `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `RoleChangeDbTest`, `RegistrarAccessTest`, `ServerLanguageTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `SampleDataDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRulesDbTest` checks that a student cannot be in two sections of one course or two classes at once in a semester. `WaitlistDbTest` checks who may join a waitlist, the order, and that a drop or more capacity enrolls the first in line who still fits. `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.

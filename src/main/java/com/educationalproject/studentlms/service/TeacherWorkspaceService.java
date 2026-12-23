@@ -148,7 +148,7 @@ public class TeacherWorkspaceService {
         List<Assessment> list = assessmentRepository.findByCourseSectionId(courseSectionId);
         Map<Integer, long[]> counts = submissionRepository.countBySectionAssessments(courseSectionId).stream()
                 .collect(Collectors.toMap(r -> (Integer) r[0],
-                        r -> new long[] {((Number) r[1]).longValue(), r[2] == null ? 0 : ((Number) r[2]).longValue()}));
+                        r -> new long[] {((Number) r[1]).longValue(), ((Number) r[2]).longValue(), ((Number) r[3]).longValue()}));
         BigDecimal total = list.stream().map(Assessment::getWeight).filter(w -> w != null)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         long active = enrollmentRepository.countByCourseSectionIdAndStatus(courseSectionId, "ACTIVE");
@@ -156,7 +156,7 @@ public class TeacherWorkspaceService {
         List<AssessmentSummary> summaries = list.stream()
                 .sorted(Comparator.comparing(Assessment::getDueDate, Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(Assessment::getId))
-                .map(a -> summary(a, counts.getOrDefault(a.getId(), new long[] {0, 0})))
+                .map(a -> summary(a, counts.getOrDefault(a.getId(), new long[] {0, 0, 0})))
                 .toList();
         return new SectionAssessments(total, HUNDRED.subtract(total).max(BigDecimal.ZERO), active, summaries);
     }
@@ -175,7 +175,15 @@ public class TeacherWorkspaceService {
                 .collect(Collectors.toMap(s -> s.getStudent().getId(), Function.identity(), (x, y) -> x));
         Map<Integer, List<FileRef>> files = storedFiles.ofSubmissions(byStudent.values().stream().map(Submission::getId).toList());
         List<SubmissionRow> rows = new ArrayList<>();
-        long graded = 0;
+        long[] counts = new long[3]; // as countBySectionAssessments
+        byStudent.values().forEach(s -> {
+            if (s.getSubmittedAt() == null) {
+                counts[2]++;
+            } else {
+                counts[0]++;
+                counts[1] += "GRADED".equals(s.getStatus()) ? 1 : 0;
+            }
+        });
         List<Enrollment> enrollments = enrollmentRepository.findWithStudentsBySectionId(section.getId()).stream()
                 .sorted(BY_NAME).toList();
         for (Enrollment e : enrollments) {
@@ -183,12 +191,9 @@ public class TeacherWorkspaceService {
             if (s == null && !"ACTIVE".equalsIgnoreCase(e.getStatus())) {
                 continue;
             }
-            if (s != null && "GRADED".equals(s.getStatus())) {
-                graded++;
-            }
             rows.add(row(e, s, a, s == null ? List.of() : files.getOrDefault(s.getId(), List.of())));
         }
-        AssessmentSummary summary = summary(a, new long[] {byStudent.size(), graded});
+        AssessmentSummary summary = summary(a, counts);
         return new AssessmentSubmissions(section.getId(), section.getCourse().getCourseCode(),
                 section.getSectionCode(), summary, rows);
     }
@@ -254,7 +259,7 @@ public class TeacherWorkspaceService {
     private static AssessmentSummary summary(Assessment a, long[] counts) {
         return new AssessmentSummary(a.getId(), a.getTitle(), a.getDescription(),
                 a.getType() == null ? null : a.getType().name(), a.getMaxPoints(), a.getWeight(), a.getDueDate(),
-                counts[0], counts[1], a.getVersion());
+                counts[0], counts[1], counts[2], a.getVersion());
     }
 
     private static SubmissionRow row(Enrollment e, Submission s, Assessment a, List<FileRef> files) {

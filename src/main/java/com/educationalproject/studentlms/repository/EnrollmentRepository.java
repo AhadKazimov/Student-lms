@@ -44,6 +44,8 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Integer>
      * transaction's first read, before the lock was granted, and miss enrollments that other requests committed
      * while this one waited. The load test found sections over capacity that way.
      */
+    boolean existsByStudentIdAndCourseSectionIdAndStatus(Integer studentId, Integer courseSectionId, String status);
+
     long countByCourseSectionIdAndStatus(Integer courseSectionId, String status);
 
     /** [courseSectionId, number of ACTIVE enrollments] for the given sections. */

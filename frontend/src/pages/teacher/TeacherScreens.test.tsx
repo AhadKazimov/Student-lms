@@ -210,7 +210,7 @@ describe('assessments tab', () => {
 
     const midterm = await screen.findByRole('article', { name: 'Midterm' })
     expect(within(midterm).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
-    expect(within(midterm).getByText(/work was submitted/)).toBeInTheDocument()
+    expect(within(midterm).getByText(/it has work or grades/)).toBeInTheDocument()
 
     await user.click(within(screen.getByRole('article', { name: 'Draft quiz' })).getByRole('button', { name: 'Delete' }))
     await user.click(screen.getByRole('button', { name: 'Delete' }))
@@ -489,7 +489,7 @@ describe('teacher timetable', () => {
 
 describe('scores from a spreadsheet', () => {
   const sheetRow = (n: number, extra: object) => ({ row: n, universityNumber: `2026-000${n}`, studentName: `Student ${n}`, outcome: 'NEW', message: null,
-    submissionId: null, version: null, oldScore: null, score: null, feedback: null, ...extra })
+    studentId: n, submissionId: null, version: null, oldScore: null, score: null, feedback: null, ...extra })
   const page = () => ok({ courseSectionId: 1, courseCode: 'CS101', sectionCode: 'A', assessment: summary(1, 'Midterm', { maxPoints: 50, submitted: 2, graded: 1 }),
     rows: [row(2, 'Leyla Mammadova', { submissionId: 11, status: 'SUBMITTED', submittedAt: '2026-09-12T10:00:00', version: 2 })] })
 
@@ -510,18 +510,20 @@ describe('scores from a spreadsheet', () => {
 
     rows = [sheetRow(2, { score: 40, submissionId: 11, version: 2 }),
       sheetRow(3, { outcome: 'CHANGED', oldScore: 30, score: 35, submissionId: 12, version: 5, feedback: 'Better' }),
-      sheetRow(4, { outcome: 'NO_WORK', score: 9 }), sheetRow(5, { outcome: 'SAME', score: 9 })]
+      sheetRow(4, { outcome: 'NOT_IN_SECTION', score: 9 }), sheetRow(6, { score: 12 }), sheetRow(5, { outcome: 'SAME', score: 9 })]
     await user.upload(screen.getByLabelText('CSV file with scores'), file)
-    expect(await screen.findByText('Skipped: nothing handed in')).toBeInTheDocument()
+    expect(await screen.findByText('Skipped: no longer in the section')).toBeInTheDocument()
     expect(screen.getByRole('row', { name: /Student 3 30 → ?35 Better/ })).toBeInTheDocument()
-    expect(screen.getByText(/New grades: 1\. Changed grades: 1\./)).toBeInTheDocument()
+    expect(screen.getByText(/New grades: 2\. Changed grades: 1\./)).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Save 2 scores' }))
+    expect(screen.getByText(/^Students who handed nothing in here and will be graded: 1\./)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save 3 scores' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('2 scores saved.')).toBeInTheDocument()
     expect(server.calls.find((c) => c.path === '/api/teacher/assessments/1/scores')?.body).toEqual({ scores: [
-      { submissionId: 11, score: 40, feedback: null, version: 2 }, { submissionId: 12, score: 35, feedback: 'Better', version: 5 }] })
-    expect(screen.queryByText('Skipped: nothing handed in')).not.toBeInTheDocument()
+      { studentId: 2, submissionId: 11, score: 40, feedback: null, version: 2 }, { studentId: 3, submissionId: 12, score: 35, feedback: 'Better', version: 5 },
+      { studentId: 6, submissionId: null, score: 12, feedback: null, version: null }] })
+    expect(screen.queryByText('Skipped: no longer in the section')).not.toBeInTheDocument()
   })
 
   it('checks the file again when someone graded in between', async () => {
@@ -544,6 +546,36 @@ describe('scores from a spreadsheet', () => {
     await user.click(await screen.findByRole('button', { name: 'Reload' }))
     expect(await screen.findByText(/Changed grades: 1\./)).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('grading without handed-in work', () => {
+  it('lists the whole class for an exam on paper, and can take a grade back', async () => {
+    let graded = false
+    const server = teacherBackend({
+      'GET /api/teacher/assessments/1/submissions': () => ok({
+        courseSectionId: 1, courseCode: 'CS101', sectionCode: 'A', assessment: summary(1, 'Final', { maxPoints: 50, gradedWithoutWork: graded ? 1 : 0 }),
+        rows: [row(1, 'Aysel Aliyeva', graded ? { submissionId: 31, status: 'GRADED', score: 42, version: 0 } : {}), row(2, 'Babak Bayramov'),
+          row(3, 'Gone Student', { enrollmentStatus: 'DROPPED', submissionId: 5, status: 'GRADED', score: 1, version: 0 })],
+      }),
+      'POST /api/teacher/grade': () => { graded = true; return ok({ submissionId: 31, version: 0 }) },
+      'DELETE /api/teacher/grade/31?version=0': () => { graded = false; return ok(null) },
+    })
+    renderApp('/grading/1')
+    const user = userEvent.setup()
+    const aysel = await screen.findByRole('article', { name: 'Aysel Aliyeva' })
+    expect(within(aysel).queryByRole('button', { name: 'Remove grade' })).not.toBeInTheDocument()
+    await user.type(within(aysel).getByLabelText(/Score/), '42{Enter}')
+    expect(await screen.findByText('Saved: Aysel Aliyeva, 42 / 50')).toBeInTheDocument()
+    expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ assessmentId: 1, studentId: 1, score: 42, feedback: null })
+    await vi.waitFor(() => expect(within(screen.getByRole('article', { name: 'Babak Bayramov' })).getByLabelText(/Score/)).toHaveFocus())
+    expect(await screen.findByText(/0 submitted, 1 graded/)).toBeInTheDocument()
+
+    await user.click(await within(aysel).findByRole('button', { name: 'Remove grade' }))
+    await user.click(within(aysel).getByRole('button', { name: 'Remove grade' }))
+    expect(await screen.findByText('Grade removed: Aysel Aliyeva')).toBeInTheDocument()
+    expect(within(aysel).getByLabelText(/Score/)).toHaveValue(null)
+    expect(await within(aysel).findByText('Nothing submitted')).toBeInTheDocument()
   })
 })
 

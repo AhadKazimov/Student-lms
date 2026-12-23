@@ -17,7 +17,7 @@ export const cs101Section: TeacherSection = {
 
 export function summary(id: number, title: string, extra: Partial<AssessmentSummary> = {}): AssessmentSummary {
   return { assessmentId: id, title, description: null, type: 'HOMEWORK', maxPoints: 100, weight: 30, dueDate: null,
-           submitted: 0, graded: 0, version: 0, ...extra }
+           submitted: 0, graded: 0, gradedWithoutWork: 0, version: 0, ...extra }
 }
 
 export function assessments(list: AssessmentSummary[]): SectionAssessments {

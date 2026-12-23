@@ -41,7 +41,7 @@ public class ScoreSheetController {
         String lang = ServerMessages.language(request);
         return new SheetCheck(sheets.check(auth.getName(), id, file.getBytes()).rows().stream()
                 .map(r -> r.message() == null ? r : new SheetRow(r.row(), r.universityNumber(), r.studentName(), r.outcome(),
-                        ServerMessages.translate(r.message(), lang), r.submissionId(), r.version(), r.oldScore(), r.score(), r.feedback()))
+                        ServerMessages.translate(r.message(), lang), r.studentId(), r.submissionId(), r.version(), r.oldScore(), r.score(), r.feedback()))
                 .toList());
     }
 
