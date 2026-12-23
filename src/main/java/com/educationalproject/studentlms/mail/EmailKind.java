@@ -7,6 +7,7 @@ public enum EmailKind {
     ACCOUNT_CODE(null, false, "Login codes for your account"),
     GRADES_AVAILABLE(User.Role.STUDENT, true, "Final grades of a course are available"),
     NEW_ASSESSMENT(User.Role.STUDENT, true, "A new assessment in one of your courses"),
+    ANNOUNCEMENT(User.Role.STUDENT, true, "Your teacher posted an announcement"),
     DUE_SOON(User.Role.STUDENT, true, "An assessment is due within 24 hours and you have not handed it in"),
     ABSENT(User.Role.STUDENT, true, "You were marked absent"),
     ATTENDANCE_WARNING(User.Role.STUDENT, true, "Your absences in a course passed the limit"),

@@ -237,7 +237,7 @@ fields may hold commas and line breaks, up to 5 MB and 5,000 rows. Each import i
 ### Editing at the same time
 
 Every record people edit (courses, sections, buildings, rooms, class times, academic years, semesters,
-assessments, materials, and submitted work when grading) carries a `version` in what the API returns. Every edit
+assessments, materials, announcements, and submitted work when grading) carries a `version` in what the API returns. Every edit
 (the `PUT` endpoints and `POST /api/teacher/grade`) must send back the version it started from:
 
 ```json
@@ -358,6 +358,10 @@ Teachers can only act on sections they are assigned to.
 | DELETE | `/api/teacher/assessments/{id}` | | Only while nobody has submitted work (409 otherwise) |
 | PUT | `/api/teacher/materials/{id}` | `title`, optional `description`, `fileUrl`, `materialType`; as a multipart form also `files` to add and `removeFiles` (ids) | Replaces the details; files not named stay |
 | DELETE | `/api/teacher/materials/{id}` | | |
+| GET | `/api/teacher/sections/{id}/announcements` | | The section's announcements, newest first |
+| POST | `/api/teacher/announcements` | `courseSectionId`, `title`, `text` (up to 5000 characters) | Tells the whole section: active students also get an email |
+| PUT | `/api/teacher/announcements/{id}` | `title`, `text`, `version` | Any teacher of the section; sends no new email |
+| DELETE | `/api/teacher/announcements/{id}` | | |
 | POST | `/api/teacher/grade` | `submissionId`, `score`, `feedback` | Score from 0 to the assessment's max points |
 | POST | `/api/teacher/calculate-grade` | `courseSectionId`, `studentId` | Calculates and saves the final grade |
 | POST | `/api/teacher/sections/{id}/calculate-grades` | | Calculates and saves the final grade of every active student; nothing is saved unless the weights add up to exactly 100. Students do not see it until it is submitted |
@@ -384,6 +388,8 @@ Students can only act on sections they are enrolled in.
 | GET | `/api/student/waitlist` | | The waitlists the student is in, oldest first, with `position` (1 is next) and `waiting`; the dashboard lists them |
 | DELETE | `/api/student/waitlist/{courseSectionId}` | | Leaves the waitlist |
 | POST | `/api/student/drop` | `courseSectionId` | The student leaves the section (status `DROPPED`; grades, submissions and attendance are kept, and the audit log records it). Allowed until the semester's last day to drop (set by an admin), else `app.enrollment.drop-days` (14) days after it starts, that day included, and while grades are open. The section's teachers get an email; after that 409 and only an admin or registrar can drop them. Joining again goes through an admin (reinstate) |
+| GET | `/api/student/announcements` | | For the dashboard: the 5 newest of the last 14 days, in current courses |
+| GET | `/api/student/announcements/{courseSectionId}` | | A course's announcements, newest first |
 | GET | `/api/student/materials/{courseSectionId}` | | |
 | POST | `/api/student/submit` | `assessmentId`, `fileUrl` and/or `textAnswer`; or a multipart form with the same fields and up to 5 `files` | One submission per assessment, with an answer, a link or a file; see [Files](#files) and [Late work](#late-work) |
 | GET | `/api/files/{id}` | | Downloads a file of a submission, a material or an exam paper (any role; 403 if it is not yours to open, see [Files](#files)). Ids are in what the other endpoints return |
@@ -467,7 +473,7 @@ An answer, grade, attendance mark or message that was typed but not sent is kept
 - **Kept for 6 months.** Messages older than 6 months (`app.messages.retention-months`, 0 keeps them for good) are deleted two minutes after the app starts and then every 6 hours. A message with an open report waits until an admin has dealt with it. Conversations left empty go too.
 
 ### Deleting
-Deleting is refused (409) whenever something real depends on the record, and the message says what. This matters because the database deletes a section's enrollments, assessments, materials and exam papers along with the section (`ON DELETE CASCADE`). A section can only be deleted when it has no enrollments, assessments, materials, exam papers, feedback or class schedules. To stop a section that already has students, set its status to `CANCELLED`: it disappears from students' timetables, and its records are kept.
+Deleting is refused (409) whenever something real depends on the record, and the message says what. This matters because the database deletes a section's enrollments, assessments, materials, announcements and exam papers along with the section (`ON DELETE CASCADE`). A section can only be deleted when it has no enrollments, assessments, materials, announcements, exam papers, feedback or class schedules. To stop a section that already has students, set its status to `CANCELLED`: it disappears from students' timetables, and its records are kept.
 
 ### Email notifications
 Off until a mail server is set up: then nothing is queued and nothing is sent. To turn it on, add to `application-local.properties`:
@@ -494,11 +500,11 @@ The emails are saved about a minute after the change they are about (the outbox 
 How it works:
 - **An outbox, so mail never holds up work.** An email is written to the `email_outbox` table in the same transaction as the change it is about, like the audit log: a refused change queues nothing. A background job sends waiting emails every minute. A failed send is tried again after 1, 5 and 30 minutes, then every hour, and given up a day after the email was queued. The admin's **Email** page shows what is waiting, sent and failed, and why.
 - **What is sent:**
-  - students: final grades available (when grades are submitted), a new assessment, an assessment due within 24 hours that they have not handed in (once per assessment), marked absent, too many absences in a course (see below), enrolled from a waitlist;
+  - students: final grades available (when grades are submitted), a new assessment, a new announcement, an assessment due within 24 hours that they have not handed in (once per assessment), marked absent, too many absences in a course (see below), enrolled from a waitlist;
   - teachers: final grades reopened (with the admin's reason), exam paper approved or rejected, a student left a section (dropped it, or taken out by an admin), a student's absences passed the limit;
   - everyone: a new message, at most one email per conversation per hour;
   - login codes, only when the admin chooses to email them (Users page, new accounts, CSV import). The code is still shown on screen too.
-- **Privacy:** emails say *that* something happened and link to it; they never contain a grade, a message's text or an admin's comment. Login-code emails lose their text once sent or given up, so the code is not kept readable.
+- **Privacy:** emails say *that* something happened and link to it; they never contain a grade, a message's or announcement's text, or an admin's comment. Login-code emails lose their text once sent or given up, so the code is not kept readable.
 - **Too many absences:** a student is over the limit when, after at least `app.attendance.warn-after-classes` (4) marked classes, their absences in a course are at least `app.attendance.warn-percent` (25) percent of them; late and excused do not count. The first time, they and the section's teachers get one email. Marking more classes sends nothing new; once corrections bring them back under the limit it is forgotten, and going over again warns again. The student's Attendance page shows a warning, and the teacher's student list shows each student's absences, marking those over the limit.
 - **Opting out:** on the Account page, everyone can turn off each kind except login codes and waitlist enrollments. Deactivated accounts get no email.
 
@@ -562,10 +568,11 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 632 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-eight test classes need MySQL running with the settings above:
+Backend: 636 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-eight test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
 - `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `RoleChangeDbTest`, `RegistrarAccessTest`, `ServerLanguageTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `SampleDataDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRulesDbTest` checks that a student cannot be in two sections of one course or two classes at once in a semester. `WaitlistDbTest` checks who may join a waitlist, the order, and that a drop or more capacity enrolls the first in line who still fits. `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.
+- `AnnouncementsTest` posts, reads, edits and deletes announcements over HTTP: who may do what, and what the dashboard shows.
 - `StoredFilesTest` uploads and opens files over HTTP: who may open those of student work, materials and exam papers, the limits, and that a refused file saves nothing.
 - `HardeningFlowTest` runs the login and grade rules end to end over HTTP, through the real security filters: a new account's one-time code, the forced password change, old sessions ending, the login limit, and submitting, locking and reopening grades with the audit log. It also runs in a rolled-back transaction.
 

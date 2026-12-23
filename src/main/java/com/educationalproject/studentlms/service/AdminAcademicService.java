@@ -38,6 +38,7 @@ public class AdminAcademicService {
     private final EnrollmentRepository enrollmentRepository;
     private final AssessmentRepository assessmentRepository;
     private final MaterialRepository materialRepository;
+    private final AnnouncementRepository announcementRepository;
     private final ExamSubmissionRepository examSubmissionRepository;
     private final TeacherFeedbackRepository teacherFeedbackRepository;
     private final AttendanceRepository attendanceRepository;
@@ -58,6 +59,7 @@ public class AdminAcademicService {
                                 EnrollmentRepository enrollmentRepository,
                                 AssessmentRepository assessmentRepository,
                                 MaterialRepository materialRepository,
+                                AnnouncementRepository announcementRepository,
                                 ExamSubmissionRepository examSubmissionRepository,
                                 TeacherFeedbackRepository teacherFeedbackRepository,
                                 AttendanceRepository attendanceRepository,
@@ -79,6 +81,7 @@ public class AdminAcademicService {
         this.enrollmentRepository = enrollmentRepository;
         this.assessmentRepository = assessmentRepository;
         this.materialRepository = materialRepository;
+        this.announcementRepository = announcementRepository;
         this.examSubmissionRepository = examSubmissionRepository;
         this.teacherFeedbackRepository = teacherFeedbackRepository;
         this.attendanceRepository = attendanceRepository;
@@ -307,8 +310,8 @@ public class AdminAcademicService {
     }
 
     /**
-     * Only an empty section can be deleted: no enrollments, assessments, materials, exam papers, feedback
-     * or schedules. The database would otherwise delete those with it. Teacher assignments go with it.
+     * Only an empty section can be deleted: no enrollments, assessments, materials, announcements, exam papers,
+     * feedback or schedules. The database would otherwise delete those with it. Teacher assignments go with it.
      * To stop a section that has students, set its status to CANCELLED instead.
      */
     @Transactional
@@ -319,6 +322,7 @@ public class AdminAcademicService {
         if (enrollmentRepository.existsByCourseSectionId(id)) blockers.add("enrollments");
         if (assessmentRepository.existsByCourseSectionId(id)) blockers.add("assessments");
         if (materialRepository.existsByCourseSectionId(id)) blockers.add("materials");
+        if (announcementRepository.existsByCourseSectionId(id)) blockers.add("announcements");
         if (examSubmissionRepository.existsByCourseSectionId(id)) blockers.add("exam papers");
         if (teacherFeedbackRepository.existsByCourseSectionId(id)) blockers.add("feedback");
         if (classScheduleRepository.existsByCourseSectionId(id)) blockers.add("class schedules");

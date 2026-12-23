@@ -811,5 +811,17 @@
   "files.mb": "MB",
   "files.kb": "KB",
   "files.attached": "Attached files",
-  "files.removedOnSave": "The files you removed are deleted when you save."
+  "files.removedOnSave": "The files you removed are deleted when you save.",
+  "tab.announcements": "Announcements",
+  "ann.intro": "Students of this section see these on the course page and their dashboard, and get an email if email is on.",
+  "ann.new": "New announcement",
+  "ann.newTitle": "New announcement",
+  "ann.edit": "Edit announcement",
+  "ann.text": "Text",
+  "ann.editNote": "Students are not emailed again about a change.",
+  "ann.edited": "edited {when}",
+  "ann.empty": "No announcements yet.",
+  "course.noAnnouncements": "No announcements yet.",
+  "emailKind.ANNOUNCEMENT": "Your teacher posted an announcement",
+  "enum.ANNOUNCEMENT": "Announcement"
 }

@@ -53,6 +53,7 @@ class AdminEditDeleteTest {
     @Mock EnrollmentRepository enrollmentRepository;
     @Mock AssessmentRepository assessmentRepository;
     @Mock MaterialRepository materialRepository;
+    @Mock com.educationalproject.studentlms.repository.AnnouncementRepository announcementRepository;
     @Mock ExamSubmissionRepository examSubmissionRepository;
     @Mock TeacherFeedbackRepository teacherFeedbackRepository;
     @Mock AttendanceRepository attendanceRepository;

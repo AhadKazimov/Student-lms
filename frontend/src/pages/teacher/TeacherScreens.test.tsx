@@ -219,6 +219,44 @@ describe('assessments tab', () => {
   })
 })
 
+describe('announcements tab', () => {
+  const old = { announcementId: 9, courseSectionId: 1, courseCode: 'CS101', sectionCode: 'A', title: 'Room change', text: 'Room 204\nfrom Monday',
+    teacherName: 'Nigar Huseynova', createdAt: '2026-10-01T10:00:00', editedAt: null, version: 2 }
+
+  it('keeps an unsent one when the page is left, posts it, and edits another', async () => {
+    const server = teacherBackend({
+      'GET /api/teacher/sections/1/announcements': () => ok([old]),
+      'POST /api/teacher/announcements': () => ok(old),
+      'PUT /api/teacher/announcements/9': () => ok(old),
+    })
+    const page = renderApp('/sections/1?tab=announcements')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'New announcement' }))
+    await user.type(screen.getByLabelText('Title'), 'No class')
+    expect(screen.getByRole('button', { name: 'Post' })).toBeDisabled()
+    await user.type(screen.getByLabelText('Text'), 'On Friday')
+    page.unmount()
+
+    renderApp('/sections/1?tab=announcements')
+    const form = await screen.findByRole('form', { name: 'New announcement' })
+    expect(within(form).getByLabelText('Text')).toHaveValue('On Friday')
+    await user.click(within(form).getByRole('button', { name: 'Post' }))
+    await vi.waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument())
+    expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ courseSectionId: 1, title: 'No class', text: 'On Friday' })
+
+    await user.click(screen.getByRole('button', { name: 'New announcement' }))
+    expect(screen.getByLabelText('Title')).toHaveValue('')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.getByText('Students are not emailed again about a change.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Title'), '!')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await vi.waitFor(() => expect(server.calls.find((c) => c.method === 'PUT')?.body)
+      .toEqual({ title: 'Room change!', text: 'Room 204\nfrom Monday', version: 2 }))
+  })
+})
+
 describe('materials tab', () => {
   it('posts files, and removes one while adding another', async () => {
     const slides = { materialId: 4, title: 'Week 1', description: null, fileUrl: null, materialType: null, courseSectionCode: 'A', version: 3,

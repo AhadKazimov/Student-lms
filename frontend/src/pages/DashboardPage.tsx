@@ -1,7 +1,7 @@
 import { useQueries } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { fetchAssessments } from '../api/endpoints'
-import { keys, useEnrollments, useMyWaitlists, useSchedule } from '../api/queries'
+import { keys, useEnrollments, useMyWaitlists, useRecentAnnouncements, useSchedule } from '../api/queries'
 import { UnreadNotice } from '../components/UnreadNotice'
 import { QueryState } from '../components/QueryState'
 import { useAuth } from '../auth/useAuth'
@@ -16,6 +16,7 @@ export function DashboardPage() {
   const schedule = useSchedule()
   const enrollments = useEnrollments()
   const waitlists = useMyWaitlists()
+  const announcements = useRecentAnnouncements()
   const active = (enrollments.data ?? []).filter((e) => e.status === 'ACTIVE')
   const assessmentQueries = useQueries({
     queries: active.map((e) => ({
@@ -70,6 +71,20 @@ export function DashboardPage() {
               </>
             )}
         </div>
+
+        {(announcements.data ?? []).length > 0 && (
+          <div className="card">
+            <h2>{t('tab.announcements')}</h2>
+            <ul className="list">
+              {announcements.data!.map((a) => (
+                <li key={a.announcementId}>
+                  <Link to={`/courses/${a.courseSectionId}?tab=announcements`}>{a.courseCode}: {a.title}</Link>
+                  <span className="muted"> · {dateTime(a.createdAt)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {(waitlists.data ?? []).length > 0 && (
           <div className="card">

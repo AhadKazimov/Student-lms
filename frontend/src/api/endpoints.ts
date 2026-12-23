@@ -1,6 +1,6 @@
 import { api, formOf } from './client'
 import type {
-  Conversation, FinalGrade, LoginResponse, Material, Me, Message, MessageSlice, MyAssessment, MyEnrollment, MyWaitlist, OpenSection, Page, SectionAttendance, SubmissionResult, TaskLink, TimetableEntry, Transcript, UserSummary,
+  Announcement, Conversation, FinalGrade, LoginResponse, Material, Me, Message, MessageSlice, MyAssessment, MyEnrollment, MyWaitlist, OpenSection, Page, SectionAttendance, SubmissionResult, TaskLink, TimetableEntry, Transcript, UserSummary,
 } from './types'
 
 export const login = (email: string, password: string) =>
@@ -40,6 +40,9 @@ export const fetchOpenSections = ({ q = '', semesterId = null, joinable = false,
   return api<Page<OpenSection>>(`/api/student/sections/open${s ? `?${s}` : ''}`)
 }
 export const fetchAssessments = (sectionId: number) => api<MyAssessment[]>(`/api/student/assessments/${sectionId}`)
+/** The newest of the last two weeks, across the student's current courses. */
+export const fetchRecentAnnouncements = () => api<Announcement[]>('/api/student/announcements')
+export const fetchAnnouncements = (sectionId: number) => api<Announcement[]>(`/api/student/announcements/${sectionId}`)
 export const fetchMaterials = (sectionId: number) => api<Material[]>(`/api/student/materials/${sectionId}`)
 export const fetchGrade = (sectionId: number) => api<FinalGrade>(`/api/student/grade/${sectionId}`)
 export const fetchTranscript = () => api<Transcript>('/api/student/transcript')

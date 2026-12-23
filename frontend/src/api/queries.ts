@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import {
-  fetchAssessments, fetchAttendance, fetchEnrollments, fetchGrade, fetchMaterials, fetchOpenSections,
+  fetchAnnouncements, fetchAssessments, fetchAttendance, fetchEnrollments, fetchGrade, fetchMaterials, fetchOpenSections,
   fetchOpenSemesters, type OpenSectionFilter,
-  fetchMyWaitlists, fetchSchedule, fetchTranscript, fetchUnread,
+  fetchMyWaitlists, fetchRecentAnnouncements, fetchSchedule, fetchTranscript, fetchUnread,
 } from './endpoints'
 
 // One hook per API read, so every screen shares the same cache keys.
@@ -13,6 +13,7 @@ export const keys = {
   openSections: ['open-sections'] as const,
   waitlists: ['waitlists'] as const,
   assessments: (id: number) => ['assessments', id] as const,
+  announcements: ['announcements'] as const,
   materials: (id: number) => ['materials', id] as const,
   grade: (id: number) => ['grade', id] as const,
   transcript: ['transcript'] as const,
@@ -32,6 +33,10 @@ export const useOpenSections = (filter: OpenSectionFilter = {}) =>
 export const useOpenSemesters = () => useQuery({ queryKey: ['open-semesters'], queryFn: fetchOpenSemesters })
 export const useAssessments = (id: number) =>
   useQuery({ queryKey: keys.assessments(id), queryFn: () => fetchAssessments(id) })
+export const useRecentAnnouncements = () =>
+  useQuery({ queryKey: [...keys.announcements, 'recent'], queryFn: fetchRecentAnnouncements })
+export const useAnnouncements = (id: number) =>
+  useQuery({ queryKey: [...keys.announcements, id], queryFn: () => fetchAnnouncements(id) })
 export const useMaterials = (id: number) => useQuery({ queryKey: keys.materials(id), queryFn: () => fetchMaterials(id) })
 export const useGrade = (id: number) => useQuery({ queryKey: keys.grade(id), queryFn: () => fetchGrade(id) })
 export const useTranscript = () => useQuery({ queryKey: keys.transcript, queryFn: fetchTranscript })

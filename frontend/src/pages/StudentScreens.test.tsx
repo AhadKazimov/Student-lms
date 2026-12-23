@@ -751,3 +751,21 @@ describe('choosing a new password after a one-time code', () => {
     expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ currentPassword: null, newPassword: 'my-own-secret' })
   })
 })
+
+describe('announcements', () => {
+  it('are listed on the dashboard and open on the course page', async () => {
+    const news = { announcementId: 9, courseSectionId: 1, courseCode: 'CS101', sectionCode: 'A', title: 'No class', text: 'On Friday',
+      teacherName: 'Nigar Huseynova', createdAt: '2026-10-01T10:00:00', editedAt: '2026-10-01T11:00:00', version: 1 }
+    studentBackend({
+      'GET /api/student/assessments/1': () => ok([]),
+      'GET /api/student/announcements': () => ok([news]),
+      'GET /api/student/announcements/1': () => ok([news]),
+    })
+    renderApp('/')
+    await userEvent.setup().click(await screen.findByRole('link', { name: 'CS101: No class' }))
+    const article = await screen.findByRole('article', { name: 'No class' })
+    expect(within(article).getByText('On Friday')).toBeInTheDocument()
+    expect(within(article).getByText(/Nigar Huseynova · .* · edited/)).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Announcements' })).toHaveAttribute('aria-selected', 'true')
+  })
+})

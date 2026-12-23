@@ -2,6 +2,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { useTeacherSections } from '../../api/teacherApi'
 import { QueryState } from '../../components/QueryState'
 import { dateTime, label } from '../../lib/format'
+import { AnnouncementsTab } from './AnnouncementsTab'
 import { AssessmentsTab } from './AssessmentsTab'
 import { AttendanceTab } from './AttendanceTab'
 import { MaterialsTab } from './MaterialsTab'
@@ -12,6 +13,7 @@ import { t } from '../../i18n'
 const TABS = [
   { id: 'students', label: 'tab.students' },
   { id: 'assessments', label: 'tab.assessments' },
+  { id: 'announcements', label: 'tab.announcements' },
   { id: 'materials', label: 'tab.materials' },
   { id: 'attendance', label: 'menu.attendance' },
 ] as const
@@ -53,6 +55,7 @@ export function TeacherSectionPage() {
               <div role="tabpanel">
                 {tab === 'students' && <StudentsTab sectionId={s.courseSectionId} locked={s.gradesSubmittedAt != null} />}
                 {tab === 'assessments' && <AssessmentsTab sectionId={s.courseSectionId} />}
+                {tab === 'announcements' && <AnnouncementsTab sectionId={s.courseSectionId} />}
                 {tab === 'materials' && <MaterialsTab sectionId={s.courseSectionId} />}
                 {tab === 'attendance' && <AttendanceTab section={s} />}
               </div>

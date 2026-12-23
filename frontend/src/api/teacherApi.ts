@@ -4,7 +4,7 @@ import type {
   AssessmentInput, AssessmentSubmissions, ClassGrade, ClassMeeting, ExamPaper, MaterialInput, MyRatings,
   SectionAssessments, SectionStudent, TeacherSection,
 } from './teacherTypes'
-import type { Material } from './types'
+import type { Announcement, Material } from './types'
 
 const T = '/api/teacher'
 
@@ -14,6 +14,7 @@ export const fetchTeacherSections = () => api<TeacherSection[]>(`${T}/sections`)
 export const fetchSectionStudents = (id: number) => api<SectionStudent[]>(`${T}/sections/${id}/students`)
 export const fetchSectionAssessments = (id: number) => api<SectionAssessments>(`${T}/sections/${id}/assessments`)
 export const fetchSectionMaterials = (id: number) => api<Material[]>(`${T}/sections/${id}/materials`)
+export const fetchSectionAnnouncements = (id: number) => api<Announcement[]>(`${T}/sections/${id}/announcements`)
 export const fetchSubmissions = (assessmentId: number) =>
   api<AssessmentSubmissions>(`${T}/assessments/${assessmentId}/submissions`)
 export const fetchClassMeeting = (scheduleId: number, date: string) =>
@@ -38,6 +39,12 @@ export const createAssessment = (courseSectionId: number, a: AssessmentInput) =>
 export const updateAssessment = (id: number, a: AssessmentInput, version: number) =>
   api<unknown>(`${T}/assessments/${id}`, { method: 'PUT', body: { ...assessmentBody(a), version } })
 export const deleteAssessment = (id: number) => api<unknown>(`${T}/assessments/${id}`, { method: 'DELETE' })
+
+export const createAnnouncement = (courseSectionId: number, a: { title: string; text: string }) =>
+  api<Announcement>(`${T}/announcements`, { method: 'POST', body: { courseSectionId, title: a.title.trim(), text: a.text.trim() } })
+export const updateAnnouncement = (id: number, a: { title: string; text: string }, version: number) =>
+  api<Announcement>(`${T}/announcements/${id}`, { method: 'PUT', body: { title: a.title.trim(), text: a.text.trim(), version } })
+export const deleteAnnouncement = (id: number) => api<void>(`${T}/announcements/${id}`, { method: 'DELETE' })
 
 const materialBody = (m: MaterialInput) => ({
   title: m.title.trim(),
@@ -84,6 +91,7 @@ export const tkeys = {
   sections: ['t-sections'] as const,
   students: (id: number) => ['t-students', id] as const,
   assessments: (id: number) => ['t-assessments', id] as const,
+  announcements: (id: number) => ['t-announcements', id] as const,
   materials: (id: number) => ['t-materials', id] as const,
   submissions: (id: number) => ['t-submissions', id] as const,
   meeting: (scheduleId: number, date: string) => ['t-meeting', scheduleId, date] as const,
@@ -96,6 +104,8 @@ export const useSectionStudents = (id: number) =>
   useQuery({ queryKey: tkeys.students(id), queryFn: () => fetchSectionStudents(id) })
 export const useSectionAssessments = (id: number) =>
   useQuery({ queryKey: tkeys.assessments(id), queryFn: () => fetchSectionAssessments(id) })
+export const useSectionAnnouncements = (id: number) =>
+  useQuery({ queryKey: tkeys.announcements(id), queryFn: () => fetchSectionAnnouncements(id) })
 export const useSectionMaterials = (id: number) =>
   useQuery({ queryKey: tkeys.materials(id), queryFn: () => fetchSectionMaterials(id) })
 export const useSubmissions = (id: number) =>

@@ -237,6 +237,11 @@
    "ru": "Укажите причину удаления сообщения"
   },
   {
+   "en": "Announcement not found: {0}",
+   "az": "Elan tapılmadı: {0}",
+   "ru": "Объявление не найдено: {0}"
+  },
+  {
    "en": "Material not found: {0}",
    "az": "Material tapılmadı: {0}",
    "ru": "Материал не найден: {0}"
@@ -992,6 +997,16 @@
    "ru": "Срок сдачи задания «{0}» по курсу {1} — {2}, а вы его ещё не сдали."
   },
   {
+   "en": "New announcement: {0} ({1})",
+   "az": "Yeni elan: {0} ({1})",
+   "ru": "Новое объявление: {0} ({1})"
+  },
+  {
+   "en": "Your teacher posted an announcement in {0}. Open the course to read it.",
+   "az": "Müəlliminiz {0} üzrə elan yerləşdirdi. Oxumaq üçün kursu açın.",
+   "ru": "Преподаватель разместил объявление по курсу {0}. Откройте курс, чтобы прочитать его."
+  },
+  {
    "en": "New assessment: {0} ({1})",
    "az": "Yeni tapşırıq: {0} ({1})",
    "ru": "Новое задание: {0} ({1})"
@@ -1292,6 +1307,11 @@
    "en": "assessments",
    "az": "tapşırıqlar",
    "ru": "задания"
+  },
+  {
+   "en": "announcements",
+   "az": "elanlar",
+   "ru": "объявления"
   },
   {
    "en": "materials",

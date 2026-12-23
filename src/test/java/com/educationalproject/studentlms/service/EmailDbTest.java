@@ -98,6 +98,7 @@ class EmailDbTest {
     @Autowired AdminAcademicService academic;
     @Autowired java.time.Clock clock;
     @Autowired WaitlistService waitlist;
+    @Autowired AnnouncementService announcements;
     @Autowired StudentTimetableService timetable;
     @Autowired TeacherWorkspaceService workspace;
 
@@ -271,6 +272,28 @@ class EmailDbTest {
             assertThat(e.getSubject()).isEqualTo("Yeni tapşırıq: Quiz 1 (" + code + ")");
             assertThat(e.getBody()).startsWith("Salam, Test,").contains("Son tarix: 20 dekabr 2026, 23:59.");
         });
+    }
+
+    @Test
+    void anAnnouncementIsEmailedOnceWithoutItsText() {
+        em.find(User.class, leyla.getUser().getId()).setLanguage("az");
+        em.flush();
+        var posted = announcements.post(teacherEmail,
+                new AnnouncementService.NewAnnouncement(a.getId(), "No class on Friday", "The room is being painted."));
+        announcements.edit(teacherEmail, posted.announcementId(),
+                new AnnouncementService.EditAnnouncement("No class on Friday", "Painted, back on Monday.", posted.version()));
+
+        String code = a.getCourse().getCourseCode();
+        assertThat(queuedFor(ali.getUser(), EmailKind.ANNOUNCEMENT)).as("an edit sends no email").singleElement().satisfies(e -> {
+            assertThat(e.getSubject()).isEqualTo("New announcement: No class on Friday (" + code + ")");
+            assertThat(e.getBody()).contains("https://lms.example.test/courses/" + a.getId() + "?tab=announcements")
+                    .doesNotContain("ainted");
+        });
+        assertThat(queuedFor(leyla.getUser(), EmailKind.ANNOUNCEMENT)).singleElement().satisfies(e -> {
+            assertThat(e.getSubject()).isEqualTo("Yeni elan: No class on Friday (" + code + ")");
+            assertThat(e.getBody()).contains("elan yerl\u0259\u015fdirdi").doesNotContain("Your teacher");
+        });
+        assertThat(queuedFor(dropped.getUser())).isEmpty();
     }
 
     @Test
@@ -460,7 +483,7 @@ class EmailDbTest {
         var s = settings.update(ali.getUser().getEmail(), new UpdateEmailSettings(List.of("absent", "NEW_MESSAGE")));
         assertThat(s.emailEnabled()).isTrue();
         assertThat(s.kinds()).extracting(EmailSettingsService.KindSetting::kind)
-                .containsExactly("ACCOUNT_CODE", "GRADES_AVAILABLE", "NEW_ASSESSMENT", "DUE_SOON", "ABSENT", "ATTENDANCE_WARNING", "WAITLIST_ENROLLED", "NEW_MESSAGE");
+                .containsExactly("ACCOUNT_CODE", "GRADES_AVAILABLE", "NEW_ASSESSMENT", "ANNOUNCEMENT", "DUE_SOON", "ABSENT", "ATTENDANCE_WARNING", "WAITLIST_ENROLLED", "NEW_MESSAGE");
         assertThat(s.kinds()).filteredOn(k -> !k.on()).extracting(EmailSettingsService.KindSetting::kind)
                 .containsExactlyInAnyOrder("ABSENT", "NEW_MESSAGE");
         // Turning one back on.

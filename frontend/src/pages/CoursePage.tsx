@@ -2,8 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { dropCourse, rateTeacher, submitWork } from '../api/endpoints'
-import { keys, useAssessments, useEnrollments, useGrade, useMaterials } from '../api/queries'
+import { keys, useAnnouncements, useAssessments, useEnrollments, useGrade, useMaterials } from '../api/queries'
 import type { MyAssessment, MyEnrollment, TeacherRef } from '../api/types'
+import { AnnouncementText } from '../components/AnnouncementText'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { FileList } from '../components/FileList'
 import { FilePicker } from '../components/FilePicker'
@@ -16,6 +17,7 @@ import { t } from '../i18n'
 
 const TABS = [
   { id: 'assessments', label: 'tab.assessments' },
+  { id: 'announcements', label: 'tab.announcements' },
   { id: 'materials', label: 'tab.materials' },
   { id: 'grade', label: 'tab.grade' },
   { id: 'teachers', label: 'tab.teachers' },
@@ -55,6 +57,7 @@ export function CoursePage() {
             </div>
             <div role="tabpanel">
               {tab === 'assessments' && <AssessmentsTab sectionId={sectionId} canSubmit={enrollment.status === 'ACTIVE'} />}
+              {tab === 'announcements' && <AnnouncementsTab sectionId={sectionId} />}
               {tab === 'materials' && <MaterialsTab sectionId={sectionId} />}
               {tab === 'grade' && <GradeTab sectionId={sectionId} />}
               {tab === 'teachers' && <TeachersTab enrollment={enrollment} />}
@@ -187,6 +190,15 @@ function SubmitForm({ a, sectionId, pastDue }: { a: MyAssessment; sectionId: num
 }
 
 // ---------- materials ----------
+
+function AnnouncementsTab({ sectionId }: { sectionId: number }) {
+  const query = useAnnouncements(sectionId)
+  return (
+    <QueryState query={query} empty={(d) => d.length === 0} emptyText={t('course.noAnnouncements')}>
+      {(list) => <div className="stack">{list.map((a) => <AnnouncementText key={a.announcementId} a={a} />)}</div>}
+    </QueryState>
+  )
+}
 
 function MaterialsTab({ sectionId }: { sectionId: number }) {
   const query = useMaterials(sectionId)

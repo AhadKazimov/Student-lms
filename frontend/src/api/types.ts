@@ -151,6 +151,21 @@ export interface MyAssessment {
   submission: MySubmission | null
 }
 
+/** An announcement to a section, for its students and its teachers. */
+export interface Announcement {
+  announcementId: number
+  courseSectionId: number
+  courseCode: string
+  sectionCode: string
+  title: string
+  text: string
+  teacherName: string
+  createdAt: string
+  editedAt: string | null
+  /** Send it back when editing. */
+  version: number
+}
+
 /** GET /api/student/materials/{sectionId} */
 export interface Material {
   materialId: number

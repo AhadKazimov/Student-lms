@@ -811,5 +811,17 @@
   "files.mb": "MB",
   "files.kb": "KB",
   "files.attached": "Əlavə olunmuş fayllar",
-  "files.removedOnSave": "Çıxardığınız fayllar yadda saxlayanda silinəcək."
+  "files.removedOnSave": "Çıxardığınız fayllar yadda saxlayanda silinəcək.",
+  "tab.announcements": "Elanlar",
+  "ann.intro": "Bu qrupun tələbələri elanları kurs səhifəsində və əsas səhifələrində görür, e-poçt aktivdirsə, məktub da alırlar.",
+  "ann.new": "Yeni elan",
+  "ann.newTitle": "Yeni elan",
+  "ann.edit": "Elanı redaktə et",
+  "ann.text": "Mətn",
+  "ann.editNote": "Dəyişiklik barədə tələbələrə yenidən məktub göndərilmir.",
+  "ann.edited": "redaktə olunub: {when}",
+  "ann.empty": "Hələ elan yoxdur.",
+  "course.noAnnouncements": "Hələ elan yoxdur.",
+  "emailKind.ANNOUNCEMENT": "Müəlliminiz elan yerləşdirdi",
+  "enum.ANNOUNCEMENT": "Elan"
 }
