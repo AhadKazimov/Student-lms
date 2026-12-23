@@ -417,6 +417,26 @@
    "ru": "В файле больше {0} строк. Разделите его на файлы поменьше."
   },
   {
+   "en": "No student of this section has the number {0}",
+   "az": "Bu qrupda {0} nömrəli tələbə yoxdur",
+   "ru": "В этой группе нет студента с номером {0}"
+  },
+  {
+   "en": "The same student is also in row {0}",
+   "az": "Eyni tələbə {0} nömrəli sətirdə də var",
+   "ru": "Этот же студент есть и в строке {0}"
+  },
+  {
+   "en": "The score is not a number: {0}",
+   "az": "Bal rəqəm deyil: {0}",
+   "ru": "Балл не является числом: {0}"
+  },
+  {
+   "en": "There are no scores to save",
+   "az": "Yadda saxlanacaq bal yoxdur",
+   "ru": "Нет баллов для сохранения"
+  },
+  {
    "en": "The file has no rows to import.",
    "az": "Faylda idxal ediləcək sətir yoxdur.",
    "ru": "В файле нет строк для импорта."

@@ -33,6 +33,7 @@ import { ExamsPage } from './pages/teacher/ExamsPage'
 import { GradingPage } from './pages/teacher/GradingPage'
 import { RatingsPage } from './pages/teacher/RatingsPage'
 import { TeacherDashboard } from './pages/teacher/TeacherDashboard'
+import { TeacherTimetablePage } from './pages/teacher/TeacherTimetablePage'
 import { TeacherSectionPage } from './pages/teacher/TeacherSectionPage'
 import { TeacherSectionsPage } from './pages/teacher/TeacherSectionsPage'
 
@@ -49,6 +50,10 @@ function Home() {
   return user?.role === 'TEACHER' ? <TeacherDashboard /> : <DashboardPage />
 }
 
+function Timetable() {
+  return useAuth().user?.role === 'TEACHER' ? <TeacherTimetablePage /> : <TimetablePage />
+}
+
 export default function App() {
   // A new language redraws every screen (keeping the login), so all texts change at once.
   const lang = useLanguage()
@@ -58,8 +63,9 @@ export default function App() {
       <Route path="/login/sso" element={<SsoReturnPage />} />
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
         <Route index element={<Home />} />
+        {/* students and teachers, each their own */}
+        <Route path="timetable" element={<RequireAuth roles={['STUDENT', 'TEACHER']}><Timetable /></RequireAuth>} />
         {/* student */}
-        <Route path="timetable" element={student(<TimetablePage />)} />
         <Route path="courses" element={student(<CoursesPage />)} />
         <Route path="courses/:sectionId" element={student(<CoursePage />)} />
         <Route path="enroll" element={student(<EnrollPage />)} />

@@ -363,6 +363,8 @@ Teachers can only act on sections they are assigned to.
 | PUT | `/api/teacher/announcements/{id}` | `title`, `text`, `version` | Any teacher of the section; sends no new email |
 | DELETE | `/api/teacher/announcements/{id}` | | |
 | POST | `/api/teacher/grade` | `submissionId`, `score`, `feedback` | Score from 0 to the assessment's max points |
+| POST | `/api/teacher/assessments/{id}/scores/check` | a CSV `file` | Says what each row would do and saves nothing; see [Scores from a spreadsheet](#scores-from-a-spreadsheet) |
+| POST | `/api/teacher/assessments/{id}/scores` | `scores`: a list of `submissionId`, `score`, `feedback`, `version` | Saves all of them or none; 409 when one was graded since the check |
 | POST | `/api/teacher/calculate-grade` | `courseSectionId`, `studentId` | Calculates and saves the final grade |
 | POST | `/api/teacher/sections/{id}/calculate-grades` | | Calculates and saves the final grade of every active student; nothing is saved unless the weights add up to exactly 100. Students do not see it until it is submitted |
 | POST | `/api/teacher/sections/{id}/submit-grades` | | Calculates the final grades, locks the section and saves each student's GPA. 409 while handed-in work is ungraded (the first ten are listed) or the weights do not add up to 100 |
@@ -440,6 +442,14 @@ Admin only:
 - GPA is weighted by credits: A = 4, B = 3, C = 2, D = 1, F = 0. Courses without a final grade are left out.
 - **Submitting final grades.** A final grade counts, on the transcript, in the GPA and on the student's course list, only once the teacher has submitted the section's grades. Before that, students see their graded work so far on the course page. Dropped courses never count. The GPA saved on the student is updated when grades are submitted or reopened; reading a transcript never writes anything.
 - **A submitted section is locked** (409): teachers cannot grade, mark attendance, calculate grades or create, edit or delete assessments; students cannot hand in work or enroll; admins cannot drop or reinstate students. Everyone can still read it, and teachers can still post materials. An admin can **reopen** it with a reason.
+
+### Scores from a spreadsheet
+On an assessment's grading page, a teacher can upload the scores of the whole class:
+
+- **The file** is a CSV (UTF-8, comma or semicolon, up to 5 MB) with the columns `universityNumber` and `score`, and optionally `feedback`. Other columns are ignored. `8.5` and `8,5` are both read. The page offers the class list as a file to fill in.
+- **It is checked first.** The preview lists new grades, changed ones (old → new) and rows with a problem: an unknown student, a student twice, a score that is not a number or is out of range. Nothing can be saved until the problems are fixed.
+- **Skipped rows:** an empty score, a grade that is already the same, and students who handed nothing in (they cannot be graded by hand either). An empty feedback cell keeps the feedback already there.
+- **Then it is saved,** all of it or nothing, with the same rules and audit log entries as grading by hand. If a colleague graded one of them since the check, nothing is saved and the page offers to check again.
 
 ### Files
 
@@ -568,11 +578,12 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 636 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-eight test classes need MySQL running with the settings above:
+Backend: 641 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-eight test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
 - `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `RoleChangeDbTest`, `RegistrarAccessTest`, `ServerLanguageTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `SampleDataDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRulesDbTest` checks that a student cannot be in two sections of one course or two classes at once in a semester. `WaitlistDbTest` checks who may join a waitlist, the order, and that a drop or more capacity enrolls the first in line who still fits. `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.
 - `AnnouncementsTest` posts, reads, edits and deletes announcements over HTTP: who may do what, and what the dashboard shows.
+- `ScoreSheetTest` checks and saves uploaded scores over HTTP: every kind of row, Excel's semicolons and decimal commas, and that a newer grade is never overwritten.
 - `StoredFilesTest` uploads and opens files over HTTP: who may open those of student work, materials and exam papers, the limits, and that a refused file saves nothing.
 - `HardeningFlowTest` runs the login and grade rules end to end over HTTP, through the real security filters: a new account's one-time code, the forced password change, old sessions ending, the login limit, and submitting, locking and reopening grades with the audit log. It also runs in a rolled-back transaction.
 

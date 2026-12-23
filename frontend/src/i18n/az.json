@@ -823,5 +823,22 @@
   "ann.empty": "Hələ elan yoxdur.",
   "course.noAnnouncements": "Hələ elan yoxdur.",
   "emailKind.ANNOUNCEMENT": "Müəlliminiz elan yerləşdirdi",
-  "enum.ANNOUNCEMENT": "Elan"
+  "enum.ANNOUNCEMENT": "Elan",
+  "timetable.emptyTeacher": "Hələ dərs yoxdur: qruplarınızın dərs vaxtları təyin olunmayıb.",
+  "scores.title": "Balları cədvəldən yükləyin",
+  "scores.intro": "Qrup siyahısını endirin, balları yazın və CSV kimi saxlayın (Excel-də: “CSV UTF-8”). universityNumber və score sütunları olan öz faylınız da uyğundur; feedback istəyə bağlıdır. Yadda saxlamazdan əvvəl nəyin dəyişəcəyini görürsünüz.",
+  "scores.download": "Qrup siyahısını endir",
+  "scores.file": "Ballar olan CSV faylı",
+  "scores.counts": "Yeni qiymətlər: {fresh}. Dəyişən qiymətlər: {changed}.",
+  "scores.untouched": "Balı olmayan və ya qiyməti eyni qalan sətirlər: {n}.",
+  "scores.fix": "Fayldakı bu sətirləri düzəldin və faylı yenidən seçin. Heç nə yadda saxlanmayıb.",
+  "scores.noWork": "Ötürülür: iş təhvil verilməyib",
+  "scores.noWorkNote": "Bəzi tələbələr burada iş təhvil verməyib. Onların balları yadda saxlanmır və iş 0 bal sayılır.",
+  "scores.nothing": "Bu faylda yadda saxlanacaq bir şey yoxdur.",
+  "scores.saveQ": "Bu ballar yadda saxlanılsın?",
+  "scores.saveChangedQ": "Yadda saxlanılsın? Artıq verilmiş və dəyişəcək qiymətlər: {n}.",
+  "scores.save_one": "{n} balı yadda saxla",
+  "scores.save_other": "{n} balı yadda saxla",
+  "scores.saved_one": "{n} bal yadda saxlanıldı.",
+  "scores.saved_other": "{n} bal yadda saxlanıldı."
 }

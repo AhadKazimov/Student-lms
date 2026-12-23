@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AssessmentSummary, ExamPaper, SubmissionRow } from '../../api/teacherTypes'
-import { fail, ok, text } from '../../test/fakeServer'
+import { fail, ok, stale, text } from '../../test/fakeServer'
 import { renderApp } from '../../test/renderApp'
 import { assessments, cs101Section, meeting, row, summary, teacherBackend } from '../../test/teacher'
 
@@ -464,6 +464,86 @@ describe('grading', () => {
 
     await vi.waitFor(() => expect(server.calls.filter((c) => c.method === 'POST').map((c) => (c.body as { version: number }).version))
       .toEqual([5, 6]))
+  })
+})
+
+describe('teacher timetable', () => {
+  it('shows one semester at a time, the current one first', async () => {
+    teacherBackend({
+      'GET /api/teacher/sections': () => ok([cs101Section,
+        { ...cs101Section, courseSectionId: 2, courseCode: 'CS201', semesterId: 2, semester: 'Spring 2027', semesterStart: '2027-02-01', semesterEnd: '2027-06-15',
+          classes: [{ ...cs101Section.classes[0], scheduleId: 2, dayOfWeek: 'TUESDAY' }] },
+        { ...cs101Section, courseSectionId: 3, courseCode: 'CS999', status: 'CANCELLED' }]),
+    })
+    renderApp('/timetable')
+    const monday = await screen.findByLabelText('Monday')
+    expect(within(monday).getByRole('link', { name: /09:00–10:30.*CS101/ })).toHaveAttribute('href', '/sections/1')
+    expect(screen.queryByText('CS201')).not.toBeInTheDocument()
+    expect(screen.queryByText('CS999')).not.toBeInTheDocument()
+
+    await userEvent.setup().selectOptions(screen.getByLabelText('Semester'), 'Spring 2027')
+    expect(within(screen.getByLabelText('Tuesday')).getByText('CS201')).toBeInTheDocument()
+    expect(screen.queryByText('CS101')).not.toBeInTheDocument()
+  })
+})
+
+describe('scores from a spreadsheet', () => {
+  const sheetRow = (n: number, extra: object) => ({ row: n, universityNumber: `2026-000${n}`, studentName: `Student ${n}`, outcome: 'NEW', message: null,
+    submissionId: null, version: null, oldScore: null, score: null, feedback: null, ...extra })
+  const page = () => ok({ courseSectionId: 1, courseCode: 'CS101', sectionCode: 'A', assessment: summary(1, 'Midterm', { maxPoints: 50, submitted: 2, graded: 1 }),
+    rows: [row(2, 'Leyla Mammadova', { submissionId: 11, status: 'SUBMITTED', submittedAt: '2026-09-12T10:00:00', version: 2 })] })
+
+  it('stops at problems, then previews and saves what changes', async () => {
+    let rows = [sheetRow(2, { score: 40, submissionId: 11, version: 2 }), sheetRow(3, { outcome: 'PROBLEM', message: 'The score is not a number: x' })]
+    const server = teacherBackend({
+      'GET /api/teacher/assessments/1/submissions': page,
+      'POST /api/teacher/assessments/1/scores/check': () => ok({ rows }),
+      'POST /api/teacher/assessments/1/scores': () => ok({ saved: 2 }),
+    })
+    renderApp('/grading/1')
+    const user = userEvent.setup()
+    const file = new File(['x'], 'scores.csv', { type: 'text/csv' })
+    await user.click(await screen.findByText('Upload scores from a spreadsheet'))
+    await user.upload(screen.getByLabelText('CSV file with scores'), file)
+    expect(await screen.findByText('The score is not a number: x')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Save \d/ })).not.toBeInTheDocument()
+
+    rows = [sheetRow(2, { score: 40, submissionId: 11, version: 2 }),
+      sheetRow(3, { outcome: 'CHANGED', oldScore: 30, score: 35, submissionId: 12, version: 5, feedback: 'Better' }),
+      sheetRow(4, { outcome: 'NO_WORK', score: 9 }), sheetRow(5, { outcome: 'SAME', score: 9 })]
+    await user.upload(screen.getByLabelText('CSV file with scores'), file)
+    expect(await screen.findByText('Skipped: nothing handed in')).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /Student 3 30 → ?35 Better/ })).toBeInTheDocument()
+    expect(screen.getByText(/New grades: 1\. Changed grades: 1\./)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Save 2 scores' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('2 scores saved.')).toBeInTheDocument()
+    expect(server.calls.find((c) => c.path === '/api/teacher/assessments/1/scores')?.body).toEqual({ scores: [
+      { submissionId: 11, score: 40, feedback: null, version: 2 }, { submissionId: 12, score: 35, feedback: 'Better', version: 5 }] })
+    expect(screen.queryByText('Skipped: nothing handed in')).not.toBeInTheDocument()
+  })
+
+  it('checks the file again when someone graded in between', async () => {
+    let checks = 0
+    teacherBackend({
+      'GET /api/teacher/assessments/1/submissions': page,
+      'POST /api/teacher/assessments/1/scores/check': () => {
+        checks++
+        return ok({ rows: [checks === 1 ? sheetRow(2, { score: 40, submissionId: 11, version: 2 })
+          : sheetRow(2, { outcome: 'CHANGED', oldScore: 30, score: 40, submissionId: 11, version: 3 })] })
+      },
+      'POST /api/teacher/assessments/1/scores': stale,
+    })
+    renderApp('/grading/1')
+    const user = userEvent.setup()
+    await user.click(await screen.findByText('Upload scores from a spreadsheet'))
+    await user.upload(screen.getByLabelText('CSV file with scores'), new File(['x'], 'scores.csv', { type: 'text/csv' }))
+    await user.click(await screen.findByRole('button', { name: 'Save 1 score' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(await screen.findByRole('button', { name: 'Reload' }))
+    expect(await screen.findByText(/Changed grades: 1\./)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
 

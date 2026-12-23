@@ -10,12 +10,12 @@ export function downloadText(fileName: string, text: string, type = 'text/csv;ch
   URL.revokeObjectURL(url)
 }
 
-/** One CSV line: fields with a comma, quote or line break are quoted. */
-export function csvLine(fields: (string | null | undefined)[]): string {
+/** One CSV line: fields with a separator, quote or line break are quoted. */
+export function csvLine(fields: (string | null | undefined)[], separator: ',' | ';' = ','): string {
   return fields.map((f) => {
     const v = f ?? ''
-    return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
-  }).join(',')
+    return /[",;\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
+  }).join(separator)
 }
 
 /** Saves a file fetched from the server in the browser's downloads. */

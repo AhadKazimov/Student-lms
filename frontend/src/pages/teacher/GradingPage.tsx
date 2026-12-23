@@ -6,6 +6,7 @@ import type { AssessmentSummary, SubmissionRow } from '../../api/teacherTypes'
 import { FileList } from '../../components/FileList'
 import { QueryState } from '../../components/QueryState'
 import { FormError } from '../../components/FormError'
+import { ScoreUpload } from './ScoreUpload'
 import { useDraft } from '../../lib/useDraft'
 import { dateTime, label, num } from '../../lib/format'
 import { t } from '../../i18n'
@@ -24,6 +25,8 @@ export function GradingPage() {
   const target = Number(useSearchParams()[0].get('student')) || null
   // The card of a graded paper leaves the "waiting" list, so the last save is confirmed up here.
   const [lastSaved, setLastSaved] = useState<string | null>(null)
+  // Raised by an upload: every card starts afresh from the saved grades.
+  const [uploads, setUploads] = useState(0)
 
   return (
     <section>
@@ -41,6 +44,9 @@ export function GradingPage() {
                 {d.assessment.dueDate && <> · {t('dash.due', { when: dateTime(d.assessment.dueDate) })}</>}
                 {' · '}{t('grading.counts', { submitted: d.assessment.submitted, graded: d.assessment.graded })}
               </p>
+              {d.assessment.submitted > 0 && (
+                <ScoreUpload d={d} onSaved={(message) => { setLastSaved(message); setUploads((n) => n + 1) }} />
+              )}
               <div className="filters">
                 <label className="inline">
                   <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
@@ -51,7 +57,7 @@ export function GradingPage() {
               {lastSaved && <p className="ok-text" role="status">{lastSaved}</p>}
               {shown.length === 0
                 ? <p className="muted">{waiting === 0 ? t('grading.nothingWaiting') : ''}</p>
-                : <div className="stack">{shown.map((r) => <GradeRow key={r.studentId} r={r} a={d.assessment} highlight={r.studentId === target}
+                : <div className="stack">{shown.map((r) => <GradeRow key={`${r.studentId}-${uploads}`} r={r} a={d.assessment} highlight={r.studentId === target}
                                                                  onSaved={setLastSaved} />)}</div>}
             </>
           )

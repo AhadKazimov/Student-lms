@@ -406,3 +406,8 @@ button.link.tiny { padding: 0 0.25rem; font-size: 0.75rem; }
 .lang-picker button.on { color: var(--accent); border-color: var(--accent); }
 .sidebar.collapsed .lang-picker { display: none; }
 .login .lang-picker { position: absolute; top: 1rem; right: 1rem; }
+
+/* ---------- score upload ---------- */
+.score-upload > summary { cursor: pointer; font-weight: 600; }
+.score-upload[open] > summary { margin-bottom: 0.75rem; }
+.score-upload .table-wrap { overflow-x: auto; }

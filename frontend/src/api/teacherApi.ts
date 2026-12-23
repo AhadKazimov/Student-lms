@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api, formOf } from './client'
 import type {
   AssessmentInput, AssessmentSubmissions, ClassGrade, ClassMeeting, ExamPaper, MaterialInput, MyRatings,
-  SectionAssessments, SectionStudent, TeacherSection,
+  SectionAssessments, SectionStudent, SheetRow, TeacherSection,
 } from './teacherTypes'
 import type { Announcement, Material } from './types'
 
@@ -45,6 +45,19 @@ export const createAnnouncement = (courseSectionId: number, a: { title: string; 
 export const updateAnnouncement = (id: number, a: { title: string; text: string }, version: number) =>
   api<Announcement>(`${T}/announcements/${id}`, { method: 'PUT', body: { title: a.title.trim(), text: a.text.trim(), version } })
 export const deleteAnnouncement = (id: number) => api<void>(`${T}/announcements/${id}`, { method: 'DELETE' })
+
+/** Says what each row of the file would do; saves nothing. */
+export const checkScores = (assessmentId: number, file: File) => {
+  const form = new FormData()
+  form.append('file', file)
+  return api<{ rows: SheetRow[] }>(`${T}/assessments/${assessmentId}/scores/check`, { method: 'POST', body: form })
+}
+/** Saves the scores as checked: all of them, or none when one was graded since. */
+export const saveScores = (assessmentId: number, rows: SheetRow[]) =>
+  api<{ saved: number }>(`${T}/assessments/${assessmentId}/scores`, {
+    method: 'POST',
+    body: { scores: rows.map(({ submissionId, score, feedback, version }) => ({ submissionId, score, feedback, version })) },
+  })
 
 const materialBody = (m: MaterialInput) => ({
   title: m.title.trim(),

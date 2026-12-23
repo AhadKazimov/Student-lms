@@ -20,6 +20,7 @@ const STUDENT_MENU = [
 
 const TEACHER_MENU = [
   { to: '/', label: 'menu.dashboard' as Key, end: true },
+  { to: '/timetable', label: 'menu.timetable' as Key },
   { to: '/sections', label: 'menu.mySections' as Key },
   { to: '/exams', label: 'menu.examPapers' as Key },
   { to: '/ratings', label: 'menu.myRatings' as Key },

@@ -823,5 +823,22 @@
   "ann.empty": "No announcements yet.",
   "course.noAnnouncements": "No announcements yet.",
   "emailKind.ANNOUNCEMENT": "Your teacher posted an announcement",
-  "enum.ANNOUNCEMENT": "Announcement"
+  "enum.ANNOUNCEMENT": "Announcement",
+  "timetable.emptyTeacher": "No classes yet: your sections have no class times.",
+  "scores.title": "Upload scores from a spreadsheet",
+  "scores.intro": "Download the class list, fill in the scores and save it as CSV (in Excel: “CSV UTF-8”). Your own file works too, if it has the columns universityNumber and score; feedback is optional. You see what would change before anything is saved.",
+  "scores.download": "Download the class list",
+  "scores.file": "CSV file with scores",
+  "scores.counts": "New grades: {fresh}. Changed grades: {changed}.",
+  "scores.untouched": "Rows with no score or the same grade: {n}.",
+  "scores.fix": "Fix these rows in the file and choose it again. Nothing has been saved.",
+  "scores.noWork": "Skipped: nothing handed in",
+  "scores.noWorkNote": "Some students handed nothing in here. Their scores are not saved, and the work counts as 0.",
+  "scores.nothing": "There is nothing to save in this file.",
+  "scores.saveQ": "Save these scores?",
+  "scores.saveChangedQ": "Save them? Grades already given that will change: {n}.",
+  "scores.save_one": "Save {n} score",
+  "scores.save_other": "Save {n} scores",
+  "scores.saved_one": "{n} score saved.",
+  "scores.saved_other": "{n} scores saved."
 }

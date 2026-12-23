@@ -11,6 +11,20 @@ export interface ClassSlot {
   roomNumber: string
 }
 
+/** A row of an uploaded score sheet: what saving it would do. */
+export interface SheetRow {
+  row: number
+  universityNumber: string | null
+  studentName: string | null
+  outcome: 'NEW' | 'CHANGED' | 'SAME' | 'NO_SCORE' | 'NO_WORK' | 'PROBLEM'
+  message: string | null
+  submissionId: number | null
+  version: number | null
+  oldScore: number | null
+  score: number | null
+  feedback: string | null
+}
+
 export interface TeacherSection {
   courseSectionId: number
   courseCode: string
