@@ -8,7 +8,7 @@ const entry = (id: number, day: string, start: string): TimetableEntry => ({
 })
 
 const sub = (status: string, submittedAt: string): MySubmission => ({
-  submissionId: 1, status, submittedAt, late: false, score: 8, feedback: null, fileUrl: null, textAnswer: 'x', files: [],
+  submissionId: 1, status, submittedAt, late: false, score: 8, feedback: null, fileUrl: null, textAnswer: 'x', files: [], version: 0, canChange: false,
 })
 
 const item = (id: number, dueDate: string | null, submission: MySubmission | null = null): DueItem => ({

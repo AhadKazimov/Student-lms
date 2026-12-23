@@ -71,6 +71,13 @@ export const submitWork = (assessmentId: number, answer: { fileUrl?: string; tex
   return api<SubmissionResult>('/api/student/submit', { method: 'POST', body: files.length > 0 ? formOf(body, files) : body })
 }
 
+/** Replaces the answer and link, takes away the files in removeFiles and adds the others. */
+export const replaceWork = (submissionId: number, answer: { fileUrl?: string; textAnswer?: string },
+  files: File[], removeFiles: number[], version: number | null) => {
+  const body = { ...answer, version, removeFiles }
+  return api<SubmissionResult>(`/api/student/submissions/${submissionId}`, { method: 'PUT', body: files.length > 0 ? formOf(body, files) : body })
+}
+
 export const rateTeacher = (teacherId: number, courseSectionId: number, rating: number, comment: string) =>
   api<unknown>('/api/student/feedback', { method: 'POST', body: { teacherId, courseSectionId, rating, comment } })
 

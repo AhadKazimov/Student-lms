@@ -642,6 +642,21 @@
    "ru": "Вы уже оставили отзыв об этом преподавателе в этой группе курса"
   },
   {
+   "en": "You can only change your own work",
+   "az": "Yalnız öz işinizi dəyişə bilərsiniz",
+   "ru": "Можно изменить только свою работу"
+  },
+  {
+   "en": "Your work is already graded, so it can no longer be changed",
+   "az": "İşiniz artıq qiymətləndirilib, onu daha dəyişmək olmaz",
+   "ru": "Ваша работа уже оценена, изменить её нельзя"
+  },
+  {
+   "en": "The due date has passed, so your work can no longer be changed",
+   "az": "Son tarix keçib, işinizi daha dəyişmək olmaz",
+   "ru": "Срок сдачи прошёл, изменить работу нельзя"
+  },
+  {
    "en": "You have already submitted this assessment",
    "az": "Siz bu tapşırığı artıq təhvil vermisiniz",
    "ru": "Вы уже сдали это задание"

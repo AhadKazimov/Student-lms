@@ -113,6 +113,53 @@ public class SubmissionService {
         return toResponse(submission);
     }
 
+    /** What a student sends to replace their work; removeFiles are the ids of attached files to take away. */
+    public record ReplaceWork(String textAnswer, String fileUrl, Integer version, java.util.List<Integer> removeFiles) {
+    }
+
+    /** Whether the student may still replace this work: until the due date, and only while it is not graded. */
+    static boolean replaceable(Submission work, LocalDateTime now) {
+        LocalDateTime due = work.getAssessment().getDueDate();
+        return work.getSubmittedAt() != null && !"GRADED".equals(work.getStatus()) && (due == null || !now.isAfter(due));
+    }
+
+    /**
+     * Replaces the student's own work: the answer and link by these, and files taken away or added. It then counts as
+     * handed in now, and a grade a teacher is giving to the earlier version is refused (see Versions).
+     */
+    @Transactional
+    public SubmissionResponse replace(String studentEmail, Integer submissionId, ReplaceWork request,
+                                      java.util.List<StoredFileService.Upload> uploads) {
+        Submission work = submissionRepository.findById(submissionId)
+                .orElseThrow(() -> new IllegalArgumentException("Submission not found: " + submissionId));
+        Integer userId = userRepository.findByEmail(studentEmail).map(User::getId).orElse(null);
+        if (!work.getStudent().getUser().getId().equals(userId)) {
+            throw new SecurityException("You can only change your own work");
+        }
+        var section = work.getAssessment().getCourseSection();
+        if (!enrollmentRepository.existsByStudentIdAndCourseSectionIdAndStatus(work.getStudent().getId(), section.getId(), "ACTIVE")) {
+            throw new SecurityException("You are not enrolled in this course section");
+        }
+        section.requireGradesOpen();
+        LocalDateTime now = LocalDateTime.now(clock);
+        if (!replaceable(work, now)) {
+            throw new IllegalStateException("GRADED".equals(work.getStatus())
+                    ? "Your work is already graded, so it can no longer be changed"
+                    : "The due date has passed, so your work can no longer be changed");
+        }
+        com.educationalproject.studentlms.util.Versions.check(work.getVersion(), request.version());
+        String fileUrl = InputValidation.optionalLink(request.fileUrl(), "fileUrl");
+        String textAnswer = InputValidation.optionalText(request.textAnswer(), "textAnswer", 100_000);
+        int attached = files.change(work, request.removeFiles() == null ? java.util.List.of() : request.removeFiles(), uploads);
+        if (fileUrl == null && textAnswer == null && attached == 0) {
+            throw new IllegalArgumentException("A submission needs a file, a fileUrl or a textAnswer");
+        }
+        work.setFileUrl(fileUrl);
+        work.setTextAnswer(textAnswer);
+        work.setSubmittedAt(now);
+        return toResponse(submissionRepository.saveAndFlush(work));
+    }
+
     /**
      * Grades handed-in work (submissionId), or a student who handed nothing in through the app (assessmentId and
      * studentId), such as for an exam on paper. After that the student can no longer hand work in for it.

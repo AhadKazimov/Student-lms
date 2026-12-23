@@ -16,6 +16,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -61,6 +62,25 @@ public class StudentSubmissionController {
         request.setTextAnswer(textAnswer);
         request.setFileUrl(fileUrl);
         return ResponseEntity.ok(submissionService.submit(authentication.getName(), request, Uploads.of(files)));
+    }
+
+    /** Replaces your own work, until the due date and while it is not graded. */
+    @PutMapping("/submissions/{id}")
+    public SubmissionResponse replace(@PathVariable Integer id, @RequestBody SubmissionService.ReplaceWork request,
+                                      Authentication authentication) {
+        return submissionService.replace(authentication.getName(), id, request, List.of());
+    }
+
+    /** The same with files: "files" are added, and those whose ids are in "removeFiles" are deleted. */
+    @PutMapping(value = "/submissions/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public SubmissionResponse replaceWithFiles(@PathVariable Integer id, @RequestParam(required = false) String textAnswer,
+                                               @RequestParam(required = false) String fileUrl,
+                                               @RequestParam(required = false) Integer version,
+                                               @RequestParam(required = false) List<Integer> removeFiles,
+                                               @RequestParam(required = false) List<MultipartFile> files,
+                                               Authentication authentication) throws IOException {
+        return submissionService.replace(authentication.getName(), id,
+                new SubmissionService.ReplaceWork(textAnswer, fileUrl, version, removeFiles), Uploads.of(files));
     }
 
     @GetMapping("/grade/{courseSectionId}")

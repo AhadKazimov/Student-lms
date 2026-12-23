@@ -41,7 +41,7 @@ describe('course page', () => {
     studentBackend({
       'GET /api/student/assessments/1': () => ok([assessment(1, 'Midterm', {
         submission: { submissionId: 9, status: 'GRADED', submittedAt: '2026-09-11T12:00:00', late: false,
-                      score: 87, feedback: 'Good work', fileUrl: null, textAnswer: 'my answer', files: [] },
+                      score: 87, feedback: 'Good work', fileUrl: null, textAnswer: 'my answer', files: [], version: 0, canChange: false },
       })]),
     })
     renderApp('/courses/1')
@@ -59,7 +59,7 @@ describe('course page', () => {
       'GET /api/student/assessments/1': () => ok(list),
       'POST /api/student/submit': () => {
         list = [assessment(2, 'Homework 1', { submission: { submissionId: 5, status: 'SUBMITTED',
-          submittedAt: '2026-09-12T10:00:00', late: false, score: null, feedback: null, fileUrl: 'https://x.test/a.pdf', textAnswer: null, files: [] } })]
+          submittedAt: '2026-09-12T10:00:00', late: false, score: null, feedback: null, fileUrl: 'https://x.test/a.pdf', textAnswer: null, files: [], version: 0, canChange: false } })]
         return ok({ submissionId: 5, assessmentTitle: 'Homework 1', status: 'SUBMITTED', late: false })
       },
     })
@@ -119,6 +119,60 @@ describe('course page', () => {
     await user.click(screen.getByRole('button', { name: 'Submit' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('You have already submitted this assessment')
+  })
+
+  it('replaces handed-in work: another answer, one file out and one in', async () => {
+    let submission: MyAssessment['submission'] = { submissionId: 5, status: 'SUBMITTED', submittedAt: '2026-09-12T10:00:00', late: false,
+      score: null, feedback: null, fileUrl: null, textAnswer: 'Frist try', version: 3, canChange: true,
+      files: [{ id: 7, name: 'wrong.pdf', size: 10 }, { id: 8, name: 'keep.pdf', size: 10 }] }
+    const server = studentBackend({
+      'GET /api/student/assessments/1': () => ok([assessment(2, 'Homework 1', { dueDate: '2099-01-01T00:00:00', submission })]),
+      'PUT /api/student/submissions/5': () => {
+        submission = { ...submission!, textAnswer: 'First try', version: 4, files: [{ id: 8, name: 'keep.pdf', size: 10 }, { id: 9, name: 'right.pdf', size: 10 }] }
+        return ok({ submissionId: 5 })
+      },
+    })
+    renderApp('/courses/1')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Change work: Homework 1' }))
+    const answer = screen.getByLabelText('Answer')
+    expect(answer).toHaveValue('Frist try')
+    expect(answer).toHaveFocus()
+    await user.clear(answer)
+    await user.type(answer, 'First try')
+    await user.click(screen.getByRole('button', { name: 'Remove wrong.pdf' }))
+    await user.upload(screen.getByLabelText('Attach files'), new File(['x'], 'right.pdf'))
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByText('First try')).toBeInTheDocument()
+    expect(screen.getByText(/right\.pdf/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Change work: Homework 1' })).toHaveFocus()
+    const form = server.calls.find((c) => c.method === 'PUT')?.body as FormData
+    expect([form.get('textAnswer'), form.get('version'), form.getAll('removeFiles')]).toEqual(['First try', '3', ['7']])
+    expect(form.getAll('files').map((f) => (f as File).name)).toEqual(['right.pdf'])
+  })
+
+  it('offers no change once the server says so or the due date passes, and Cancel keeps the work as it was', async () => {
+    const submission = { submissionId: 5, status: 'SUBMITTED', submittedAt: '2019-09-12T10:00:00', late: false, score: null,
+      feedback: null, fileUrl: null, textAnswer: 'My answer', files: [], version: 0 }
+    studentBackend({
+      'GET /api/student/assessments/1': () => ok([
+        assessment(2, 'Closed', { dueDate: null, submission: { ...submission, canChange: false } }),
+        assessment(3, 'Due', { dueDate: '2020-01-01T00:00:00', submission: { ...submission, canChange: true } }),
+        assessment(4, 'Open', { dueDate: null, submission: { ...submission, canChange: true } })]),
+    })
+    renderApp('/courses/1')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: /^Change work/ })) // only one of the three
+    const card = screen.getByRole('article', { name: 'Open' })
+    await user.type(within(card).getByLabelText('Answer'), ' and more')
+    await user.click(within(card).getByRole('button', { name: 'Cancel' }))
+    expect(within(card).getByText('My answer')).toBeInTheDocument()
+    await user.click(within(card).getByRole('button', { name: /^Change work/ }))
+    expect(within(card).getByLabelText('Answer')).toHaveValue('My answer')
   })
 
   it('warns that work past its due date will be late', async () => {
@@ -479,7 +533,7 @@ describe('courses and dashboard', () => {
       'GET /api/student/assessments/1': () => ok([
         assessment(1, 'Essay'),
         assessment(2, 'Quiz', { submission: { submissionId: 1, status: 'GRADED', submittedAt: '2026-09-11T12:00:00',
-          late: false, score: 18, feedback: null, fileUrl: null, textAnswer: 'x', files: [] }, maxPoints: 20 }),
+          late: false, score: 18, feedback: null, fileUrl: null, textAnswer: 'x', files: [], version: 0, canChange: false }, maxPoints: 20 }),
       ]),
     })
     renderApp('/')

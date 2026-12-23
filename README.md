@@ -395,6 +395,7 @@ Students can only act on sections they are enrolled in.
 | GET | `/api/student/announcements/{courseSectionId}` | | A course's announcements, newest first |
 | GET | `/api/student/materials/{courseSectionId}` | | |
 | POST | `/api/student/submit` | `assessmentId`, `fileUrl` and/or `textAnswer`; or a multipart form with the same fields and up to 5 `files` | Only for students active in the section. One submission per assessment, with an answer (up to 100,000 characters), a link (`http://` or `https://`) or a file; see [Files](#files) and [Late work](#late-work) |
+| PUT | `/api/student/submissions/{id}` | `textAnswer`, `fileUrl`, `removeFiles` (ids), `version`; or a multipart form with the same fields and added `files` | Replaces your own work and its `submittedAt`. 409 once it is graded or the due date has passed; see [Late work](#late-work) |
 | GET | `/api/files/{id}` | | Downloads a file of a submission, a material or an exam paper (any role; 403 if it is not yours to open, see [Files](#files)). Ids are in what the other endpoints return |
 | GET | `/api/student/grade/{courseSectionId}` | | Current grade with a per-assessment breakdown |
 | GET | `/api/student/transcript` | | |
@@ -470,6 +471,8 @@ The files are stored in the database (`stored_file_contents`), so they are saved
 
 ### Late work
 Submissions after the due date are accepted. The response shows `submittedAt`, `dueDate` and `late: true`. Submitting exactly at the due date is on time; an assessment with no due date is never late.
+
+Until the due date, and as long as it is not graded, a student can replace their work: the answer, the link and the files. It then counts as handed in at that moment, and the earlier version is not kept. With no due date they can until it is graded; late work cannot be replaced. If the student changes the work while a teacher is grading it, the grade is refused and the teacher is asked to reload.
 
 ### Attendance rate
 (present + late) ÷ all marked classes, as a percentage with one decimal. Excused counts as not attended. A section with nothing marked yet has no rate (`null`).
@@ -588,7 +591,7 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 654 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-eight test classes need MySQL running with the settings above:
+Backend: 655 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-eight test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
 - `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `RoleChangeDbTest`, `RegistrarAccessTest`, `ServerLanguageTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `SampleDataDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRulesDbTest` checks that a student cannot be in two sections of one course or two classes at once in a semester. `WaitlistDbTest` checks who may join a waitlist, the order, and that a drop or more capacity enrolls the first in line who still fits. `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.

@@ -57,6 +57,7 @@ public class StudentCourseService {
     private final com.educationalproject.studentlms.repository.WaitlistRepository waitlistRepository;
 
     private final StoredFileService storedFiles;
+    private final java.time.Clock clock;
 
     public StudentCourseService(UserRepository userRepository,
                                 StudentRepository studentRepository,
@@ -69,7 +70,9 @@ public class StudentCourseService {
                                 DropDeadline dropDeadline,
                                 WaitlistService waitlist,
                                 com.educationalproject.studentlms.repository.WaitlistRepository waitlistRepository,
-                                StoredFileService storedFiles) {
+                                StoredFileService storedFiles,
+                                java.time.Clock clock) {
+        this.clock = clock;
         this.storedFiles = storedFiles;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
@@ -191,9 +194,9 @@ public class StudentCourseService {
      */
     public List<MyAssessment> myAssessments(String email, Integer courseSectionId) {
         Student student = currentStudent(email);
-        if (enrollmentRepository.findByStudentIdAndCourseSectionId(student.getId(), courseSectionId).isEmpty()) {
-            throw new SecurityException("You are not enrolled in this course section");
-        }
+        Enrollment enrollment = enrollmentRepository.findByStudentIdAndCourseSectionId(student.getId(), courseSectionId)
+                .orElseThrow(() -> new SecurityException("You are not enrolled in this course section"));
+        boolean open = "ACTIVE".equals(enrollment.getStatus()) && !enrollment.getCourseSection().gradesLocked();
         Map<Integer, Submission> submissions = submissionRepository
                 .findByStudentInSection(student.getId(), courseSectionId).stream()
                 .collect(Collectors.toMap(s -> s.getAssessment().getId(), Function.identity(), (a, b) -> a));
@@ -205,19 +208,20 @@ public class StudentCourseService {
                         .thenComparing(Assessment::getId))
                 .map(a -> new MyAssessment(a.getId(), a.getTitle(), a.getDescription(),
                         a.getType() == null ? null : a.getType().name(), a.getMaxPoints(), a.getWeight(),
-                        a.getDueDate(), toSubmission(submissions.get(a.getId()), a.getDueDate(), files)))
+                        a.getDueDate(), toSubmission(submissions.get(a.getId()), a.getDueDate(), files, open)))
                 .toList();
     }
 
     // ---------- helpers ----------
 
-    private static MySubmission toSubmission(Submission s, LocalDateTime dueDate, Map<Integer, List<FileRef>> files) {
+    private MySubmission toSubmission(Submission s, LocalDateTime dueDate, Map<Integer, List<FileRef>> files, boolean open) {
         if (s == null) {
             return null;
         }
         boolean late = s.getSubmittedAt() != null && dueDate != null && s.getSubmittedAt().isAfter(dueDate);
         return new MySubmission(s.getId(), s.getStatus(), s.getSubmittedAt(), late, s.getScore(), s.getFeedback(),
-                s.getFileUrl(), s.getTextAnswer(), files.getOrDefault(s.getId(), List.of()));
+                s.getFileUrl(), s.getTextAnswer(), files.getOrDefault(s.getId(), List.of()),
+                s.getVersion(), open && SubmissionService.replaceable(s, LocalDateTime.now(clock)));
     }
 
     private Student currentStudent(String email) {

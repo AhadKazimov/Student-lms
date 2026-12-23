@@ -151,6 +151,52 @@ class StoredFilesTest {
         assertThat(saved()).hasSize(1);
     }
 
+    @Test
+    void theStudentCanReplaceTheirWorkUntilItIsDueOrGraded() throws Exception {
+        var put = org.springframework.http.HttpMethod.PUT;
+        submit(file("wrong.pdf", PDF), file("keep.pdf", PDF)).andExpect(status().isOk());
+        Integer wrong = saved().get(0).getId();
+        Integer work = saved().get(0).getSubmission().getId();
+        String path = "/api/student/submissions/" + work;
+        Integer version = DbFixture.versionOf(em, com.educationalproject.studentlms.entity.Submission.class, work);
+        var fields = java.util.Map.of("textAnswer", "Now with an answer", "version", version.toString(), "removeFiles", wrong.toString());
+
+        send(put, path, other.getUser(), fields).andExpect(status().isForbidden());
+        send(put, path, teacher.getUser(), fields).andExpect(status().isForbidden());
+        Integer newer = read(send(put, path, ali.getUser(), fields, file("right.pdf", PDF)).andExpect(status().isOk()), "$.version");
+        assertThat(newer).isGreaterThan(version);
+        assertThat(saved()).extracting(StoredFile::getFileName).containsExactly("keep.pdf", "right.pdf");
+        mvc.perform(get("/api/student/assessments/" + section.getId()).header("Authorization", token(ali.getUser())))
+                .andExpect(jsonPath("$[0].submission.textAnswer").value("Now with an answer"))
+                .andExpect(jsonPath("$[0].submission.version").value(newer))
+                .andExpect(jsonPath("$[0].submission.canChange").value(true));
+
+        // From an older screen: refused. A teacher grading the earlier version is refused the same way.
+        send(put, path, ali.getUser(), fields).andExpect(status().isConflict());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/teacher/grade")
+                .contentType("application/json").content("{\"submissionId\":" + work + ",\"score\":5,\"version\":" + version + "}")
+                .header("Authorization", token(teacher.getUser()))).andExpect(status().isConflict());
+
+        // Something must stay.
+        String all = saved().stream().map(x -> x.getId().toString()).collect(java.util.stream.Collectors.joining(","));
+        send(put, path, ali.getUser(), java.util.Map.of("version", newer.toString(), "removeFiles", all)).andExpect(status().isBadRequest());
+
+        var again = java.util.Map.of("textAnswer", "x", "version", newer.toString());
+        refusedWhen("update Assessment a set a.dueDate = {ts '2020-01-01 00:00:00'} where a.id = " + homework.getId(), path, again, "due date");
+        em.createQuery("update Assessment a set a.dueDate = null where a.id = " + homework.getId()).executeUpdate();
+        refusedWhen("update Submission s set s.status = 'GRADED', s.score = 5 where s.id = " + work, path, again, "graded");
+    }
+
+    private void refusedWhen(String update, String path, java.util.Map<String, String> fields, String why) throws Exception {
+        f.flushAndClear();
+        em.createQuery(update).executeUpdate();
+        send(org.springframework.http.HttpMethod.PUT, path, ali.getUser(), fields).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value(containsString(why)));
+        mvc.perform(get("/api/student/assessments/" + section.getId()).header("Authorization", token(ali.getUser())))
+                .andExpect(jsonPath("$[0].submission.canChange").value(false));
+        f.flushAndClear();
+    }
+
     private ResultActions send(org.springframework.http.HttpMethod method, String path, User user,
                                java.util.Map<String, String> fields, MockMultipartFile... files) throws Exception {
         MockMultipartHttpServletRequestBuilder request = multipart(method, path);

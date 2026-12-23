@@ -130,7 +130,19 @@ public class StoredFileService {
         if (removeIds.isEmpty() && checked.isEmpty()) {
             return;
         }
-        Map<Integer, StoredFile> current = files.findByMaterialIdInOrderById(List.of(material.getId())).stream()
+        change(files.findByMaterialIdInOrderById(List.of(material.getId())), removeIds, checked, f -> f.setMaterial(material));
+        em.flush();
+        em.lock(material, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+    }
+
+    /** The same for handed-in work, whose own change raises its version. Returns how many files it has then. */
+    int change(Submission work, Collection<Integer> removeIds, List<Upload> uploads) {
+        return change(files.findBySubmissionIdInOrderById(List.of(work.getId())), removeIds, check(uploads),
+                f -> f.setSubmission(work));
+    }
+
+    private int change(List<StoredFile> attached, Collection<Integer> removeIds, List<Upload> checked, Consumer<StoredFile> owner) {
+        Map<Integer, StoredFile> current = attached.stream()
                 .collect(Collectors.toMap(StoredFile::getId, Function.identity()));
         for (Integer id : removeIds) {
             StoredFile file = current.remove(id);
@@ -142,9 +154,8 @@ public class StoredFileService {
         if (current.size() + checked.size() > MAX_FILES) {
             throw new IllegalArgumentException("You can attach at most " + MAX_FILES + " files");
         }
-        store(checked, f -> f.setMaterial(material));
-        em.flush();
-        em.lock(material, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+        store(checked, owner);
+        return current.size() + checked.size();
     }
 
     /** The files of each submission, in the order they were added. */

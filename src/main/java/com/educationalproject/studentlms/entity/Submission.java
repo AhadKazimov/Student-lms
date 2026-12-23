@@ -40,10 +40,10 @@ public class Submission {
     private String textAnswer;
 
     /**
-     * Set by the app when the student submits (see SubmissionService), so it matches due dates.
+     * Set by the app when the student submits or replaces the work (see SubmissionService), so it matches due dates.
      * Null: nothing was handed in through the app; the row holds only the teacher's grade.
      */
-    @Column(name = "submitted_at", updatable = false)
+    @Column(name = "submitted_at")
     private LocalDateTime submittedAt;
 
     private BigDecimal score;

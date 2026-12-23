@@ -137,6 +137,9 @@ export interface MySubmission {
   fileUrl: string | null
   textAnswer: string | null
   files: FileRef[]
+  version: number | null
+  /** Until the due date, and while it is not graded. */
+  canChange: boolean
 }
 
 /** GET /api/student/assessments/{sectionId} */

@@ -1,17 +1,20 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { dropCourse, rateTeacher, submitWork } from '../api/endpoints'
+import { dropCourse, rateTeacher, replaceWork, submitWork } from '../api/endpoints'
 import { keys, useAnnouncements, useAssessments, useEnrollments, useGrade, useMaterials } from '../api/queries'
-import type { MyAssessment, MyEnrollment, TeacherRef } from '../api/types'
+import type { MyAssessment, MyEnrollment, MySubmission, TeacherRef } from '../api/types'
 import { AnnouncementText } from '../components/AnnouncementText'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { FileList } from '../components/FileList'
 import { FilePicker } from '../components/FilePicker'
+import { FormError } from '../components/FormError'
 import { QueryState } from '../components/QueryState'
 import { RadioButtons } from '../components/RadioButtons'
 import { Tabs } from '../components/Tabs'
 import { date, dateTime, gradedSoFar, label, num, parseLocal } from '../lib/format'
+import { fileSize } from '../lib/files'
+import { named } from '../lib/named'
 import { useNow } from '../lib/useNow'
 import { useDraft } from '../lib/useDraft'
 import { t } from '../i18n'
@@ -106,8 +109,7 @@ function AssessmentCard({ a, sectionId, canSubmit, highlight = false }:
             {s.submittedAt ? t('course.submittedOn', { when: dateTime(s.submittedAt) }) : t('course.gradedWithoutWork')}
             {s.fileUrl && <> · <a href={s.fileUrl} target="_blank" rel="noreferrer">{t('course.yourFile')}</a></>}
           </p>
-          <FileList files={s.files} />
-          {s.textAnswer && <blockquote>{s.textAnswer}</blockquote>}
+          {canSubmit && s.canChange && !pastDue ? <ChangeableWork a={a} work={s} sectionId={sectionId} /> : <WorkText work={s} />}
           {s.status === 'GRADED' && (
             <p><strong>{t('course.score', { score: num(s.score), max: num(a.maxPoints) })}</strong>{s.feedback && <> · “{s.feedback}”</>}</p>
           )}
@@ -117,34 +119,71 @@ function AssessmentCard({ a, sectionId, canSubmit, highlight = false }:
   )
 }
 
-function SubmitForm({ a, sectionId, pastDue }: { a: MyAssessment; sectionId: number; pastDue: boolean }) {
+function WorkText({ work }: { work: MySubmission }) {
+  return (
+    <>
+      <FileList files={work.files} />
+      {work.textAnswer && <blockquote>{work.textAnswer}</blockquote>}
+    </>
+  )
+}
+
+/** Handed-in work the student may still replace: as it is, or as a form. */
+function ChangeableWork({ a, work, sectionId }: { a: MyAssessment; work: MySubmission; sectionId: number }) {
+  const [draft] = useDraft(`submit.${a.assessmentId}`)
+  const [changing, setChanging] = useState(draft !== null)
+  // The keyboard goes along: to the answer when the form opens, back to the button when it closes.
+  const place = useRef<HTMLDivElement>(null)
+  const was = useRef(changing)
+  useEffect(() => {
+    if (was.current !== changing) place.current?.querySelector<HTMLElement>(changing ? 'textarea' : 'button[data-change]')?.focus()
+    was.current = changing
+  }, [changing])
+  return (
+    <div ref={place}>{changing ? <SubmitForm a={a} work={work} sectionId={sectionId} pastDue={false} onClose={() => setChanging(false)} /> : <>
+      <WorkText work={work} />
+      <button type="button" data-change aria-label={named(t('course.changeWork'), a.title)} onClick={() => setChanging(true)}>{t('course.changeWork')}</button>
+    </>}</div>
+  )
+}
+
+/** Hands in work, or with `work` replaces it; onClose then goes back to showing it. */
+function SubmitForm({ a, work, sectionId, pastDue, onClose }:
+  { a: MyAssessment; work?: MySubmission; sectionId: number; pastDue: boolean; onClose?: () => void }) {
   const queryClient = useQueryClient()
   // What was typed before leaving the page: shown again, open, so it is not taken for handed in.
   // A browser cannot keep the chosen files themselves, only their names, to ask for them again.
-  const [draft, keepDraft] = useDraft<{ text: string; link: string; files?: string[] }>(`submit.${a.assessmentId}`)
-  const [open, setOpen] = useState(draft !== null)
-  const [text, setText] = useState(draft?.text ?? '')
-  const [link, setLink] = useState(draft?.link ?? '')
+  const [draft, keepDraft] = useDraft<{ text: string; link: string; files?: string[]; removed?: number[] }>(`submit.${a.assessmentId}`)
+  const [open, setOpen] = useState(draft !== null || work !== undefined)
+  const [text, setText] = useState(draft?.text ?? work?.textAnswer ?? '')
+  const [link, setLink] = useState(draft?.link ?? work?.fileUrl ?? '')
   const [files, setFiles] = useState<File[]>([])
   const [lostFiles, setLostFiles] = useState(draft?.files ?? [])
-  const change = (part: { text?: string; link?: string; files?: File[] }) => {
-    const next = { text, link, files, ...part }
+  const [removed, setRemoved] = useState(draft?.removed ?? [])
+  const attached = (work?.files ?? []).filter((f) => !removed.includes(f.id))
+  const change = (part: { text?: string; link?: string; files?: File[]; removed?: number[] }) => {
+    const next = { text, link, files, removed, ...part }
+    setRemoved(next.removed)
     setText(next.text)
     setLink(next.link)
     setFiles(next.files)
     const names = next.files.length > 0 ? next.files.map((f) => f.name) : lostFiles
-    keepDraft(next.text || next.link || names.length > 0 ? { text: next.text, link: next.link, files: names } : null)
+    keepDraft(work || next.text || next.link || names.length > 0
+      ? { text: next.text, link: next.link, files: names, removed: next.removed } : null)
   }
   const mutation = useMutation({
-    mutationFn: () => submitWork(a.assessmentId, {
-      textAnswer: text.trim() || undefined,
-      fileUrl: link.trim() || undefined,
-    }, files),
-    onSuccess: () => {
+    mutationFn: () => {
+      const answer = { textAnswer: text.trim() || undefined, fileUrl: link.trim() || undefined }
+      return work ? replaceWork(work.submissionId, answer, files, work.files.map((f) => f.id).filter((id) => removed.includes(id)), work.version)
+        : submitWork(a.assessmentId, answer, files)
+    },
+    onSuccess: async () => {
       keepDraft(null)
-      return queryClient.invalidateQueries({ queryKey: keys.assessments(sectionId) })
+      await refresh()
+      onClose?.()
     },
   })
+  const refresh = () => queryClient.invalidateQueries({ queryKey: keys.assessments(sectionId) })
   const problemId = useId()
   const linkInvalid = link.trim() !== '' && !/^https?:\/\/\S+$/i.test(link.trim())
 
@@ -156,15 +195,34 @@ function SubmitForm({ a, sectionId, pastDue }: { a: MyAssessment; sectionId: num
     mutation.mutate()
   }
   return (
-    <form className="submit-form" onSubmit={onSubmit}>
-      <p className="muted small">{t('course.submitOnce')}</p>
+    <form className="submit-form" onSubmit={onSubmit} aria-label={named(t(work ? 'course.changeWork' : 'course.submitWork'), a.title)}>
+      <p className="muted small">
+        {work ? t('course.changeNote') : <>
+          {t('course.submitHow')} {t(pastDue ? 'course.noChangeLate' : a.dueDate ? 'course.changeUntilDue' : 'course.changeUntilGraded')}
+        </>}
+      </p>
       {draft && <p className="notice" role="status">{t('course.draftKept')}</p>}
       {pastDue && <p className="notice">{t('course.willBeLate')}</p>}
       <label>
         {t('course.answer')}
         <textarea rows={4} maxLength={100_000} value={text} onChange={(e) => change({ text: e.target.value })} />
       </label>
-      <FilePicker files={files} disabled={mutation.isPending} onChange={(next) => { setLostFiles([]); change({ files: next }) }} />
+      {attached.length > 0 && (
+        <div>
+          <strong>{t('files.attached')}</strong>
+          <ul className="files" aria-label={t('files.attached')}>
+            {attached.map((f) => (
+              <li key={f.id}>
+                {f.name} <span className="muted small">{fileSize(f.size)}</span>{' '}
+                <button type="button" className="link" disabled={mutation.isPending} aria-label={t('files.removeName', { name: f.name })}
+                        onClick={() => change({ removed: [...removed, f.id] })}>{t('files.remove')}</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {removed.length > 0 && <p className="notice small" role="status">{t('files.removedOnSave')}</p>}
+      <FilePicker files={files} taken={attached.length} disabled={mutation.isPending} onChange={(next) => { setLostFiles([]); change({ files: next }) }} />
       {lostFiles.length > 0 && <p className="notice" role="status">{t('files.chooseAgain', { names: lostFiles.join(', ') })}</p>}
       <label>
         {t('course.fileLink')}
@@ -172,12 +230,12 @@ function SubmitForm({ a, sectionId, pastDue }: { a: MyAssessment; sectionId: num
                onChange={(e) => change({ link: e.target.value })} />
       </label>
       {linkInvalid && <p id={problemId} className="error" role="alert">{t('course.linkInvalid')}</p>}
-      {mutation.isError && <p className="error" role="alert">{mutation.error.message}</p>}
+      <FormError error={mutation.error} onReload={() => void refresh()} />
       <div className="row">
-        <button type="submit" disabled={mutation.isPending || linkInvalid || (!text.trim() && !link.trim() && files.length === 0)}>
-          {mutation.isPending ? t('course.submitting') : t('course.submit')}
+        <button type="submit" disabled={mutation.isPending || linkInvalid || (!text.trim() && !link.trim() && files.length === 0 && attached.length === 0)}>
+          {work ? t(mutation.isPending ? 'form.saving' : 'common.saveChanges') : t(mutation.isPending ? 'course.submitting' : 'course.submit')}
         </button>
-        <button type="button" className="link" onClick={() => setOpen(false)}>{t('common.cancel')}</button>
+        <button type="button" className="link" onClick={() => { if (onClose) { keepDraft(null); onClose() } else setOpen(false) }}>{t('common.cancel')}</button>
       </div>
     </form>
   )
