@@ -23,8 +23,8 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     @Query("""
             select u from User u
             where u.isActive = true and u.id <> :excludeUserId
-              and (lower(concat(u.firstName, ' ', u.lastName)) like lower(concat('%', :query, '%'))
-                   or lower(u.email) like lower(concat('%', :query, '%')))
+              and (locate(lower(:query), lower(concat(u.firstName, ' ', u.lastName))) > 0
+                   or locate(lower(:query), lower(u.email)) > 0)
             order by u.firstName, u.lastName
             """)
     List<User> searchActiveUsers(@Param("query") String query,
@@ -36,17 +36,17 @@ public interface UserRepository extends JpaRepository<User, Integer> {
             select u from User u
             where (:role is null or u.role = :role)
               and (:query is null
-                   or lower(concat(u.firstName, ' ', u.lastName)) like lower(concat('%', :query, '%'))
-                   or lower(u.email) like lower(concat('%', :query, '%'))
-                   or lower(u.universityNumber) like lower(concat('%', :query, '%')))
+                   or locate(lower(:query), lower(concat(u.firstName, ' ', u.lastName))) > 0
+                   or locate(lower(:query), lower(u.email)) > 0
+                   or locate(lower(:query), lower(u.universityNumber)) > 0)
             order by u.lastName, u.firstName, u.id
             """, countQuery = """
             select count(u) from User u
             where (:role is null or u.role = :role)
               and (:query is null
-                   or lower(concat(u.firstName, ' ', u.lastName)) like lower(concat('%', :query, '%'))
-                   or lower(u.email) like lower(concat('%', :query, '%'))
-                   or lower(u.universityNumber) like lower(concat('%', :query, '%')))
+                   or locate(lower(:query), lower(concat(u.firstName, ' ', u.lastName))) > 0
+                   or locate(lower(:query), lower(u.email)) > 0
+                   or locate(lower(:query), lower(u.universityNumber)) > 0)
             """)
     Page<User> searchForAdmin(@Param("role") User.Role role, @Param("query") String query, Pageable pageable);
 

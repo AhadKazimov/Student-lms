@@ -61,6 +61,7 @@
   "enum.TEACHER_UNASSIGNED": "Müəllim çıxarıldı",
   "enum.SECTION_CHANGED": "Qrup dəyişdirildi",
   "enum.SECTION_DELETED": "Qrup silindi",
+  "enum.COURSE_CHANGED": "Kurs dəyişdirildi",
   "enum.COURSE_DELETED": "Kurs silindi",
   "enum.BUILDING_DELETED": "Bina silindi",
   "enum.ROOM_DELETED": "Otaq silindi",

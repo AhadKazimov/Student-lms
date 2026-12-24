@@ -56,6 +56,7 @@ export function RoomsPage() {
       </div>
       {editing?.kind === 'building' && !editing.b && form}
       {remove.isError && <p className="error" role="alert">{remove.error.message}</p>}
+      {rooms.isError && <p className="error" role="alert">{rooms.error.message}</p>}
       <QueryState query={buildings} empty={(d) => d.length === 0} emptyText={t('rooms.noBuildings')}>
         {(list) => list.map((b) => {
           const own = (rooms.data ?? []).filter((r) => r.buildingId === b.id)
@@ -71,7 +72,7 @@ export function RoomsPage() {
                 </span>
               </div>
               {(editing?.kind === 'building' && editing.b?.id === b.id) || (editing?.kind === 'room' && editing.buildingId === b.id) ? form : null}
-              {own.length === 0 ? <p className="muted small">{t('rooms.none')}</p> : (
+              {!rooms.data ? null : own.length === 0 ? <p className="muted small">{t('rooms.none')}</p> : (
                 <table aria-label={b.name}>
                   <thead><tr><th>{t('rooms.room')}</th><th>{t('rooms.seats')}</th><th>{t('email.kind')}</th><th><span className="sr-only">{t('col.actions')}</span></th></tr></thead>
                   <tbody>

@@ -61,6 +61,7 @@
   "enum.TEACHER_UNASSIGNED": "Преподаватель снят",
   "enum.SECTION_CHANGED": "Группа изменена",
   "enum.SECTION_DELETED": "Группа удалена",
+  "enum.COURSE_CHANGED": "Курс изменён",
   "enum.COURSE_DELETED": "Курс удалён",
   "enum.BUILDING_DELETED": "Здание удалено",
   "enum.ROOM_DELETED": "Аудитория удалена",

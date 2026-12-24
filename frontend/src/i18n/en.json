@@ -61,6 +61,7 @@
   "enum.TEACHER_UNASSIGNED": "Teacher unassigned",
   "enum.SECTION_CHANGED": "Section changed",
   "enum.SECTION_DELETED": "Section deleted",
+  "enum.COURSE_CHANGED": "Course changed",
   "enum.COURSE_DELETED": "Course deleted",
   "enum.BUILDING_DELETED": "Building deleted",
   "enum.ROOM_DELETED": "Room deleted",

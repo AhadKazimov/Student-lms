@@ -66,6 +66,7 @@ export function SemestersPage() {
       <p className="muted small">{t('sem.rule')}</p>
       {editing?.kind === 'year' && !editing.y && form}
       {remove.isError && <p className="error" role="alert">{remove.error.message}</p>}
+      {semesters.isError && <p className="error" role="alert">{semesters.error.message}</p>}
       <QueryState query={years} empty={(d) => d.length === 0} emptyText={t('sem.noYears')}>
         {(list) => list.map((y) => {
           const own = (semesters.data ?? []).filter((s) => s.academicYearId === y.id)
@@ -80,7 +81,7 @@ export function SemestersPage() {
                 </span>
               </div>
               {(editing?.kind === 'year' && editing.y?.id === y.id) || (editing?.kind === 'semester' && editing.yearId === y.id) ? form : null}
-              {own.length === 0 ? <p className="muted small">{t('sem.none')}</p> : (
+              {!semesters.data ? null : own.length === 0 ? <p className="muted small">{t('sem.none')}</p> : (
                 <ul className="list plain">
                   {own.map((s) => (
                     <li key={s.id} className="row-between">

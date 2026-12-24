@@ -493,13 +493,14 @@ describe('attendance and transcript', () => {
   it('shows GPA, credits and courses', async () => {
     studentBackend({
       'GET /api/student/transcript': () => ok({ studentId: 1, cumulativeGpa: 3.25, totalCreditsCompleted: 12,
-        courses: [{ courseCode: 'CS101', courseName: 'Intro', credits: 3, sectionCode: 'A', finalGrade: 91.5, letterGrade: 'A' }] }),
+        courses: [{ courseCode: 'CS101', courseName: 'Intro', credits: 3, sectionCode: 'A', semester: 'Fall 2026', finalGrade: 91.5, letterGrade: 'A' }] }),
     })
     renderApp('/transcript')
 
     expect(await screen.findByText('3.25')).toBeInTheDocument()
     expect(screen.getByText('12')).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: '91.5' })).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: 'Fall 2026' })).toBeInTheDocument()
   })
 
   it('shows a dash, not a GPA of 0, before anything is graded', async () => {

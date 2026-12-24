@@ -129,6 +129,25 @@ class TranscriptServiceTest {
     }
 
     @Test
+    void oldestSemesterFirstAndEachCourseSaysWhenItWasTaken() {
+        Enrollment again = enrollment("CS101", 3, "85", "B");
+        Enrollment first = enrollment("CS101", 3, "40", "F");
+        again.getCourseSection().setSemester(semester("Spring 2027", java.time.LocalDate.of(2027, 2, 1)));
+        first.getCourseSection().setSemester(semester("Fall 2026", java.time.LocalDate.of(2026, 9, 1)));
+        givenEnrollments(again, first);
+
+        assertThat(service.getTranscriptByEmail(EMAIL).getCourses()).extracting(CourseGradeDetail::getSemester)
+                .containsExactly("Fall 2026", "Spring 2027");
+    }
+
+    private static com.educationalproject.studentlms.entity.Semester semester(String name, java.time.LocalDate start) {
+        var s = new com.educationalproject.studentlms.entity.Semester();
+        s.setName(name);
+        s.setStartDate(start);
+        return s;
+    }
+
+    @Test
     void courseDetailsAreFilledIn() {
         givenEnrollments(enrollment("CS101", 4, "91.25", "A"));
 

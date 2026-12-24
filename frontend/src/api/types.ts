@@ -215,6 +215,7 @@ export interface Transcript {
     courseName: string
     credits: number | null
     sectionCode: string
+    semester: string | null
     finalGrade: number | null
     letterGrade: string | null
   }[]

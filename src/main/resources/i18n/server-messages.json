@@ -97,6 +97,16 @@
    "ru": "Вы уже записаны в эту группу курса"
   },
   {
+   "en": "A building named {0} already exists",
+   "az": "{0} adlı bina artıq mövcuddur",
+   "ru": "Здание с названием {0} уже существует"
+  },
+  {
+   "en": "Room {0} already exists in {1}",
+   "az": "{1} binasında {0} otağı artıq mövcuddur",
+   "ru": "Аудитория {0} уже есть в здании {1}"
+  },
+  {
    "en": "An academic year named {0} already exists",
    "az": "{0} adlı tədris ili artıq mövcuddur",
    "ru": "Учебный год с названием {0} уже существует"

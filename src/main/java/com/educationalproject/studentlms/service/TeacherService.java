@@ -96,8 +96,8 @@ public class TeacherService {
         teacher.setUser(user);
         teacher.setDepartment(department);
         teacher.setSpecialization(specialization);
-        teacher.setAcademicTitle(request.getAcademicTitle());
-        teacher.setOfficeNumber(request.getOfficeNumber());
+        teacher.setAcademicTitle(InputValidation.optionalText(request.getAcademicTitle(), "academicTitle", 100));
+        teacher.setOfficeNumber(InputValidation.optionalText(request.getOfficeNumber(), "officeNumber", 50));
         teacher = teacherRepository.save(teacher);
         audit.record(event("ACCOUNT_CREATED", "user", user.getId()).subject(user)
                 .after(values("role", "TEACHER", "email", user.getEmail(), "teacherId", teacher.getId())));

@@ -54,8 +54,16 @@ public class TranscriptService {
         studentRepository.save(student);
     }
 
+    /** By semester, then course code. */
+    private static final java.util.Comparator<Enrollment> OLDEST_FIRST = java.util.Comparator
+            .comparing((Enrollment e) -> e.getCourseSection().getSemester() == null ? null
+                            : e.getCourseSection().getSemester().getStartDate(),
+                    java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder()))
+            .thenComparing(e -> e.getCourseSection().getCourse().getCourseCode());
+
     private TranscriptResponse buildTranscript(Student student) {
-        List<Enrollment> enrollments = enrollmentRepository.findByStudentId(student.getId());
+        List<Enrollment> enrollments = enrollmentRepository.findByStudentId(student.getId()).stream()
+                .sorted(OLDEST_FIRST).toList();
 
         List<CourseGradeDetail> courses = new ArrayList<>();
         BigDecimal totalGradePoints = BigDecimal.ZERO;
@@ -77,6 +85,8 @@ public class TranscriptService {
             detail.setCourseName(course.getCourseName());
             detail.setCredits(credits);
             detail.setSectionCode(enrollment.getCourseSection().getSectionCode());
+            detail.setSemester(enrollment.getCourseSection().getSemester() == null ? null
+                    : enrollment.getCourseSection().getSemester().getName());
             detail.setFinalGrade(enrollment.getFinalGrade());
             detail.setLetterGrade(enrollment.getLetterGrade());
             courses.add(detail);

@@ -17,4 +17,6 @@ public interface ClassroomRepository extends JpaRepository<Classroom, Integer> {
     Optional<Classroom> findByIdForUpdate(@Param("id") Integer id);
 
     boolean existsByBuildingId(Integer buildingId);
+
+    boolean existsByBuildingIdAndRoomNumberIgnoreCase(Integer buildingId, String roomNumber);
 }

@@ -17,12 +17,13 @@ export function TranscriptPage() {
             </div>
             {tr.courses.length === 0 ? <p className="muted">{t('transcript.empty')}</p> : (
               <table aria-label={t('menu.transcript')}>
-                <thead><tr><th>{t('col.course')}</th><th>{t('col.section')}</th><th>{t('col.credits')}</th><th>{t('col.grade')}</th><th>{t('col.letter')}</th></tr></thead>
+                <thead><tr><th>{t('col.course')}</th><th>{t('col.section')}</th><th>{t('field.semester')}</th><th>{t('col.credits')}</th><th>{t('col.grade')}</th><th>{t('col.letter')}</th></tr></thead>
                 <tbody>
                   {tr.courses.map((c) => (
-                    <tr key={`${c.courseCode}-${c.sectionCode}`}>
+                    <tr key={`${c.courseCode}-${c.sectionCode}-${c.semester}`}>
                       <td><strong>{c.courseCode}</strong> {c.courseName}</td>
                       <td>{c.sectionCode}</td>
+                      <td>{c.semester ?? '–'}</td>
                       <td>{c.credits ?? '–'}</td>
                       <td>{num(c.finalGrade)}</td>
                       <td><strong>{c.letterGrade ?? '–'}</strong></td>

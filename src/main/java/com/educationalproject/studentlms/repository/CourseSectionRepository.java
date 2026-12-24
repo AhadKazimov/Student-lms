@@ -42,9 +42,9 @@ public interface CourseSectionRepository extends JpaRepository<CourseSection, In
               and (:teacherId is null or exists (select 1 from TeacherCourseSection t
                                                   where t.courseSection = cs and t.teacher.id = :teacherId))
               and (:query is null
-                   or lower(c.courseCode) like lower(concat('%', :query, '%'))
-                   or lower(c.courseName) like lower(concat('%', :query, '%'))
-                   or lower(concat(c.courseCode, '-', cs.sectionCode)) like lower(concat('%', :query, '%')))
+                   or locate(lower(:query), lower(c.courseCode)) > 0
+                   or locate(lower(:query), lower(c.courseName)) > 0
+                   or locate(lower(:query), lower(concat(c.courseCode, '-', cs.sectionCode))) > 0)
             order by s.startDate desc, s.id desc, c.courseCode, cs.sectionCode, cs.id
             """, countQuery = """
             select count(cs) from CourseSection cs
@@ -55,9 +55,9 @@ public interface CourseSectionRepository extends JpaRepository<CourseSection, In
               and (:teacherId is null or exists (select 1 from TeacherCourseSection t
                                                   where t.courseSection = cs and t.teacher.id = :teacherId))
               and (:query is null
-                   or lower(c.courseCode) like lower(concat('%', :query, '%'))
-                   or lower(c.courseName) like lower(concat('%', :query, '%'))
-                   or lower(concat(c.courseCode, '-', cs.sectionCode)) like lower(concat('%', :query, '%')))
+                   or locate(lower(:query), lower(c.courseCode)) > 0
+                   or locate(lower(:query), lower(c.courseName)) > 0
+                   or locate(lower(:query), lower(concat(c.courseCode, '-', cs.sectionCode))) > 0)
             """)
     Page<CourseSection> searchForAdmin(@Param("semesterId") Integer semesterId, @Param("courseId") Integer courseId,
                                        @Param("teacherId") Integer teacherId, @Param("query") String query,
@@ -84,8 +84,8 @@ public interface CourseSectionRepository extends JpaRepository<CourseSection, In
             where upper(cs.status) = 'ACTIVE'
               and (:semesterId is null or s.id = :semesterId)
               and (:query is null
-                   or lower(c.courseCode) like lower(concat('%', :query, '%'))
-                   or lower(c.courseName) like lower(concat('%', :query, '%')))
+                   or locate(lower(:query), lower(c.courseCode)) > 0
+                   or locate(lower(:query), lower(c.courseName)) > 0)
               and (:joinableBy is null or (
                    cs.gradesSubmittedAt is null
                    and (cs.capacity is null or cs.capacity >
@@ -111,8 +111,8 @@ public interface CourseSectionRepository extends JpaRepository<CourseSection, In
             where upper(cs.status) = 'ACTIVE'
               and (:semesterId is null or s.id = :semesterId)
               and (:query is null
-                   or lower(c.courseCode) like lower(concat('%', :query, '%'))
-                   or lower(c.courseName) like lower(concat('%', :query, '%')))
+                   or locate(lower(:query), lower(c.courseCode)) > 0
+                   or locate(lower(:query), lower(c.courseName)) > 0)
               and (:joinableBy is null or (
                    cs.gradesSubmittedAt is null
                    and (cs.capacity is null or cs.capacity >
@@ -136,6 +136,8 @@ public interface CourseSectionRepository extends JpaRepository<CourseSection, In
                                    Pageable pageable);
 
     boolean existsByCourseId(Integer courseId);
+
+    boolean existsByCourseIdAndSemesterIdAndSectionCodeIgnoreCase(Integer courseId, Integer semesterId, String sectionCode);
 
     boolean existsBySemesterId(Integer semesterId);
 }

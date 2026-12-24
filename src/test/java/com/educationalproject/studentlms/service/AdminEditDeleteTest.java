@@ -60,6 +60,7 @@ class AdminEditDeleteTest {
     @Mock AuditService audit;
     @Mock DropNotice dropNotice;
     @Mock WaitlistService waitlist;
+    @Mock TranscriptService transcripts;
     @InjectMocks AdminAcademicService service;
 
     Course course;
@@ -84,6 +85,7 @@ class AdminEditDeleteTest {
         section = new CourseSection();
         section.setId(5);
         section.setSectionCode("A");
+        section.setCourse(course);
         section.setSemester(fall);
         section.setCapacity(30);
         section.setStatus("ACTIVE");

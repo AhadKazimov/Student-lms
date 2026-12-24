@@ -48,7 +48,7 @@ export function CoursesPage() {
                       { name: 'departmentId', label: t('field.department'), type: 'select', required: true,
                         options: (depts.data ?? []).map((d) => ({ value: String(d.id), label: `${d.name} (${d.code})` })) },
                       { name: 'courseName', label: t('field.name'), required: true, wide: true, maxLength: 150 },
-                      { name: 'credits', label: t('col.credits'), type: 'number', min: 0 },
+                      { name: 'credits', label: t('col.credits'), type: 'number', required: true, min: 0 },
                       { name: 'description', label: t('field.description'), type: 'textarea', maxLength: 10_000 },
                     ]}
                     check={(v) => v.credits !== '' && !(Number(v.credits) >= 0 && Number(v.credits) <= 30) ? t('acourses.creditsRange') : null}

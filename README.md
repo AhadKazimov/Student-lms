@@ -288,7 +288,7 @@ A registrar (`REGISTRAR`) may use these too, except the admin-only ones listed u
 | GET | `/api/admin/students` | | All students |
 | GET | `/api/admin/students/{id}` | | One student with details |
 | GET | `/api/admin/students/{id}/enrollments` | | Every section the student is or was in, newest semester first |
-| GET | `/api/admin/students/{id}/transcript` | | Read only: counts submitted sections only |
+| GET | `/api/admin/students/{id}/transcript` | | Read only: counts submitted sections only, oldest semester first |
 | GET | `/api/admin/teachers` | | All current teachers (accounts moved to another role are left out) |
 | GET | `/api/admin/teachers/{id}/feedback` | | Ratings and comments (student not shown) |
 | GET | `/api/admin/departments` | | Id, code, name |
@@ -309,12 +309,12 @@ A registrar (`REGISTRAR`) may use these too, except the admin-only ones listed u
 | PUT | `/api/admin/semesters/{id}` | same as create | Same rules |
 | DELETE | `/api/admin/semesters/{id}` | | Only a semester with no sections and no transcript rows |
 | POST | `/api/admin/courses` | `departmentId`, `courseCode`, `courseName`, `description`, `credits` | Code stored uppercase and must be unique; credits 0–30 |
-| POST | `/api/admin/course-sections` | `courseId`, `semesterId`, `sectionCode`, optional `capacity` | New sections are `ACTIVE`; no capacity = no limit |
+| POST | `/api/admin/course-sections` | `courseId`, `semesterId`, `sectionCode`, optional `capacity` | New sections are `ACTIVE`; no capacity = no limit. The code must be new for that course and semester |
 | POST | `/api/admin/assign-teacher` | `teacherId`, `courseSectionId` | Rejected if the teacher already has a class at those times |
-| POST | `/api/admin/buildings` | `name`, optional `address` | |
-| POST | `/api/admin/classrooms` | `buildingId`, `roomNumber`, optional `capacity`, `roomType` | |
+| POST | `/api/admin/buildings` | `name`, optional `address` | Name must be unique |
+| POST | `/api/admin/classrooms` | `buildingId`, `roomNumber`, optional `capacity`, `roomType` | Room number must be unique within the building |
 | POST | `/api/admin/class-schedules` | `courseSectionId`, `classroomId`, `dayOfWeek`, `startTime`, `endTime` | See [Timetable rules](#timetable) |
-| PUT | `/api/admin/courses/{id}` | same as create | Code must stay unique. Changing credits changes the GPAs that use this course |
+| PUT | `/api/admin/courses/{id}` | same as create | Code must stay unique. Changing credits updates the GPAs that use this course. Changes to the code, name or credits are in the audit log |
 | DELETE | `/api/admin/courses/{id}` | | Only a course with no sections |
 | PUT | `/api/admin/course-sections/{id}` | `sectionCode`, optional `capacity`, `status` | `status`: `ACTIVE` (open), `CLOSED` (no new enrollments), `CANCELLED`. Capacity cannot go below the number enrolled. Course and semester cannot change. A cancelled section gives up its rooms and hours, and comes back only while they are free; it asks about students like [the timetable](#timetable) |
 | DELETE | `/api/admin/course-sections/{id}` | | Only an empty section (see [Deleting](#deleting)) |
@@ -593,7 +593,7 @@ Back-to-back classes (one ends at 10:30, the next starts at 10:30) are fine. Ass
 .\mvnw.cmd test
 ```
 
-Backend: 660 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-eight test classes need MySQL running with the settings above:
+Backend: 664 tests. They also run on GitHub for every push and pull request (see the badge at the top), against a fresh, empty MySQL that the migrations build. Almost all use mocks and need no database. Twenty-eight test classes need MySQL running with the settings above:
 - `StudentLmsApplicationTests`, `ApiDocsTest` and `FrontendServingTest` start the whole app against `lms_db`.
 - `SchemaSnapshotTest` checks that every migration is applied and that the database has exactly the tables, columns, indexes and foreign keys of `db/schema.sql`. It loads `schema.sql` into a scratch database (`lms_schema_check`) to compare and drops it afterwards.
 - `ClassScheduleRepositoryDbTest`, `StudentTimetableQueriesDbTest`, `AdminCatalogServiceDbTest`, `StudentCourseServiceDbTest`, `TeacherWorkspaceDbTest`, `AdminTermDbTest`, `RoleChangeDbTest`, `RegistrarAccessTest`, `ServerLanguageTest`, `AuditDbTest`, `GradeSubmissionDbTest`, `PagingDbTest`, `VersionDbTest`, `MessageFeaturesDbTest`, `SampleDataDbTest`, `ImportDbTest`, `EmailDbTest` and `SsoDbTest` run the timetable, clash, attendance, admin, term, student, teacher, audit log, grade-submission, paging, version, import, email and Microsoft sign-in checks for real (`EmailDbTest` turns email on and uses a fake mail server, and `SsoDbTest` simulates Microsoft's replies, so neither needs the real service). Each test runs in a transaction that is rolled back, so it leaves no data behind (except `VersionDbTest`'s race of two real transactions and `ImportDbTest`, whose check always runs in its own transaction: they commit data marked with a random tag and delete it afterwards). `EnrollmentRulesDbTest` checks that a student cannot be in two sections of one course or two classes at once in a semester. `WaitlistDbTest` checks who may join a waitlist, the order, and that a drop or more capacity enrolls the first in line who still fits. `EnrollmentRaceDbTest` runs two real enrollments at the same moment for a section's last place and checks only one gets in. `AuditTransactionTest` checks that an audit entry cannot be written outside the transaction of its change, and `AuditCoverageDbTest` that every other logged action writes exactly one entry. `NotificationsTest` checks that an email cannot be queued outside a transaction and that nothing is queued or sent while email is off.

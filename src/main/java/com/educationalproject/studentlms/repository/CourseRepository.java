@@ -17,14 +17,14 @@ public interface CourseRepository extends JpaRepository<Course, Integer> {
     @Query(value = """
             select c from Course c join fetch c.department
             where :query is null
-               or lower(c.courseCode) like lower(concat('%', :query, '%'))
-               or lower(c.courseName) like lower(concat('%', :query, '%'))
+               or locate(lower(:query), lower(c.courseCode)) > 0
+               or locate(lower(:query), lower(c.courseName)) > 0
             order by c.courseCode, c.id
             """, countQuery = """
             select count(c) from Course c
             where :query is null
-               or lower(c.courseCode) like lower(concat('%', :query, '%'))
-               or lower(c.courseName) like lower(concat('%', :query, '%'))
+               or locate(lower(:query), lower(c.courseCode)) > 0
+               or locate(lower(:query), lower(c.courseName)) > 0
             """)
     Page<Course> searchForAdmin(@Param("query") String query, Pageable pageable);
 }

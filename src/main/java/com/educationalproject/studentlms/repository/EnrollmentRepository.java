@@ -37,6 +37,14 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Integer>
     long countUnfinishedByStudentId(@Param("studentId") Integer studentId);
     boolean existsByStudentIdAndCourseSectionId(Integer studentId, Integer courseSectionId);
     List<Enrollment> findByStudentId(Integer studentId);
+
+    /** Everyone whose GPA may count this course: they were in a section of it whose final grades are submitted. */
+    @Query("""
+            select distinct e.student from Enrollment e
+            where e.courseSection.course.id = :courseId and e.courseSection.gradesSubmittedAt is not null
+            """)
+    List<com.educationalproject.studentlms.entity.Student> findStudentsGradedInCourse(@Param("courseId") Integer courseId);
+
     Optional<Enrollment> findByStudentIdAndCourseSectionId(Integer studentId, Integer courseSectionId);
     /**
      * For a capacity check after locking the section (findByIdForUpdate), call this in a READ COMMITTED

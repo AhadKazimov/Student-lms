@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Runs the admin lists against the configured MySQL database with fresh test data.
@@ -85,6 +86,85 @@ class AdminCatalogServiceDbTest {
         assertThat(v.enrolled()).isEqualTo(2);
         assertThat(v.status()).isEqualTo("ACTIVE");
         assertThat(v.teachers()).containsExactly(new TeacherRef(t.getId(), "Test Huseynova"));
+    }
+
+    @Test
+    void sameSectionRoomOrBuildingTwiceIsRefused() {
+        CourseSection a = section(cs, fall, "A", null);
+        section(cs, fall, "B", null);
+        flushAndClear();
+
+        var again = new com.educationalproject.studentlms.dto.CourseSectionRequest();
+        again.setCourseId(cs.getId());
+        again.setSemesterId(fall.getId());
+        again.setSectionCode("b");
+        assertThatThrownBy(() -> academic.createCourseSection(again))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("already exists in Fall " + tag);
+        again.setSemesterId(spring.getId());
+        assertThat(academic.createCourseSection(again)).isNotNull();
+
+        var rename = new com.educationalproject.studentlms.dto.UpdateSectionRequest();
+        rename.setSectionCode("B");
+        rename.setStatus("ACTIVE");
+        rename.setVersion(a.getVersion());
+        assertThatThrownBy(() -> academic.updateSection(a.getId(), rename))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("already exists");
+        rename.setSectionCode("a"); // its own code, written differently
+        academic.updateSection(a.getId(), rename);
+
+        var room = new com.educationalproject.studentlms.dto.ClassroomRequest();
+        room.setBuildingId(building.getId());
+        room.setRoomNumber("r1");
+        assertThatThrownBy(() -> academic.createClassroom(room))
+                .isInstanceOf(IllegalStateException.class).hasMessage("Room r1 already exists in Bldg " + tag);
+        room.setRoomNumber("R1");
+        room.setVersion(em.find(Classroom.class, r2.getId()).getVersion());
+        assertThatThrownBy(() -> academic.updateClassroom(r2.getId(), room)).isInstanceOf(IllegalStateException.class);
+
+        var hall = new com.educationalproject.studentlms.dto.BuildingRequest();
+        hall.setName("BLDG " + tag);
+        assertThatThrownBy(() -> academic.createBuilding(hall))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("already exists");
+    }
+
+    @Test
+    void newCreditsUpdateTheSavedGpa() {
+        CourseSection a = section(cs, fall, "A", null);
+        CourseSection b = section(ma, fall, "A", null);
+        a.setGradesSubmittedAt(java.time.LocalDateTime.of(2027, 1, 20, 12, 0));
+        b.setGradesSubmittedAt(java.time.LocalDateTime.of(2027, 1, 20, 12, 0));
+        Student s = student("gpa");
+        enroll(s, a, "ACTIVE");
+        enroll(s, b, "ACTIVE");
+        em.flush();
+        em.createQuery("update Enrollment e set e.finalGrade = 95, e.letterGrade = 'A' where e.courseSection = :a")
+                .setParameter("a", a).executeUpdate();
+        em.createQuery("update Enrollment e set e.finalGrade = 75, e.letterGrade = 'C' where e.courseSection = :b")
+                .setParameter("b", b).executeUpdate();
+        em.createQuery("update Course c set c.credits = 3 where c in (:list)")
+                .setParameter("list", List.of(cs, ma)).executeUpdate();
+        em.clear();
+
+        Course fresh = em.find(Course.class, cs.getId());
+        var change = new com.educationalproject.studentlms.dto.CourseRequest();
+        change.setDepartmentId(dept.getId());
+        change.setCourseCode(fresh.getCourseCode());
+        change.setCourseName(fresh.getCourseName());
+        change.setCredits(9);
+        change.setVersion(fresh.getVersion());
+        academic.updateCourse(cs.getId(), change);
+        flushAndClear();
+
+        // (4 x 9 + 2 x 3) / 12
+        assertThat(em.find(Student.class, s.getId()).getCurrentGpa()).isEqualByComparingTo("3.50");
+    }
+
+    @Test
+    void searchTakesPercentAndUnderscoreLiterally() {
+        assertThat(catalog.courses("T" + tag + "%", null, null).total()).isZero();
+        assertThat(catalog.courses("T" + tag + "_S", null, null).total()).isZero();
+        assertThat(catalog.courses("t" + tag + "cs", null, null).total()).isEqualTo(1);
+        assertThat(catalog.users(null, "%", null, null).total()).isZero();
     }
 
     @Test

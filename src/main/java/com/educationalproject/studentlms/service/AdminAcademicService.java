@@ -46,6 +46,7 @@ public class AdminAcademicService {
     private final AuditService audit;
     private final DropNotice dropNotice;
     private final WaitlistService waitlist;
+    private final TranscriptService transcripts;
 
     public AdminAcademicService(CourseRepository courseRepository,
                                 DepartmentRepository departmentRepository,
@@ -65,7 +66,9 @@ public class AdminAcademicService {
                                 AttendanceRepository attendanceRepository,
                                 AuditService audit,
                                 DropNotice dropNotice,
-                                WaitlistService waitlist) {
+                                WaitlistService waitlist,
+                                TranscriptService transcripts) {
+        this.transcripts = transcripts;
         this.dropNotice = dropNotice;
         this.waitlist = waitlist;
         this.audit = audit;
@@ -123,6 +126,7 @@ public class AdminAcademicService {
                 .orElseThrow(() -> new IllegalArgumentException("Course not found: " + request.getCourseId()));
         Semester semester = semesterRepository.findById(request.getSemesterId())
                 .orElseThrow(() -> new IllegalArgumentException("Semester not found: " + request.getSemesterId()));
+        requireNewSectionCode(course, semester, sectionCode);
 
         CourseSection section = new CourseSection();
         section.setCourse(course);
@@ -174,6 +178,7 @@ public class AdminAcademicService {
     @Transactional
     public Integer createBuilding(BuildingRequest request) {
         String name = InputValidation.requireText(request.getName(), "name", 100);
+        requireNewBuildingName(name);
 
         Building building = new Building();
         building.setName(name);
@@ -190,6 +195,7 @@ public class AdminAcademicService {
 
         Building building = buildingRepository.findById(request.getBuildingId())
                 .orElseThrow(() -> new IllegalArgumentException("Building not found: " + request.getBuildingId()));
+        requireNewRoomNumber(building, roomNumber);
 
         Classroom classroom = new Classroom();
         classroom.setBuilding(building);
@@ -198,6 +204,26 @@ public class AdminAcademicService {
         classroom.setRoomType(InputValidation.optionalText(request.getRoomType(), "roomType", 50));
         classroom = classroomRepository.save(classroom);
         return classroom.getId();
+    }
+
+    private void requireNewSectionCode(Course course, Semester semester, String code) {
+        if (courseSectionRepository.existsByCourseIdAndSemesterIdAndSectionCodeIgnoreCase(
+                course.getId(), semester.getId(), code)) {
+            throw new IllegalStateException("Section " + code + " of " + course.getCourseCode()
+                    + " already exists in " + semester.getName() + ".");
+        }
+    }
+
+    private void requireNewBuildingName(String name) {
+        if (buildingRepository.existsByNameIgnoreCase(name)) {
+            throw new IllegalStateException("A building named " + name + " already exists");
+        }
+    }
+
+    private void requireNewRoomNumber(Building building, String roomNumber) {
+        if (classroomRepository.existsByBuildingIdAndRoomNumberIgnoreCase(building.getId(), roomNumber)) {
+            throw new IllegalStateException("Room " + roomNumber + " already exists in " + building.getName());
+        }
     }
 
     // READ COMMITTED: after waiting for the locks, the clash checks must see classes booked meanwhile.
@@ -254,12 +280,21 @@ public class AdminAcademicService {
         Department department = departmentRepository.findById(request.getDepartmentId())
                 .orElseThrow(() -> new IllegalArgumentException("Department not found: " + request.getDepartmentId()));
 
+        var before = values("courseCode", course.getCourseCode(), "courseName", course.getCourseName(),
+                "credits", course.getCredits());
         course.setDepartment(department);
         course.setCourseCode(courseCode);
         course.setCourseName(courseName);
         course.setDescription(InputValidation.optionalText(request.getDescription(), "description", InputValidation.MAX_COMMENT));
         course.setCredits(request.getCredits());
         courseRepository.save(course);
+        var after = values("courseCode", courseCode, "courseName", courseName, "credits", request.getCredits());
+        if (AuditService.differs(before, after)) {
+            audit.record(event("COURSE_CHANGED", "course", id).before(before).after(after));
+        }
+        if (!java.util.Objects.equals(before.get("credits"), request.getCredits())) {
+            enrollmentRepository.findStudentsGradedInCourse(id).forEach(transcripts::saveGpa);
+        }
     }
 
     /** Only a course with no sections can be deleted. */
@@ -311,6 +346,10 @@ public class AdminAcademicService {
             if (!request.isAllowStudentClashes()) {
                 warnOfStudentClashes(busy);
             }
+        }
+        // Only a new code is checked, so a section that already shares its code can still be edited.
+        if (!sectionCode.equalsIgnoreCase(section.getSectionCode())) {
+            requireNewSectionCode(section.getCourse(), section.getSemester(), sectionCode);
         }
         var before = values("sectionCode", section.getSectionCode(), "capacity", section.getCapacity(),
                 "status", section.getStatus());
@@ -371,7 +410,11 @@ public class AdminAcademicService {
         Building building = buildingRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Building not found: " + id));
         com.educationalproject.studentlms.util.Versions.check(building.getVersion(), request.getVersion());
-        building.setName(InputValidation.requireText(request.getName(), "name", 100));
+        String name = InputValidation.requireText(request.getName(), "name", 100);
+        if (!name.equalsIgnoreCase(building.getName())) {
+            requireNewBuildingName(name);
+        }
+        building.setName(name);
         building.setAddress(InputValidation.optionalText(request.getAddress(), "address", 255));
         buildingRepository.save(building);
     }
@@ -396,7 +439,11 @@ public class AdminAcademicService {
         if (request.getBuildingId() != null && !request.getBuildingId().equals(classroom.getBuilding().getId())) {
             throw new IllegalArgumentException("buildingId cannot be changed; create a new classroom instead");
         }
-        classroom.setRoomNumber(InputValidation.requireText(request.getRoomNumber(), "roomNumber", 30));
+        String roomNumber = InputValidation.requireText(request.getRoomNumber(), "roomNumber", 30);
+        if (!roomNumber.equalsIgnoreCase(classroom.getRoomNumber())) {
+            requireNewRoomNumber(classroom.getBuilding(), roomNumber);
+        }
+        classroom.setRoomNumber(roomNumber);
         InputValidation.optionalRange(request.getCapacity(), "capacity", 1, 10_000);
         classroom.setCapacity(request.getCapacity());
         classroom.setRoomType(InputValidation.optionalText(request.getRoomType(), "roomType", 50));
