@@ -71,7 +71,7 @@ export function AuditPage() {
       <QueryState query={audit}>
         {(result) => result.items.length === 0 ? <p className="muted">{result.total > 0 ? t('audit.noneOnPage') : t('audit.none')}</p> : (
           <>
-            <table aria-label={t('menu.audit')}>
+            <table className="wide" aria-label={t('menu.audit')}>
               <thead><tr><th>{t('audit.when')}</th><th>{t('audit.who')}</th><th>{t('audit.what')}</th><th>{t('col.section')}</th><th>{t('audit.change')}</th></tr></thead>
               <tbody>{result.items.map((e) => <Row key={e.id} e={e} />)}</tbody>
             </table>

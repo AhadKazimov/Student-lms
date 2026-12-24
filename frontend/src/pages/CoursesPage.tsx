@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { useEnrollments } from '../api/queries'
 import type { MyEnrollment } from '../api/types'
+import { CourseCover } from '../components/CourseCover'
 import { QueryState } from '../components/QueryState'
 import { label, num } from '../lib/format'
 import { t, tn } from '../i18n'
@@ -34,6 +35,7 @@ function CourseCard({ e }: { e: MyEnrollment }) {
   const inactive = e.status !== 'ACTIVE'
   return (
     <Link to={`/courses/${e.courseSectionId}`} className={`card course-card${inactive ? ' dim' : ''}`}>
+      <CourseCover code={e.courseCode} />
       <div className="row-between">
         <strong>{e.courseCode}</strong>
         <span className={`status status-${e.status.toLowerCase()}`}>{label(e.status)}</span>

@@ -41,7 +41,7 @@ export function StudentsTab({ sectionId, locked }: { sectionId: number; locked: 
           {submit.isError && <p className="error" role="alert">{submit.error.message}</p>}
           {submit.isSuccess && <p className="ok-text" role="status">{tn('students.submitted', submit.data.grades.length)}</p>}
           {calc.isSuccess && <p className="ok-text" role="status">{tn('students.saved', calc.data.length)}</p>}
-          <table aria-label={t('tab.students')}>
+          <table className="wide" aria-label={t('tab.students')}>
             <thead><tr><th>{t('col.student')}</th><th>{t('col.number')}</th><th>{t('login.email')}</th><th>{t('col.status')}</th><th>{t('students.absences')}</th><th>{t('course.soFar')}</th><th>{t('col.finalGrade')}</th></tr></thead>
             <tbody>
               {list.map((s) => (

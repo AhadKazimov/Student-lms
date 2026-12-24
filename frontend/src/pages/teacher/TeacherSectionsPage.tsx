@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { useTeacherSections } from '../../api/teacherApi'
+import { CourseCover } from '../../components/CourseCover'
 import { QueryState } from '../../components/QueryState'
 import { dayName, label, time } from '../../lib/format'
 import { t, tn } from '../../i18n'
@@ -17,6 +18,7 @@ export function TeacherSectionsPage() {
               {list.filter((s) => s.semester === sem).map((s) => (
                 <Link key={s.courseSectionId} to={`/sections/${s.courseSectionId}`}
                       className={`card course-card${s.status === 'CANCELLED' ? ' dim' : ''}`}>
+                  <CourseCover code={s.courseCode} />
                   <div className="row-between">
                     <strong>{s.courseCode} <span className="muted">{t('common.sectionCode', { code: s.sectionCode })}</span></strong>
                     {s.status && <span className={`status status-${s.status.toLowerCase()}`}>{label(s.status)}</span>}

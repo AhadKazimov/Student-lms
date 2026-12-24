@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { apiDay, clashesWith, date, dayIndex, dayName, gradedSoFar, label, num, overlaps, parseLocal, time } from './format'
+import { setLanguage } from '../i18n'
+import { apiDay, clashesWith, date, dateTime, dayIndex, dayName, gradedSoFar, label, num, overlaps, parseLocal, time } from './format'
 
 describe('format helpers', () => {
   it('orders days Monday first and unknown last', () => {
@@ -27,6 +28,17 @@ describe('format helpers', () => {
     expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()]).toEqual([2026, 9, 15, 23, 59])
     expect(parseLocal('2026-09-07').getDate()).toBe(7)
     expect(date('2026-09-07')).toContain('2026')
+  })
+
+  it('writes Azerbaijani months by name, which Chrome cannot', () => {
+    setLanguage('az')
+    try {
+      expect(date('2026-12-24')).toBe('24 dek 2026')
+      expect(dateTime('2027-01-12T23:59:00')).toBe('12 yan 2027, 23:59')
+    } finally {
+      setLanguage('en')
+      localStorage.removeItem('lms.lang')
+    }
   })
 
   it('turns codes into words', () => {

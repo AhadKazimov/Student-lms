@@ -566,7 +566,7 @@ The login page then shows **Sign in with Microsoft**. How it works:
 ### Languages
 
 The web app, the server's messages and the emails come in English, Azerbaijani and Russian.
-- **Screens:** the language buttons at the bottom of the side menu and on the login page. The pick is remembered in the browser; without one, the browser's own language is used if it is one of the three, else English. The texts are in `frontend/src/i18n/en.json`, `az.json` and `ru.json`, one file per language with the same keys (a test checks that none is missing).
+- **Screens:** the language buttons in the bar at the top and on the login page. The pick is remembered in the browser; without one, the browser's own language is used if it is one of the three, else English. The texts are in `frontend/src/i18n/en.json`, `az.json` and `ru.json`, one file per language with the same keys (a test checks that none is missing).
 - **Server messages** (errors, import problems): the services write them in English, and they are translated on their way out by matching them against `src/main/resources/i18n/server-messages.json`, which has each message with its translations; `{0}`, `{1}` are the values filled in (a name, a number), and `words` translates values such as statuses and roles. A message not in the file is sent in English.
 - **Emails** are written in each person's language: the one they last picked in the web app (saved to their account), English until they pick one. One change can so email each student of a section in their own language.
 
@@ -639,7 +639,7 @@ scripts/
 frontend/src/
   api/           the API client (token, errors) and endpoint functions
   auth/          login state and the route guard
-  components/    the layout (header, menu)
+  components/    the layout (top bar, menu)
   pages/         one file per screen
   test/          test helpers: a fake backend and an app renderer
 frontend/e2e/    browser tests of the whole app

@@ -175,7 +175,7 @@ function Enrollments({ sectionId, open }: { sectionId: number; open: boolean }) 
       <QueryState query={list} empty={(d) => d.total === 0} emptyText={t('asp.nobody')}>
         {({ items: rows, total, size }) => (
           <>
-          <table aria-label={t('asp.enrollments')}>
+          <table className="wide" aria-label={t('asp.enrollments')}>
             <thead><tr><th>{t('col.student')}</th><th>{t('login.email')}</th><th>{t('asp.enrolledOn')}</th><th>{t('col.status')}</th><th>{t('col.finalGrade')}</th><th><span className="sr-only">{t('col.actions')}</span></th></tr></thead>
             <tbody>
               {rows.map((e) => (

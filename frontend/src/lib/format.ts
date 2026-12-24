@@ -35,14 +35,29 @@ export function parseLocal(value: string): Date {
   return new Date(y, m - 1, day, h || 0, min || 0, Math.floor(s || 0))
 }
 
+const AZ_MONTHS = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avq', 'sen', 'okt', 'noy', 'dek']
+
+/** "Dec 24, 2026". Written here for Azerbaijani, as Chrome does not know its months and would show "2026 M12 24". */
+export function shortDate(d: Date): string {
+  return locale().startsWith('az')
+    ? `${d.getDate()} ${AZ_MONTHS[d.getMonth()]} ${d.getFullYear()}`
+    : d.toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+/** "11:59 PM" or "23:59", as the language writes it. */
+export function clockTime(d: Date): string {
+  return d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
+}
+
 export function date(value: string | null | undefined): string {
-  if (!value) return ''
-  return parseLocal(value).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })
+  return value ? shortDate(parseLocal(value)) : ''
 }
 
 export function dateTime(value: string | null | undefined): string {
   if (!value) return ''
-  return parseLocal(value).toLocaleString(locale(), {
+  const d = parseLocal(value)
+  if (locale().startsWith('az')) return `${shortDate(d)}, ${clockTime(d)}`
+  return d.toLocaleString(locale(), {
     day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
   })
 }

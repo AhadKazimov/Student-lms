@@ -46,6 +46,7 @@ export function LoginPage() {
     <main className="login">
       <LanguagePicker />
       <form className="card login-card" onSubmit={onSubmit} noValidate>
+        <img className="login-logo" src="/favicon.svg" alt="" width="48" height="48" />
         <h1>Student LMS</h1>
         <p className="muted">{t('login.intro')}</p>
         {expired && !error && (

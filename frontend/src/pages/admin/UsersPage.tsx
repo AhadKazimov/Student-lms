@@ -78,7 +78,7 @@ export function UsersPage() {
       <QueryState query={users} empty={(d) => d.total === 0} emptyText={t('users.nobody')}>
         {({ items: list, total, size }) => (
           <>
-          <table aria-label={t('menu.users')}>
+          <table className="wide" aria-label={t('menu.users')}>
             <thead><tr><th>{t('field.name')}</th><th>{t('login.email')}</th><th>{t('users.role')}</th><th>{t('col.number')}</th><th>{t('account.title')}</th><th><span className="sr-only">{t('col.actions')}</span></th></tr></thead>
             <tbody>{list.map((u) => <UserRow key={u.id} u={u} />)}</tbody>
           </table>
