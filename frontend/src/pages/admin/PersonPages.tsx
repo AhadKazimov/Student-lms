@@ -61,7 +61,7 @@ export function AdminStudentPage() {
                 <tbody>
                   {tr.courses.map((c) => (
                     <tr key={`${c.courseCode}-${c.sectionCode}-${c.semester}`}>
-                      <td><strong>{c.courseCode}</strong> {c.courseName}</td><td>{c.sectionCode}</td><td>{c.semester ?? '–'}</td>
+                      <td><strong>{c.courseCode}</strong> {c.courseName}{!c.counted && <div className="muted small">{t('transcript.notCounted')}</div>}</td><td>{c.sectionCode}</td><td>{c.semester ?? '–'}</td>
                       <td>{c.credits ?? '–'}</td><td>{num(c.finalGrade)}</td><td><strong>{c.letterGrade ?? '–'}</strong></td>
                     </tr>
                   ))}

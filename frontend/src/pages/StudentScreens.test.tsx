@@ -493,7 +493,8 @@ describe('attendance and transcript', () => {
   it('shows GPA, credits and courses', async () => {
     studentBackend({
       'GET /api/student/transcript': () => ok({ studentId: 1, cumulativeGpa: 3.25, totalCreditsCompleted: 12,
-        courses: [{ courseCode: 'CS101', courseName: 'Intro', credits: 3, sectionCode: 'A', semester: 'Fall 2026', finalGrade: 91.5, letterGrade: 'A' }] }),
+        courses: [{ courseCode: 'CS101', courseName: 'Intro', credits: 3, sectionCode: 'A', semester: 'Fall 2026', finalGrade: 91.5, letterGrade: 'A', counted: true },
+          { courseCode: 'PHYS1', courseName: 'Physics', credits: 4, sectionCode: 'B', semester: 'Fall 2025', finalGrade: 40, letterGrade: 'F', counted: false }] }),
     })
     renderApp('/transcript')
 
@@ -501,6 +502,8 @@ describe('attendance and transcript', () => {
     expect(screen.getByText('12')).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: '91.5' })).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: 'Fall 2026' })).toBeInTheDocument()
+    expect(screen.getAllByText(/^Not counted/)).toHaveLength(1)
+    expect(screen.getByRole('cell', { name: /^PHYS1/ })).toHaveTextContent('Not counted: the better grade for this course counts')
   })
 
   it('shows a dash, not a GPA of 0, before anything is graded', async () => {

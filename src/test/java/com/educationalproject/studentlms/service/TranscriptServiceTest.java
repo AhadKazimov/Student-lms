@@ -140,6 +140,36 @@ class TranscriptServiceTest {
                 .containsExactly("Fall 2026", "Spring 2027");
     }
 
+    @Test
+    void repeatedCourseCountsOnceWithTheBetterGrade() {
+        Enrollment first = enrollment("CS101", 4, "92", "A");
+        Enrollment again = enrollment("CS101", 4, "65", "D");
+        first.getCourseSection().setSemester(semester("Fall 2026", java.time.LocalDate.of(2026, 9, 1)));
+        again.getCourseSection().setSemester(semester("Spring 2027", java.time.LocalDate.of(2027, 2, 1)));
+        givenEnrollments(first, again, enrollment("MA101", 4, "75", "C"));
+
+        TranscriptResponse t = service.getTranscriptByEmail(EMAIL);
+
+        // (A 4.0 x 4 + C 2.0 x 4) / 8; the D stays listed
+        assertThat(t.getCumulativeGpa()).isEqualByComparingTo("3.00");
+        assertThat(t.getTotalCreditsCompleted()).isEqualTo(8);
+        assertThat(t.getCourses()).extracting(CourseGradeDetail::isCounted).containsExactly(true, false, true);
+    }
+
+    @Test
+    void ofTwoEqualAttemptsTheLaterCounts() {
+        Enrollment first = enrollment("CS101", 4, "85", "B");
+        Enrollment again = enrollment("CS101", 4, "85.00", "B");
+        first.getCourseSection().setSemester(semester("Fall 2026", java.time.LocalDate.of(2026, 9, 1)));
+        again.getCourseSection().setSemester(semester("Spring 2027", java.time.LocalDate.of(2027, 2, 1)));
+        givenEnrollments(first, again);
+
+        TranscriptResponse t = service.getTranscriptByEmail(EMAIL);
+
+        assertThat(t.getTotalCreditsCompleted()).isEqualTo(4);
+        assertThat(t.getCourses()).extracting(CourseGradeDetail::isCounted).containsExactly(false, true);
+    }
+
     private static com.educationalproject.studentlms.entity.Semester semester(String name, java.time.LocalDate start) {
         var s = new com.educationalproject.studentlms.entity.Semester();
         s.setName(name);

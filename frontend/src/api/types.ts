@@ -218,6 +218,8 @@ export interface Transcript {
     semester: string | null
     finalGrade: number | null
     letterGrade: string | null
+    /** False when a better attempt at the same course counts instead. */
+    counted: boolean
   }[]
 }
 

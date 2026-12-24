@@ -262,7 +262,7 @@ describe('person pages', () => {
         universityNumber: '2026-0001', specializationName: 'Software Engineering', departmentName: 'Computer Science',
         admissionYear: 2026, yearLevel: 1, currentGpa: null, status: 'ACTIVE' }),
       'GET /api/admin/students/1/transcript': () => ok({ studentId: 1, cumulativeGpa: 0, totalCreditsCompleted: 3,
-        courses: [{ courseCode: 'CS101', courseName: 'Intro', credits: 3, sectionCode: 'A', finalGrade: 26.1, letterGrade: 'F' }] }),
+        courses: [{ courseCode: 'CS101', courseName: 'Intro', credits: 3, sectionCode: 'A', finalGrade: 26.1, letterGrade: 'F', counted: true }] }),
     })
     renderApp('/admin/students/1')
 

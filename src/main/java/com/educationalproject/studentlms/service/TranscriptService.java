@@ -14,7 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class TranscriptService {
@@ -69,6 +71,9 @@ public class TranscriptService {
         BigDecimal totalGradePoints = BigDecimal.ZERO;
         int totalCredits = 0;
 
+        // A repeated course counts once, with its better grade; of two equal ones, the later.
+        Map<String, CourseGradeDetail> best = new HashMap<>();
+
         for (Enrollment enrollment : enrollments) {
             // Only final grades the teacher has submitted count, and not for a course the student dropped.
             if (enrollment.getFinalGrade() == null || enrollment.getLetterGrade() == null
@@ -90,10 +95,15 @@ public class TranscriptService {
             detail.setFinalGrade(enrollment.getFinalGrade());
             detail.setLetterGrade(enrollment.getLetterGrade());
             courses.add(detail);
+            best.merge(course.getCourseCode(), detail,
+                    (earlier, later) -> later.getFinalGrade().compareTo(earlier.getFinalGrade()) >= 0 ? later : earlier);
+        }
 
-            BigDecimal gradePoint = letterToGradePoint(enrollment.getLetterGrade());
-            totalGradePoints = totalGradePoints.add(gradePoint.multiply(BigDecimal.valueOf(credits)));
-            totalCredits += credits;
+        for (CourseGradeDetail detail : best.values()) {
+            detail.setCounted(true);
+            BigDecimal gradePoint = letterToGradePoint(detail.getLetterGrade());
+            totalGradePoints = totalGradePoints.add(gradePoint.multiply(BigDecimal.valueOf(detail.getCredits())));
+            totalCredits += detail.getCredits();
         }
 
         BigDecimal cumulativeGpa = totalCredits > 0
