@@ -1,0 +1,66 @@
+import { expect, openMenu, people, test } from './app'
+
+test('a student hands in work and changes it, the teacher grades it, and the student sees the grade', async ({ as }) => {
+  const student = await as(people.student)
+  await openMenu(student, 'My courses')
+  await student.getByRole('link', { name: /MATH101/ }).click()
+  const exam = student.getByRole('article', { name: 'Final Exam' })
+  await exam.getByRole('button', { name: 'Submit work' }).click()
+  await exam.getByLabel('Answer').fill('First answer')
+  await exam.locator('input[type="file"]').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('My notes') })
+  await exam.getByRole('button', { name: 'Submit', exact: true }).click()
+  await expect(exam.getByText('First answer')).toBeVisible()
+  await expect(exam.getByText('notes.txt')).toBeVisible()
+
+  await exam.getByRole('button', { name: /^Change work/ }).click()
+  await exam.getByLabel('Answer').fill('Better answer')
+  await exam.getByRole('button', { name: 'Save changes' }).click()
+  await expect(exam.getByText('Better answer')).toBeVisible()
+  await expect(exam.getByText('notes.txt')).toBeVisible()
+
+  const teacher = await as(people.teacher)
+  await openMenu(teacher, 'My sections')
+  await teacher.getByRole('link', { name: /MATH101/ }).click()
+  await teacher.getByRole('tab', { name: 'Assessments' }).click()
+  await teacher.getByRole('article', { name: 'Final Exam' }).getByRole('link', { name: /Grade/ }).click()
+  const paper = teacher.getByRole('article', { name: 'Aysel Mammadli' })
+  await expect(paper.getByText('Better answer')).toBeVisible()
+  await paper.getByRole('spinbutton').fill('91')
+  await paper.getByLabel('Feedback (optional)').fill('Well done')
+  await paper.getByRole('button', { name: /^Save grade/ }).click()
+  await expect(teacher.getByText('Saved: Aysel Mammadli, 91 / 100')).toBeVisible()
+
+  await student.reload()
+  await expect(exam.getByText('Score: 91 / 100')).toBeVisible()
+  await expect(exam.getByText('Well done')).toBeVisible()
+  await expect(exam.getByRole('button', { name: /^Change work/ })).toHaveCount(0)
+})
+
+test('submitted final grades reach the transcript, and reopening them takes them off again', async ({ as }) => {
+  const student = await as(people.accountingStudent)
+  await openMenu(student, 'Transcript')
+  await expect(student.getByText('No graded courses yet.')).toBeVisible()
+
+  const teacher = await as(people.accountingTeacher)
+  await openMenu(teacher, 'My sections')
+  await teacher.getByRole('link', { name: /BUS210/ }).click()
+  await teacher.getByRole('tab', { name: 'Students' }).click()
+  await teacher.getByRole('button', { name: 'Submit final grades' }).click()
+  await teacher.getByRole('group', { name: /Submit the final grades/ }).getByRole('button', { name: 'Submit', exact: true }).click()
+  await expect(teacher.getByText(/Final grades submitted for \d+ students/)).toBeVisible()
+  await expect(teacher.getByRole('button', { name: 'Submit final grades' })).toHaveCount(0)
+
+  await student.reload()
+  await expect(student.getByRole('cell', { name: /BUS210/ })).toBeVisible()
+
+  const admin = await as(people.admin)
+  await openMenu(admin, 'Sections')
+  await admin.getByRole('link', { name: /BUS210/ }).click()
+  await admin.getByRole('button', { name: /^Reopen grades/ }).click()
+  await admin.getByLabel('Why are the grades being reopened?').fill('Browser test')
+  await admin.getByRole('button', { name: 'Reopen', exact: true }).click()
+  await expect(admin.getByText('not submitted yet')).toBeVisible()
+
+  await student.reload()
+  await expect(student.getByText('No graded courses yet.')).toBeVisible()
+})

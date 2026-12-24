@@ -163,6 +163,29 @@ jobs:
           [ "$uid" != 0 ] || { echo "app runs as root"; exit 1; }
           echo "OK: web app served, API protected, admin login works, $applied migrations applied, sample teacher sees $sections sections, app runs as uid $uid"
 
+      # The browser tests change data, so they come after the checks above. They use the machine's own Chrome.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Browser tests
+        run: |
+          set -a; source .env; set +a
+          cd frontend
+          npm ci
+          E2E_URL=http://localhost:8080 npm run test:browser
+
+      - name: Upload the browser test report
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: browser-test-report
+          path: frontend/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: App log
         if: always()
         run: docker compose logs app | tail -60

@@ -602,6 +602,14 @@ Backend: 666 tests. They also run on GitHub for every push and pull request (see
 - `StoredFilesTest` uploads and opens files over HTTP: who may open those of student work, materials and exam papers, the limits, and that a refused file saves nothing.
 - `HardeningFlowTest` runs the login and grade rules end to end over HTTP, through the real security filters: a new account's one-time code, the forced password change, old sessions ending, the login limit, and submitting, locking and reopening grades with the audit log. It also runs in a rolled-back transaction.
 
+**Browser tests** use the whole app the way people do, in a real Chrome (needs Chrome, Node.js and MySQL; run `npm ci` in `frontend/` once):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\browser-tests.ps1
+```
+
+The script builds the app, starts it on port 8082 against its own scratch database (`lms_browser_tests`) with the sample data and random passwords, runs the tests and drops the database again; `lms_db` is never touched. `-SkipBuild` uses the jar in `target\` as it is, `-Filter grades` runs only matching tests, and `-Headed` shows the browser. The tests are in `frontend/e2e`: logging in and out, a new student's one-time code, handing in, changing and grading work, final grades on the transcript, enrolling and dropping, and messages. GitHub runs them on every push against the Docker image; when one fails, the run has a report with the details to download.
+
 Load test of enrollment at the start of a term: `powershell -ExecutionPolicy Bypass -File scripts\load-test.ps1`. It builds its own scratch database (`lms_load`), runs 2,000 students against 40 sections with Gatling, checks that no section went over capacity, and drops the database again. It is not part of `mvnw test`; results and findings are in [docs/load-test.md](docs/load-test.md).
 
 Frontend (in `frontend/`): `npm test` runs the tests (a fake backend, no server needed), `npm run typecheck` and `npm run lint` check the code. GitHub runs these and a production build too, and also packages the jar and checks it has the web app and no secrets file.
@@ -627,12 +635,14 @@ db/
   *.sql          older hand-run changes, already part of V1
 scripts/
   backup.ps1, restore-check.ps1   database backup and a restore test
+  browser-tests.ps1               the browser tests, against a scratch database
 frontend/src/
   api/           the API client (token, errors) and endpoint functions
   auth/          login state and the route guard
   components/    the layout (header, menu)
   pages/         one file per screen
   test/          test helpers: a fake backend and an app renderer
+frontend/e2e/    browser tests of the whole app
 ```
 
 When you change an entity, add the matching schema change as the next migration (`V2__short_description.sql`, then `V3__...`), and update `db/schema.sql` to match. Never edit a migration that has already run anywhere: Flyway stores a checksum of each one and refuses to start if an applied file changes. Take a backup before starting the app with a new migration on a database that matters.
