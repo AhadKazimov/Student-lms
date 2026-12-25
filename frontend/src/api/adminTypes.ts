@@ -47,6 +47,12 @@ export interface Course {
   /** Codes of the courses to pass first. */
   prerequisites?: string[]
 }
+export interface FailedPrerequisite {
+  enrollmentId: number; studentId: number; studentName: string; email: string
+  courseSectionId: number; courseCode: string; courseName: string; sectionCode: string; semester: string
+  /** letterGrade null: they left it without a final grade. */
+  missing: { courseCode: string; courseName: string; letterGrade: string | null }[]
+}
 export interface Prerequisite { courseId: number; courseCode: string; courseName: string }
 export interface Section {
   id: number
@@ -164,6 +170,8 @@ export interface Dashboard {
   withoutTeacherCount: number
   nearlyFull: Section[]
   nearlyFullCount: number
+  /** Students in a course who failed or left one it requires. */
+  failedPrerequisiteCount?: number
 }
 
 /** GET /api/admin/users/{id} */

@@ -1,9 +1,17 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.dto.AdminViews.FailedPrerequisiteView;
+import com.educationalproject.studentlms.dto.AdminViews.MissingView;
 import com.educationalproject.studentlms.dto.AdminViews.PrerequisiteView;
+import com.educationalproject.studentlms.dto.PageView;
 import com.educationalproject.studentlms.entity.Course;
+import com.educationalproject.studentlms.entity.CourseSection;
+import com.educationalproject.studentlms.entity.Enrollment;
+import com.educationalproject.studentlms.entity.User;
 import com.educationalproject.studentlms.repository.CourseRepository;
+import com.educationalproject.studentlms.repository.EnrollmentRepository;
 import com.educationalproject.studentlms.util.InputValidation;
+import com.educationalproject.studentlms.util.Paging;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,7 +20,9 @@ import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Which courses must be passed before a course; admins and registrars set them. See EnrollmentRules for the rule itself. */
 @Service
@@ -20,10 +30,12 @@ import java.util.Set;
 public class PrerequisiteService {
 
     private final CourseRepository courses;
+    private final EnrollmentRepository enrollments;
     private final AuditService audit;
 
-    public PrerequisiteService(CourseRepository courses, AuditService audit) {
+    public PrerequisiteService(CourseRepository courses, EnrollmentRepository enrollments, AuditService audit) {
         this.courses = courses;
+        this.enrollments = enrollments;
         this.audit = audit;
     }
 
@@ -60,6 +72,51 @@ public class PrerequisiteService {
         }
     }
 
+    // ---------- students who failed one after enrolling ----------
+
+    /** Students in a course who failed or left one it requires, until staff drop them or let them stay. */
+    @Transactional(readOnly = true)
+    public PageView<FailedPrerequisiteView> failed(Integer page, Integer size) {
+        return PageView.of(enrollments.findFailedPrerequisites(Paging.of(page, size)), list -> {
+            Map<Integer, List<Enrollment>> taken = enrollments
+                    .findByStudentIdIn(list.stream().map(e -> e.getStudent().getId()).distinct().toList()).stream()
+                    .collect(Collectors.groupingBy(e -> e.getStudent().getId()));
+            return list.stream().map(e -> {
+                CourseSection s = e.getCourseSection();
+                User u = e.getStudent().getUser();
+                List<Enrollment> mine = taken.get(e.getStudent().getId());
+                return new FailedPrerequisiteView(e.getId(), e.getStudent().getId(), u.getFirstName() + " " + u.getLastName(),
+                        u.getEmail(), s.getId(), s.getCourse().getCourseCode(), s.getCourse().getCourseName(),
+                        s.getSectionCode(), s.getSemester().getName(),
+                        EnrollmentRules.missingPrerequisites(mine, s).stream()
+                                .map(p -> new MissingView(p.getCourseCode(), p.getCourseName(), failedGrade(mine, p))).toList());
+            }).toList();
+        });
+    }
+
+    /** The student stays in the course without its prerequisites. */
+    public void waive(Integer enrollmentId) {
+        Enrollment e = enrollments.findById(enrollmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Enrollment not found: " + enrollmentId));
+        if (!"ACTIVE".equals(e.getStatus())) {
+            throw new IllegalStateException("This student is no longer in the course");
+        }
+        if (!e.isPrerequisitesWaived()) {
+            e.setPrerequisitesWaived(true);
+            audit.record(AuditService.event("PREREQUISITES_WAIVED", "enrollment", e.getId())
+                    .section(e.getCourseSection().getId()).student(e.getStudent()));
+        }
+    }
+
+    /** Their submitted grade in a course they have not passed, or null when there is none. */
+    private static String failedGrade(List<Enrollment> mine, Course course) {
+        return mine.stream().filter(e -> e.getCourseSection().getCourse().getId().equals(course.getId()))
+                .filter(e -> !"DROPPED".equals(e.getStatus()) && e.getCourseSection().gradesLocked() && e.getFinalGrade() != null)
+                .map(Enrollment::getLetterGrade).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+    }
+
+    // ---------- helpers ----------
+
     /** Whether the course requires the other one, directly or through its own prerequisites. */
     private static boolean requires(Course course, Integer otherId) {
         Deque<Course> open = new ArrayDeque<>(List.of(course));
@@ -77,7 +134,7 @@ public class PrerequisiteService {
         return false;
     }
 
-    private static java.util.Map<String, Object> describe(Course course, Course prerequisite) {
+    private static Map<String, Object> describe(Course course, Course prerequisite) {
         return AuditService.values("courseCode", course.getCourseCode(), "prerequisite", prerequisite.getCourseCode());
     }
 

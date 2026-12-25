@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { PlanCourse, PlanProgress, StudyPlan } from '../api/types'
@@ -112,6 +112,39 @@ describe('staff', () => {
     await user.click(within(line).getByRole('button', { name: /Remove/ }))
     await user.click(within(line).getByRole('button', { name: /^Remove/ }))
     expect(server.calls.some((c) => c.method === 'DELETE' && c.path === '/api/admin/study-plan-items/2')).toBe(true)
+  })
+
+  it('see who failed a prerequisite, and drop them or let them stay', async () => {
+    const row = (id: number, name: string, letterGrade: string | null) => ({ enrollmentId: id, studentId: id, studentName: name, email: `${id}@uni.edu`,
+      courseSectionId: 7, courseCode: 'CMS 215', courseName: 'Data Structures', sectionCode: 'K', semester: 'Spring 2027',
+      missing: [{ courseCode: 'CMS 205', courseName: 'Programming', letterGrade }] })
+    let rows = [row(1, 'Ali Valiyev', 'F'), row(2, 'Leyla Aliyeva', null)]
+    const without = (id: number) => { rows = rows.filter((r) => r.enrollmentId !== id); return { status: 204 } }
+    adminBackend({
+      'GET /api/admin/exams': () => ok([]),
+      'GET /api/admin/dashboard?semesterId=1': () => ok({ activeStudents: 1, activeTeachers: 1, sections: 1, withoutTeacher: [], withoutTeacherCount: 0,
+        nearlyFull: [], nearlyFullCount: 0, failedPrerequisiteCount: rows.length }),
+      'GET /api/admin/enrollments/failed-prerequisites': () => ok({ page: 0, size: 50, total: rows.length, items: rows }),
+      'POST /api/admin/enrollments/1/waive-prerequisites': () => without(1),
+      'POST /api/admin/enrollments/2/drop': () => without(2),
+    })
+    renderApp('/')
+    const user = userEvent.setup()
+
+    expect(await screen.findByText(/2 enrollments lack a course/)).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Review them' }))
+    const line = async (name: string) => within((await screen.findByText(name)).closest('tr')!)
+    const ali = await line('Ali Valiyev')
+    expect(ali.getByText('Grade F')).toBeInTheDocument()
+    expect((await line('Leyla Aliyeva')).getByText('Not finished')).toBeInTheDocument()
+
+    await user.click(ali.getByRole('button', { name: /^Let them stay/ }))
+    await user.click(within(ali.getByRole('group')).getByRole('button', { name: 'Let them stay' }))
+    await waitFor(() => expect(screen.queryByText('Ali Valiyev')).not.toBeInTheDocument())
+    const leyla = await line('Leyla Aliyeva')
+    await user.click(leyla.getByRole('button', { name: /^Drop/ }))
+    await user.click(within(leyla.getByRole('group')).getByRole('button', { name: 'Drop' }))
+    expect(await screen.findByText(/^Nobody\./)).toBeInTheDocument()
   })
 
   it('set the prerequisites of a course', async () => {

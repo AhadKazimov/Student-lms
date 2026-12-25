@@ -44,4 +44,8 @@ public class Enrollment {
     /** When the student and teachers were warned about too many absences; null: not over the limit now. */
     @Column(name = "attendance_warned_at")
     private java.time.LocalDateTime attendanceWarnedAt;
+
+    /** Staff decided that the student may take the course without its prerequisites. */
+    @Column(name = "prerequisites_waived", nullable = false)
+    private boolean prerequisitesWaived;
 }

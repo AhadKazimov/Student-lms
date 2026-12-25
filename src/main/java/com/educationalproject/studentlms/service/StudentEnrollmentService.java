@@ -162,6 +162,9 @@ public class StudentEnrollmentService {
         enrollment.setCourseSection(courseSection);
         enrollment.setEnrollmentDate(LocalDate.now());
         enrollment.setStatus(ENROLLMENT_ACTIVE);
+        // Staff saw the warning and went ahead: that settles it (see PrerequisiteService.failed).
+        enrollment.setPrerequisitesWaived(anyway
+                && !EnrollmentRules.missingPrerequisites(enrollmentRepository, student, courseSection).isEmpty());
         enrollment = enrollmentRepository.save(enrollment);
         waitlist.forget(student.getId(), courseSection.getId());
         return enrollment;

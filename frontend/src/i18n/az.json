@@ -931,5 +931,19 @@
   "prereq.requires": "Tələb olunur: {list}",
   "enroll.prereqShort": "Prerekvizit çatışmır",
   "enroll.prereq": "Əvvəlcə keçin: {list}.",
-  "audit.f.prerequisite": "Prerekvizit"
+  "audit.f.prerequisite": "Prerekvizit",
+  "failed.title": "Keçilməmiş prerekvizitlər",
+  "failed.about": "Bu tələbələr kursa yazılıb, amma onun tələb etdiyi başqa kursdan kəsilib və ya onu yarımçıq qoyublar (adətən yazıldıqdan sonra). Onları kursdan çıxarın və ya qalmalarına icazə verin.",
+  "failed.none": "Heç kim yoxdur. Kurslardakı tələbələr tələb olunan kursları keçib.",
+  "failed.enrolledIn": "Yazıldığı kurs",
+  "failed.missing": "Keçilməyib",
+  "failed.grade": "Qiymət: {grade}",
+  "failed.notFinished": "Tamamlanmayıb",
+  "failed.stay": "Qalsın",
+  "failed.stayQ": "{name} {course} kursunda qalsın?",
+  "failed.dropQ": "{name} {course} kursundan çıxarılsın? İşləri və qiymətləri saxlanılır.",
+  "failed.review": "Nəzərdən keçirin",
+  "enum.PREREQUISITES_WAIVED": "Prerekvizitsiz qalmağa icazə verildi",
+  "failed.notice_one": "{n} yazılışda tələb olunan kurs keçilməyib: tələbə ondan kəsilib və ya onu yarımçıq qoyub.",
+  "failed.notice_other": "{n} yazılışda tələb olunan kurs keçilməyib: tələbələr ondan kəsilib və ya onu yarımçıq qoyublar."
 }

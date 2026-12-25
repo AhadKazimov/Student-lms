@@ -931,5 +931,19 @@
   "prereq.requires": "Requires {list}",
   "enroll.prereqShort": "Prerequisite missing",
   "enroll.prereq": "Pass first: {list}.",
-  "audit.f.prerequisite": "Prerequisite"
+  "audit.f.prerequisite": "Prerequisite",
+  "failed.title": "Failed prerequisites",
+  "failed.about": "These students are in a course, but failed or left another course it requires, usually after enrolling. Drop them, or let them stay.",
+  "failed.none": "Nobody. Every student in a course has kept up with what it requires.",
+  "failed.enrolledIn": "Enrolled in",
+  "failed.missing": "Not passed",
+  "failed.grade": "Grade {grade}",
+  "failed.notFinished": "Not finished",
+  "failed.stay": "Let them stay",
+  "failed.stayQ": "Let {name} stay in {course}?",
+  "failed.dropQ": "Drop {name} from {course}? Their work and grades are kept.",
+  "failed.review": "Review them",
+  "enum.PREREQUISITES_WAIVED": "Allowed to stay without prerequisites",
+  "failed.notice_one": "{n} enrollment lacks a course it requires: the student failed or left it.",
+  "failed.notice_other": "{n} enrollments lack a course they require: the students failed or left it."
 }

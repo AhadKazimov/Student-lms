@@ -324,6 +324,8 @@ A registrar (`REGISTRAR`) may use these too, except the admin-only ones listed u
 | GET | `/api/admin/course-sections/{id}/enrollments?page=&size=` | | Paged, by student name. Every enrollment, including dropped ones, with final grades |
 | GET | `/api/admin/course-sections/{id}/waitlist` | | The section's waitlist, first in line first |
 | DELETE | `/api/admin/course-sections/{id}/waitlist/{studentId}` | | Takes a student off the waitlist (audit log: `WAITLIST_REMOVED`) |
+| GET | `/api/admin/enrollments/failed-prerequisites?page=&size=` | | Active enrollments of students who failed or left a course it requires. Not those who never took it, nor those staff let stay |
+| POST | `/api/admin/enrollments/{id}/waive-prerequisites` | | The student may stay: takes them off that list (audit log: `PREREQUISITES_WAIVED`) |
 | GET | `/api/admin/courses/{id}/prerequisites` | | The courses to pass before this one |
 | POST | `/api/admin/courses/{id}/prerequisites` | `courseId` | Adds one. Refused: the course itself, or a circle (a course that requires this one) |
 | DELETE | `/api/admin/courses/{id}/prerequisites/{courseId}` | | Takes one off |
@@ -595,7 +597,7 @@ When adding screens: use `ConfirmButton`, `RadioButtons` and `Tabs`, which do th
 - **Enroll** lists, within a semester, first the plan's courses due by then, then failed courses, electives still to choose, later courses of the plan, and the rest. A student's term is counted from their year of admission: a semester starting in August or later is fall, in June or July summer, otherwise spring.
 - **Credit limit:** a semester has a most-credits limit (19 unless an admin changes it; it can be empty). It holds when students enroll, join a waitlist, or are next in line for a seat. Enrollments made before a limit was lowered stay.
 - **Repeating:** a course passed with C or better cannot be taken again; one graded D or F can, and the better grade counts.
-- **Prerequisites:** a course can require others, set by admins and registrars when editing the course. All of them must be passed (D or better), or be under way in an earlier semester, since students enroll before those grades are in. If such a course is failed in the end, nobody is taken out of the next one automatically.
+- **Prerequisites:** a course can require others, set by admins and registrars when editing the course. All of them must be passed (D or better), or be under way in an earlier semester, since students enroll before those grades are in. If such a course is failed or dropped in the end, nobody is taken out of the next one automatically: the staff dashboard says so, and **Failed prerequisites** lists these students, to drop or let stay. Someone staff enrolled despite the warning is not listed.
 - **Staff** get these as a warning when they enroll a student, and may go ahead. Reinstating a dropped student is not checked against them.
 
 ### Timetable

@@ -197,7 +197,8 @@ public class AdminCatalogService {
         return new DashboardView(userRepository.countActiveByRole(User.Role.STUDENT),
                 userRepository.countActiveByRole(User.Role.TEACHER), live.size(),
                 noTeacher.stream().limit(DASHBOARD_LIST).toList(), noTeacher.size(),
-                full.stream().limit(DASHBOARD_LIST).toList(), full.size());
+                full.stream().limit(DASHBOARD_LIST).toList(), full.size(),
+                enrollmentRepository.countFailedPrerequisites());
     }
 
     static final int DASHBOARD_LIST = 10;

@@ -102,4 +102,40 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Integer>
             where e.courseSection.id = :sectionId
             """)
     List<Enrollment> findWithStudentsBySectionId(@Param("sectionId") Integer sectionId);
+
+    List<Enrollment> findByStudentIdIn(Collection<Integer> studentIds);
+
+    /**
+     * Active enrollments e (of student st, in section cs of course c and semester s) where the student tried a
+     * prerequisite but does not meet it now (see EnrollmentRules.meets), and staff have not let them stay. Those who
+     * never tried it are left out: adding a prerequisite says nothing about the students already in the course.
+     */
+    String FAILED_PREREQUISITE = """
+            where e.status = 'ACTIVE' and e.prerequisitesWaived = false
+              and cs.gradesSubmittedAt is null and (cs.status is null or cs.status <> 'CANCELLED')
+              and exists (select 1 from Course pc join pc.prerequisites p
+                          where pc = c
+                            and exists (select 1 from Enrollment x where x.student = st and x.courseSection.course = p)
+                            and not exists (select 1 from Enrollment x
+                                where x.student = st and x.courseSection.course = p
+                                  and ((x.status <> 'DROPPED' and x.finalGrade is not null
+                                        and x.letterGrade <> 'F' and x.courseSection.gradesSubmittedAt is not null)
+                                    or (x.status = 'ACTIVE' and x.courseSection.gradesSubmittedAt is null
+                                        and (x.courseSection.status is null or x.courseSection.status <> 'CANCELLED')
+                                        and x.courseSection.semester.startDate < s.startDate))))
+            """;
+
+    @Query(value = """
+            select e from Enrollment e join fetch e.student st join fetch st.user u
+            join fetch e.courseSection cs join fetch cs.course c join fetch cs.semester s
+            """ + FAILED_PREREQUISITE + " order by c.courseCode, s.startDate, cs.sectionCode, u.lastName, u.firstName, e.id",
+            countQuery = """
+            select count(e) from Enrollment e join e.student st join e.courseSection cs join cs.course c join cs.semester s
+            """ + FAILED_PREREQUISITE)
+    Page<Enrollment> findFailedPrerequisites(Pageable pageable);
+
+    @Query("""
+            select count(e) from Enrollment e join e.student st join e.courseSection cs join cs.course c join cs.semester s
+            """ + FAILED_PREREQUISITE)
+    long countFailedPrerequisites();
 }

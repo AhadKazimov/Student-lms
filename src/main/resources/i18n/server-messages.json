@@ -52,6 +52,11 @@
    "ru": "Курс {0} — пререквизит для {1}; сначала уберите его там"
   },
   {
+   "en": "This student is no longer in the course",
+   "az": "Bu tələbə artıq kursda deyil",
+   "ru": "Этого студента больше нет на курсе"
+  },
+  {
    "en": "A course with code {0} already exists",
    "az": "{0} kodlu kurs artıq mövcuddur",
    "ru": "Курс с кодом {0} уже существует"

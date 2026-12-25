@@ -6,7 +6,7 @@ import { QueryState } from '../../components/QueryState'
 import { isoDate, label } from '../../lib/format'
 import { currentSemester } from '../../lib/semesters'
 import { useNow } from '../../lib/useNow'
-import { locale, t } from '../../i18n'
+import { locale, t, tn } from '../../i18n'
 
 export function AdminDashboard() {
   const today = isoDate(useNow())
@@ -26,6 +26,9 @@ export function AdminDashboard() {
     <section>
       <h1>{t('menu.dashboard')}</h1>
       <UnreadNotice />
+      {!!d?.failedPrerequisiteCount && (
+        <p className="notice">{tn('failed.notice', d.failedPrerequisiteCount)} <Link to="/admin/failed-prerequisites">{t('failed.review')}</Link></p>
+      )}
       <div className="stats">
         <div className="card stat"><span className="muted">{t('tab.students')}</span><span className="big">{d ? d.activeStudents.toLocaleString(locale()) : '…'}</span></div>
         <div className="card stat"><span className="muted">{t('tab.teachers')}</span><span className="big">{d ? d.activeTeachers.toLocaleString(locale()) : '…'}</span></div>

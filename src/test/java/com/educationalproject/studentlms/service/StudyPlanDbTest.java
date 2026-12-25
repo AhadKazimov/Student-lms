@@ -1,5 +1,6 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.dto.AdminViews.FailedPrerequisiteView;
 import com.educationalproject.studentlms.dto.EnrollRequest;
 import com.educationalproject.studentlms.dto.StudentViews.OpenSection;
 import com.educationalproject.studentlms.dto.StudyPlanViews.AddItem;
@@ -43,6 +44,7 @@ class StudyPlanDbTest {
     @Autowired WaitlistService waitlist;
     @Autowired AdminAcademicService academic;
     @Autowired PrerequisiteService prerequisites;
+    @Autowired com.educationalproject.studentlms.repository.EnrollmentRepository enrollmentRepository;
     @Autowired EntityManager em;
 
     DbFixture f;
@@ -287,6 +289,65 @@ class StudyPlanDbTest {
         em.find(CourseSection.class, full.getId()).setCapacity(2);
         f.flushAndClear();
         assertThat(waitlist.fillFreeSeats(full.getId())).isZero();
+    }
+
+    @Test
+    void listsStudentsWhoFailedAPrerequisiteAfterEnrolling() {
+        Course first = f.course("A"), second = f.course("B");
+        prerequisites.add(second.getId(), first.getId());
+        CourseSection firstNow = f.section(first, "A"), next = f.section(second, "B");
+        Semester spring = f.persist(new Semester(), s -> {
+            s.setAcademicYear(f.year);
+            s.setName("Next " + f.tag);
+            s.setStartDate(f.fall.getStartDate().plusMonths(5));
+            s.setEndDate(f.fall.getStartDate().plusMonths(9));
+        });
+        next.setSemester(spring);
+        Student passes = f.student("Passes"), leaves = f.student("Leaves"), never = f.student("Never"), allowed = f.student("Allowed");
+        Enrollment fails = f.enroll(ali, firstNow, "ACTIVE"), good = f.enroll(passes, firstNow, "ACTIVE");
+        Enrollment left = f.enroll(leaves, firstNow, "ACTIVE"), other = f.enroll(allowed, firstNow, "DROPPED");
+        f.flushAndClear();
+        enroll(next);
+        f.enroll(passes, next, "ACTIVE");
+        f.enroll(leaves, next, "ACTIVE");
+        // In the course from before it had a prerequisite: not on the list.
+        f.enroll(never, next, "ACTIVE");
+        // Staff knew when they enrolled this one.
+        enrollments.enrollByStaff(allowed.getId(), next.getId(), true);
+        f.flushAndClear();
+        assertThat(failedIn(next)).isEmpty();
+        long before = enrollmentRepository.countFailedPrerequisites();
+
+        em.find(Enrollment.class, left.getId()).setStatus("DROPPED");
+        em.find(CourseSection.class, firstNow.getId()).setGradesSubmittedAt(LocalDateTime.of(2027, 1, 20, 12, 0));
+        grade(fails, "40", "F");
+        grade(good, "60", "D");
+        f.flushAndClear();
+
+        var failed = failedIn(next);
+        assertThat(failed).extracting(v -> v.studentId(), v -> v.missing().get(0).courseCode(), v -> v.missing().get(0).letterGrade())
+                .containsExactlyInAnyOrder(tuple(ali.getId(), first.getCourseCode(), "F"), tuple(leaves.getId(), first.getCourseCode(), null));
+        assertThat(enrollmentRepository.countFailedPrerequisites()).isEqualTo(before + 2);
+
+        // One may stay, the other is dropped: the list is done.
+        Integer alis = failed.stream().filter(v -> v.studentId().equals(ali.getId())).findFirst().orElseThrow().enrollmentId();
+        Integer leavers = failed.stream().filter(v -> v.studentId().equals(leaves.getId())).findFirst().orElseThrow().enrollmentId();
+        prerequisites.waive(alis);
+        academic.dropEnrollment(leavers);
+        f.flushAndClear();
+        assertThat(failedIn(next)).isEmpty();
+        assertThat(em.find(Enrollment.class, alis).getStatus()).isEqualTo("ACTIVE");
+        assertThatThrownBy(() -> prerequisites.waive(leavers)).hasMessage("This student is no longer in the course");
+    }
+
+    private void grade(Enrollment e, String grade, String letter) {
+        Enrollment now = em.find(Enrollment.class, e.getId());
+        now.setFinalGrade(new BigDecimal(grade));
+        now.setLetterGrade(letter);
+    }
+
+    private List<FailedPrerequisiteView> failedIn(CourseSection section) {
+        return prerequisites.failed(0, 200).items().stream().filter(v -> v.courseSectionId().equals(section.getId())).toList();
     }
 
     @Test

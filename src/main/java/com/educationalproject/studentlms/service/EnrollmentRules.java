@@ -59,13 +59,10 @@ final class EnrollmentRules {
             return course.getCourseCode() + " is already passed with grade " + passed
                     + ": only a course graded D or F can be taken again";
         }
-        if (!course.getPrerequisites().isEmpty()) {
-            List<Enrollment> taken = enrollments.findByStudentId(student.getId());
-            String missing = course.getPrerequisites().stream().filter(p -> !meets(taken, p, section.getSemester()))
-                    .map(Course::getCourseCode).sorted().collect(Collectors.joining(", "));
-            if (!missing.isEmpty()) {
-                return course.getCourseCode() + " has prerequisites not passed yet: " + missing;
-            }
+        List<Course> missing = missingPrerequisites(enrollments, student, section);
+        if (!missing.isEmpty()) {
+            return course.getCourseCode() + " has prerequisites not passed yet: "
+                    + missing.stream().map(Course::getCourseCode).collect(Collectors.joining(", "));
         }
         Integer limit = section.getSemester().getCreditLimit();
         if (limit != null) {
@@ -95,6 +92,17 @@ final class EnrollmentRules {
                     && s.getSemester().getStartDate() != null && semester.getStartDate() != null
                     && s.getSemester().getStartDate().isBefore(semester.getStartDate());
         });
+    }
+
+    static List<Course> missingPrerequisites(EnrollmentRepository enrollments, Student student, CourseSection section) {
+        return section.getCourse().getPrerequisites().isEmpty() ? List.of()
+                : missingPrerequisites(enrollments.findByStudentId(student.getId()), section);
+    }
+
+    /** The section's prerequisites that these enrollments (all of one student) do not meet, by code. */
+    static List<Course> missingPrerequisites(Collection<Enrollment> taken, CourseSection section) {
+        return section.getCourse().getPrerequisites().stream().filter(p -> !meets(taken, p, section.getSemester()))
+                .sorted(java.util.Comparator.comparing(Course::getCourseCode)).toList();
     }
 
     static List<String> prerequisiteCodes(Course course) {

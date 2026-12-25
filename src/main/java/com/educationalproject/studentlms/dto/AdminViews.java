@@ -40,13 +40,24 @@ public final class AdminViews {
                              List<String> prerequisites) {
     }
 
+    /** A student in a course who failed or left some of its prerequisites; letterGrade null: no final grade in it. */
+    public record FailedPrerequisiteView(Integer enrollmentId, Integer studentId, String studentName, String email,
+                                         Integer courseSectionId, String courseCode, String courseName,
+                                         String sectionCode, String semester, List<MissingView> missing) {
+    }
+
+    public record MissingView(String courseCode, String courseName, String letterGrade) {
+    }
+
     public record PrerequisiteView(Integer courseId, String courseCode, String courseName) {
     }
 
     /** The admin dashboard: counts, and the first few sections that need attention (see the counts for all). */
     public record DashboardView(long activeStudents, long activeTeachers, long sections,
                                 List<SectionView> withoutTeacher, long withoutTeacherCount,
-                                List<SectionView> nearlyFull, long nearlyFullCount) {
+                                List<SectionView> nearlyFull, long nearlyFullCount,
+                                // Students in a course who failed or left one it requires, in any semester.
+                                long failedPrerequisiteCount) {
     }
 
     public record SectionView(Integer id, Integer courseId, String courseCode, String courseName,
