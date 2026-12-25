@@ -241,3 +241,33 @@ UPDATE students SET current_gpa = (
   FROM sample_cs_sections p JOIN courses c ON c.id = p.course_id WHERE p.grade IS NOT NULL)
   WHERE @new_student AND id = @nihad;
 DROP TEMPORARY TABLE sample_cs_sections;
+
+-- What to pass first. Examples made for this sample, not Khazar University's own rules.
+INSERT IGNORE INTO course_prerequisites (course_id, prerequisite_id)
+  SELECT c.id, p.id FROM (VALUES
+    ROW('MATH 105', 'MATH 101'),
+    ROW('ENGL 102', 'ENGL 101'),
+    ROW('ENGL 216', 'ENGL 102'),
+    ROW('FNLG 202', 'FNLG 201'),
+    ROW('CMS 205', 'CMS 140'),
+    ROW('CMS 220', 'CMS 140'),
+    ROW('CMS 241', 'CMS 140'),
+    ROW('CMS 250', 'CMS 220'),
+    ROW('CMS 215', 'CMS 205'),
+    ROW('MATH 208', 'MATH 101'),
+    ROW('MATH 310', 'MATH 105'),
+    ROW('MATH 217', 'MATH 105'),
+    ROW('MATH 317', 'MATH 105'),
+    ROW('MATH 320', 'MATH 105'),
+    ROW('CMS 309', 'CMS 241'),
+    ROW('CMS 362', 'CMS 241'),
+    ROW('CMS 336', 'CMS 215'),
+    ROW('CMS 316', 'CMS 215'),
+    ROW('CMS 415', 'CMS 336'),
+    ROW('CMS 415', 'MATH 217'),
+    ROW('CMS 445', 'MATH 217'),
+    ROW('CMS 445', 'MATH 231'),
+    ROW('CMS 451', 'CMS 309'),
+    ROW('CMS 458', 'CMS 362')) AS v (code, needs)
+  JOIN courses c ON c.course_code = v.code
+  JOIN courses p ON p.course_code = v.needs;

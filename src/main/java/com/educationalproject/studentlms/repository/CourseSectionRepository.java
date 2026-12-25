@@ -111,6 +111,14 @@ public interface CourseSectionRepository extends JpaRepository<CourseSection, In
                                      and e.status <> 'DROPPED' and e.finalGrade is not null
                                      and e.letterGrade in ('A', 'B', 'C')
                                      and e.courseSection.gradesSubmittedAt is not null)
+                   and not exists (select 1 from Course pc join pc.prerequisites p
+                                   where pc = c and not exists (select 1 from Enrollment e
+                                       where e.student.id = :joinableBy and e.courseSection.course = p
+                                         and ((e.status <> 'DROPPED' and e.finalGrade is not null
+                                               and e.letterGrade <> 'F' and e.courseSection.gradesSubmittedAt is not null)
+                                           or (e.status = 'ACTIVE' and e.courseSection.gradesSubmittedAt is null
+                                               and (e.courseSection.status is null or e.courseSection.status <> 'CANCELLED')
+                                               and e.courseSection.semester.startDate < s.startDate))))
                    and (s.creditLimit is null or s.creditLimit >= coalesce(c.credits, 0) +
                         (select coalesce(sum(e.courseSection.course.credits), 0) from Enrollment e
                          where e.student.id = :joinableBy and e.status = 'ACTIVE' and e.courseSection.semester = s
@@ -153,6 +161,14 @@ public interface CourseSectionRepository extends JpaRepository<CourseSection, In
                                      and e.status <> 'DROPPED' and e.finalGrade is not null
                                      and e.letterGrade in ('A', 'B', 'C')
                                      and e.courseSection.gradesSubmittedAt is not null)
+                   and not exists (select 1 from Course pc join pc.prerequisites p
+                                   where pc = c and not exists (select 1 from Enrollment e
+                                       where e.student.id = :joinableBy and e.courseSection.course = p
+                                         and ((e.status <> 'DROPPED' and e.finalGrade is not null
+                                               and e.letterGrade <> 'F' and e.courseSection.gradesSubmittedAt is not null)
+                                           or (e.status = 'ACTIVE' and e.courseSection.gradesSubmittedAt is null
+                                               and (e.courseSection.status is null or e.courseSection.status <> 'CANCELLED')
+                                               and e.courseSection.semester.startDate < s.startDate))))
                    and (s.creditLimit is null or s.creditLimit >= coalesce(c.credits, 0) +
                         (select coalesce(sum(e.courseSection.course.credits), 0) from Enrollment e
                          where e.student.id = :joinableBy and e.status = 'ACTIVE' and e.courseSection.semester = s

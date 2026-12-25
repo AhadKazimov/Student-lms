@@ -160,7 +160,8 @@ public class AdminCatalogService {
         return PageView.of(courseRepository.searchForAdmin(Paging.query(query), Paging.of(page, size)),
                 list -> list.stream()
                         .map(c -> new CourseView(c.getId(), c.getCourseCode(), c.getCourseName(), c.getDescription(),
-                                c.getCredits(), c.getDepartment().getId(), c.getDepartment().getCode(), c.getVersion()))
+                                c.getCredits(), c.getDepartment().getId(), c.getDepartment().getCode(), c.getVersion(),
+                                EnrollmentRules.prerequisiteCodes(c)))
                         .toList());
     }
 

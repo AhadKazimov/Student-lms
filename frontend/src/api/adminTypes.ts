@@ -44,7 +44,10 @@ export interface Course {
   departmentCode: string
   /** Send it back with an edit: a save based on an older version is refused. */
   version: number
+  /** Codes of the courses to pass first. */
+  prerequisites?: string[]
 }
+export interface Prerequisite { courseId: number; courseCode: string; courseName: string }
 export interface Section {
   id: number
   courseId: number

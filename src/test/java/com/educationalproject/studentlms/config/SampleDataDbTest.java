@@ -65,6 +65,7 @@ class SampleDataDbTest {
                 + "JOIN users u ON u.id = t.user_id WHERE u.email = 'nigar.huseynova@university.edu'")).isGreaterThanOrEqualTo(2);
         assertThat(count("SELECT COUNT(*) FROM enrollments e JOIN students s ON s.id = e.student_id "
                 + "JOIN users u ON u.id = s.user_id WHERE u.email = 'ali.valiyev@university.edu'")).isGreaterThanOrEqualTo(3);
+        assertThat(count("SELECT COUNT(*) FROM course_prerequisites")).isGreaterThanOrEqualTo(24);
         // The Computer Science plan: 128 credits, and Nihad with two semesters of grades behind him
         assertThat(count("SELECT SUM(COALESCE(i.credits, c.credits)) FROM study_plan_items i "
                 + "LEFT JOIN courses c ON c.id = i.course_id JOIN specializations s ON s.id = i.specialization_id "

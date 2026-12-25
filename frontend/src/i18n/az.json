@@ -923,5 +923,13 @@
   "audit.f.year": "Kurs (il)",
   "audit.f.season": "Semestr",
   "audit.f.electiveList": "Seçmə fənn siyahısı",
-  "audit.f.program": "İxtisas"
+  "audit.f.program": "İxtisas",
+  "prereq.title": "{course} kursunun prerekvizitləri",
+  "prereq.about": "Tələbələr əvvəlcə bunların hamısını keçməlidir. Daha əvvəlki semestrdə oxuduqları kurs da sayılır.",
+  "prereq.none": "Prerekvizit yoxdur.",
+  "prereq.add": "Prerekvizit əlavə et",
+  "prereq.requires": "Tələb olunur: {list}",
+  "enroll.prereqShort": "Prerekvizit çatışmır",
+  "enroll.prereq": "Əvvəlcə keçin: {list}.",
+  "audit.f.prerequisite": "Prerekvizit"
 }

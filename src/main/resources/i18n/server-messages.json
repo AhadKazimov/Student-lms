@@ -27,6 +27,31 @@
    "ru": "При отклонении билета нужен комментарий"
   },
   {
+   "en": "{0} has prerequisites not passed yet: {1}",
+   "az": "{0} üçün hələ keçilməmiş prerekvizitlər var: {1}",
+   "ru": "Для {0} ещё не сданы пререквизиты: {1}"
+  },
+  {
+   "en": "A course cannot be its own prerequisite",
+   "az": "Kurs özünün prerekviziti ola bilməz",
+   "ru": "Курс не может быть собственным пререквизитом"
+  },
+  {
+   "en": "{0} is already a prerequisite of {1}",
+   "az": "{0} artıq {1} kursunun prerekvizitidir",
+   "ru": "{0} уже является пререквизитом курса {1}"
+  },
+  {
+   "en": "{0} cannot be a prerequisite of {1}: it requires that course itself",
+   "az": "{0} {1} kursunun prerekviziti ola bilməz: onun özü həmin kursu tələb edir",
+   "ru": "{0} не может быть пререквизитом курса {1}: он сам требует этот курс"
+  },
+  {
+   "en": "Course {0} is a prerequisite of {1}; remove it there first",
+   "az": "{0} kursu {1} üçün prerekvizitdir; əvvəlcə onu oradan çıxarın",
+   "ru": "Курс {0} — пререквизит для {1}; сначала уберите его там"
+  },
+  {
    "en": "A course with code {0} already exists",
    "az": "{0} kodlu kurs artıq mövcuddur",
    "ru": "Курс с кодом {0} уже существует"

@@ -62,7 +62,8 @@ export function StudyPlanView({ plan }: { plan: StudyPlan }) {
 
 function CourseText({ course: c }: { course: PlanCourse }) {
   return <span><strong>{c.courseCode}</strong> {c.courseName}{c.credits != null && <span className="muted small"> · {tn('common.credits', c.credits)}</span>}
-    {c.semester && <span className="muted small"> · {c.semester}</span>}</span>
+    {c.semester && <span className="muted small"> · {c.semester}</span>}
+    {(c.status === 'TODO' || c.status === 'FAILED') && !!c.prerequisites?.length && <span className="muted small"> · {t('prereq.requires', { list: c.prerequisites.join(', ') })}</span>}</span>
 }
 
 function Line({ item: i }: { item: PlanItem }) {

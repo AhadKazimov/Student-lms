@@ -114,6 +114,8 @@ export interface OpenSection {
   /** The best submitted grade so far; canRepeat false: C or better, so it cannot be taken again. */
   lastGrade?: string | null
   canRepeat?: boolean
+  /** Courses to pass first; met: passed, or being taken in an earlier semester. */
+  prerequisites?: { courseCode: string; courseName: string; met: boolean }[]
   /** It would take the student over the semester's credit limit. */
   overCreditLimit?: boolean
 }
@@ -131,6 +133,8 @@ export interface PlanCourse {
   status: PlanProgress | null
   letterGrade: string | null
   semester: string | null
+  /** Codes of the courses to pass first. */
+  prerequisites?: string[]
 }
 /** A course, or a choice from a list (listName set); course is then what the student chose, once they have. */
 export interface PlanItem {

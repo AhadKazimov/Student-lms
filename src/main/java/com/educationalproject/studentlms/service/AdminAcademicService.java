@@ -311,6 +311,11 @@ public class AdminAcademicService {
         if (studyPlans.usesCourse(id)) {
             throw new IllegalStateException("Course " + course.getCourseCode() + " is in a study plan; take it out of it first");
         }
+        var requiring = courseRepository.findCodesRequiring(id);
+        if (!requiring.isEmpty()) {
+            throw new IllegalStateException("Course " + course.getCourseCode() + " is a prerequisite of "
+                    + String.join(", ", requiring) + "; remove it there first");
+        }
         audit.record(event("COURSE_DELETED", "course", course.getId())
                 .before(values("courseCode", course.getCourseCode(), "courseName", course.getCourseName(),
                         "credits", course.getCredits())));

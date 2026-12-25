@@ -27,4 +27,8 @@ public interface CourseRepository extends JpaRepository<Course, Integer> {
                or locate(lower(:query), lower(c.courseName)) > 0
             """)
     Page<Course> searchForAdmin(@Param("query") String query, Pageable pageable);
+
+    /** The codes of the courses that have this one as a prerequisite. */
+    @Query("select c.courseCode from Course c join c.prerequisites p where p.id = :id order by c.courseCode")
+    java.util.List<String> findCodesRequiring(@Param("id") Integer id);
 }

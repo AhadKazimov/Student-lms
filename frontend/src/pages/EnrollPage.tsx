@@ -116,6 +116,7 @@ function SectionCard({ s, schedule, onEnrolled }: { s: OpenSection; schedule: Ti
   // Only classes of the same semester can clash: next term's timetable is a different week plan.
   const clashes = s.myEnrollmentStatus || s.inOtherSection ? [] : clashesWith(s, schedule.filter((mine) => mine.semester === s.semester))
   const full = s.seatsLeft === 0
+  const missing = (s.prerequisites ?? []).filter((p) => !p.met)
 
   let action
   if (s.myEnrollmentStatus === 'ACTIVE') {
@@ -127,6 +128,8 @@ function SectionCard({ s, schedule, onEnrolled }: { s: OpenSection; schedule: Ti
     action = <span className="status status-absent">{t('enroll.inOtherShort', { code: s.inOtherSection })}</span>
   } else if (s.canRepeat === false) {
     action = <span className="status status-active">{t('enroll.passedShort', { grade: s.lastGrade ?? '' })}</span>
+  } else if (missing.length > 0 && s.myWaitlistPosition == null) {
+    action = <span className="status status-absent">{t('enroll.prereqShort')}</span>
   } else if (clashes.length > 0) {
     // The server refuses a clash (for the waitlist too): say why here instead of offering a button that fails.
     action = <span className="status status-absent">{t('enroll.clashShort')}</span>
@@ -192,6 +195,12 @@ function SectionCard({ s, schedule, onEnrolled }: { s: OpenSection; schedule: Ti
       )}
       {!s.myEnrollmentStatus && s.lastGrade && (
         <p className="notice">{t(s.canRepeat === false ? 'enroll.passed' : 'enroll.takenBefore', { course: s.courseCode, grade: s.lastGrade })}</p>
+      )}
+      {!!s.prerequisites?.length && (missing.length === 0 || s.myEnrollmentStatus) && (
+        <p className="muted small">{t('prereq.requires', { list: s.prerequisites.map((p) => p.courseCode).join(', ') })}</p>
+      )}
+      {!s.myEnrollmentStatus && !s.inOtherSection && s.canRepeat !== false && missing.length > 0 && (
+        <p className="notice">{t('enroll.prereq', { list: missing.map((p) => `${p.courseCode} ${p.courseName}`).join(', ') })}</p>
       )}
       {!s.myEnrollmentStatus && !s.inOtherSection && s.canRepeat !== false && s.overCreditLimit && (
         <p className="notice">{t('enroll.overLimit', { semester: s.semester })}</p>

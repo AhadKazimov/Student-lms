@@ -18,7 +18,9 @@ public final class StudyPlanViews {
     }
 
     public record PlanCourse(Integer courseId, String courseCode, String courseName, Integer credits,
-                             Progress status, String letterGrade, String semester) {
+                             Progress status, String letterGrade, String semester,
+                             // Codes of the courses to pass first.
+                             List<String> prerequisites) {
     }
 
     /**

@@ -36,4 +36,12 @@ public class Course {
     private String description;
 
     private Integer credits;
+
+    /** Courses to pass first, all of them. Setting them does not raise the version, so an open edit form stays valid. */
+    @ManyToMany
+    @JoinTable(name = "course_prerequisites", joinColumns = @JoinColumn(name = "course_id"),
+            inverseJoinColumns = @JoinColumn(name = "prerequisite_id"))
+    @org.hibernate.annotations.BatchSize(size = 100)
+    @org.hibernate.annotations.OptimisticLock(excluded = true)
+    private java.util.Set<Course> prerequisites = new java.util.LinkedHashSet<>();
 }

@@ -27,6 +27,9 @@ public final class StudentViews {
                             String roomNumber) {
     }
 
+    public record Prerequisite(String courseCode, String courseName, boolean met) {
+    }
+
     /**
      * A section open for enrollment. seatsLeft is null when the section has no capacity limit.
      * myEnrollmentStatus is the student's own enrollment in it (ACTIVE, DROPPED, ...), or null.
@@ -46,7 +49,9 @@ public final class StudentViews {
                               // The best submitted grade so far, or null. canRepeat false: it is good enough to stay.
                               String lastGrade, boolean canRepeat,
                               // It would take the student over the semester's credit limit.
-                              boolean overCreditLimit) {
+                              boolean overCreditLimit,
+                              // Courses to pass first; met: passed, or being taken in an earlier semester.
+                              List<Prerequisite> prerequisites) {
     }
 
     /**

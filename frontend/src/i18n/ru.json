@@ -959,5 +959,13 @@
   "audit.f.year": "Год обучения",
   "audit.f.season": "Семестр",
   "audit.f.electiveList": "Список курсов по выбору",
-  "audit.f.program": "Специальность"
+  "audit.f.program": "Специальность",
+  "prereq.title": "Пререквизиты курса {course}",
+  "prereq.about": "Студенты должны сначала сдать все эти курсы. Курс, который они проходят в более раннем семестре, тоже засчитывается.",
+  "prereq.none": "Пререквизитов нет.",
+  "prereq.add": "Добавить пререквизит",
+  "prereq.requires": "Требуется: {list}",
+  "enroll.prereqShort": "Нет пререквизита",
+  "enroll.prereq": "Сначала сдайте: {list}.",
+  "audit.f.prerequisite": "Пререквизит"
 }

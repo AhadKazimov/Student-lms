@@ -35,7 +35,12 @@ public final class AdminViews {
     }
 
     public record CourseView(Integer id, String courseCode, String courseName, String description, Integer credits,
-                             Integer departmentId, String departmentCode, Integer version) {
+                             Integer departmentId, String departmentCode, Integer version,
+                             // Codes of the courses to pass first.
+                             List<String> prerequisites) {
+    }
+
+    public record PrerequisiteView(Integer courseId, String courseCode, String courseName) {
     }
 
     /** The admin dashboard: counts, and the first few sections that need attention (see the counts for all). */

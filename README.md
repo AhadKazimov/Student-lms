@@ -324,6 +324,9 @@ A registrar (`REGISTRAR`) may use these too, except the admin-only ones listed u
 | GET | `/api/admin/course-sections/{id}/enrollments?page=&size=` | | Paged, by student name. Every enrollment, including dropped ones, with final grades |
 | GET | `/api/admin/course-sections/{id}/waitlist` | | The section's waitlist, first in line first |
 | DELETE | `/api/admin/course-sections/{id}/waitlist/{studentId}` | | Takes a student off the waitlist (audit log: `WAITLIST_REMOVED`) |
+| GET | `/api/admin/courses/{id}/prerequisites` | | The courses to pass before this one |
+| POST | `/api/admin/courses/{id}/prerequisites` | `courseId` | Adds one. Refused: the course itself, or a circle (a course that requires this one) |
+| DELETE | `/api/admin/courses/{id}/prerequisites/{courseId}` | | Takes one off |
 | GET | `/api/admin/study-plans` | | Every program with the credits of its study plan (0: none yet) |
 | GET | `/api/admin/study-plans/{programId}` | | One program's plan: terms, elective lists |
 | POST | `/api/admin/study-plans/{programId}/items` | `year` (1-8), `season` (`FALL`, `SPRING`, `SUMMER`), and `courseId`, or `listId` with `credits` | Adds a course, or a choice from an elective list, to a term |
@@ -332,7 +335,7 @@ A registrar (`REGISTRAR`) may use these too, except the admin-only ones listed u
 | DELETE | `/api/admin/elective-lists/{id}` | | Only while the plan does not use it |
 | POST | `/api/admin/elective-lists/{id}/courses` | `courseId` | Adds a course to the list; `DELETE .../courses/{courseId}` takes it off |
 | GET | `/api/admin/students/{id}/study-plan` | | The student's progress, as they see it |
-| POST | `/api/admin/course-sections/{id}/enrollments` | `studentId`, optional `anyway` | An admin or registrar enrolls a student, under the same rules as when students enroll themselves (open section, free seat, one section per course, no time clash). Going over the credit limit, or repeating a course passed with C or better, answers 409 with `"code": "ENROLLMENT_LIMIT"`; `"anyway": true` enrolls regardless. A student who dropped it is reinstated instead (409). Audit log: `ENROLLED_BY_STAFF` |
+| POST | `/api/admin/course-sections/{id}/enrollments` | `studentId`, optional `anyway` | An admin or registrar enrolls a student, under the same rules as when students enroll themselves (open section, free seat, one section per course, no time clash). Going over the credit limit, missing a prerequisite, or repeating a course passed with C or better, answers 409 with `"code": "ENROLLMENT_LIMIT"`; `"anyway": true` enrolls regardless. A student who dropped it is reinstated instead (409). Audit log: `ENROLLED_BY_STAFF` |
 | POST | `/api/admin/enrollments/{id}/drop` | | Status becomes `DROPPED`; grades, submissions and attendance are kept. The freed seat goes to the first on the waitlist |
 | POST | `/api/admin/enrollments/{id}/reinstate` | | Back to `ACTIVE`, if the section has room |
 | POST | `/api/admin/course-sections/{id}/reopen-grades` | `reason` (required, up to 500) | Unlocks a section whose final grades were submitted; the teacher must submit again. The reason goes into the audit log |
@@ -410,7 +413,7 @@ Students can only act on sections they are enrolled in.
 | GET | `/api/student/grade/{courseSectionId}` | | Current grade with a per-assessment breakdown |
 | GET | `/api/student/transcript` | | |
 | GET | `/api/student/enrollments` | | Every section the student is or was in: course, credits, semester, teachers (with ids), status, final grade, the last day to drop it (`dropUntil`) and whether that is still possible today (`canDrop`) |
-| GET | `/api/student/sections/open?semesterId=&q=&joinable=&page=&size=` | optional filters | Paged, newest semester first, then in the order of the student's study plan (`suggestion`: `PLANNED`, `REPEAT`, `ELECTIVE`, `LATER`, `OTHER`). ACTIVE sections with teachers, class times, seats left (`null` = no limit) and the student's own enrollment status. `q` matches the course code or name. `joinable=true` leaves out those the student could not join now (full, already in the course, time clash, passed with C or better, over the credit limit) |
+| GET | `/api/student/sections/open?semesterId=&q=&joinable=&page=&size=` | optional filters | Paged, newest semester first, then in the order of the student's study plan (`suggestion`: `PLANNED`, `REPEAT`, `ELECTIVE`, `LATER`, `OTHER`). ACTIVE sections with teachers, class times, seats left (`null` = no limit) and the student's own enrollment status. `q` matches the course code or name. `joinable=true` leaves out those the student could not join now (full, already in the course, time clash, passed with C or better, prerequisite missing, over the credit limit) |
 | GET | `/api/student/sections/open/semesters` | | The semesters with open sections (`id`, `name`, `creditLimit`, and the student's own `credits` in it), newest first |
 | GET | `/api/student/study-plan` | | The program's plan by term, each course `PASSED`, `TAKING`, `FAILED` or `TODO`, with the credits earned |
 | GET | `/api/student/assessments/{courseSectionId}` | | The section's assessments (soonest due first) with ids, weights, due dates and the student's own submission: status, late, score, feedback |
@@ -592,7 +595,8 @@ When adding screens: use `ConfirmButton`, `RadioButtons` and `Tabs`, which do th
 - **Enroll** lists, within a semester, first the plan's courses due by then, then failed courses, electives still to choose, later courses of the plan, and the rest. A student's term is counted from their year of admission: a semester starting in August or later is fall, in June or July summer, otherwise spring.
 - **Credit limit:** a semester has a most-credits limit (19 unless an admin changes it; it can be empty). It holds when students enroll, join a waitlist, or are next in line for a seat. Enrollments made before a limit was lowered stay.
 - **Repeating:** a course passed with C or better cannot be taken again; one graded D or F can, and the better grade counts.
-- **Staff** get both as a warning when they enroll a student, and may go ahead. Reinstating a dropped student is not checked against them.
+- **Prerequisites:** a course can require others, set by admins and registrars when editing the course. All of them must be passed (D or better), or be under way in an earlier semester, since students enroll before those grades are in. If such a course is failed in the end, nobody is taken out of the next one automatically.
+- **Staff** get these as a warning when they enroll a student, and may go ahead. Reinstating a dropped student is not checked against them.
 
 ### Timetable
 A new class schedule is rejected with 409 when, on the same day and at an overlapping time:

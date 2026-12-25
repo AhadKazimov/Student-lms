@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { admin, opt, optNum, useCourses, useDepartments, useWrite } from '../../api/adminApi'
 import type { Course } from '../../api/adminTypes'
 import { ConfirmButton } from '../../components/ConfirmButton'
+import { Prerequisites } from '../../components/Prerequisites'
 import { QueryState } from '../../components/QueryState'
 import { Pager } from '../../components/Pager'
 import { SimpleForm, type Values } from '../../components/SimpleForm'
@@ -55,6 +56,7 @@ export function CoursesPage() {
                     onSubmit={(v) => save.mutate(v, { onSuccess: () => setEditing(null) })}
                     onCancel={() => setEditing(null)} />
       )}
+      {editing !== null && editing !== 'new' && <Prerequisites key={editing.id} courseId={editing.id} courseCode={editing.courseCode} />}
       <div className="filters">
         <label>
           {t('common.search')}
@@ -72,7 +74,8 @@ export function CoursesPage() {
               {list.map((c) => (
                 <tr key={c.id}>
                   <td><strong>{c.courseCode}</strong></td>
-                  <td>{c.courseName}{c.description && <div className="muted small">{c.description}</div>}</td>
+                  <td>{c.courseName}{c.description && <div className="muted small">{c.description}</div>}
+                    {!!c.prerequisites?.length && <div className="muted small">{t('prereq.requires', { list: c.prerequisites.join(', ') })}</div>}</td>
                   <td>{c.departmentCode}</td>
                   <td>{c.credits ?? '–'}</td>
                   <td className="actions">

@@ -234,7 +234,8 @@ public class StudyPlanService {
         Standing s = standings == null ? null : standings.get(c.getId());
         return new PlanCourse(c.getId(), c.getCourseCode(), c.getCourseName(), c.getCredits(),
                 s != null ? s.progress() : standings == null ? null : Progress.TODO, s == null ? null : s.letter(),
-                s == null || s.semester() == null ? null : s.semester().getName());
+                s == null || s.semester() == null ? null : s.semester().getName(),
+                EnrollmentRules.prerequisiteCodes(c));
     }
 
     // ---------- choosing courses ----------

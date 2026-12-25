@@ -107,8 +107,8 @@ public class StudentEnrollmentService {
 
     /**
      * An admin or registrar puts a student into a section. The same rules as when students enroll themselves: the
-     * section is open and has a free seat, and it fits the student's other sections. The credit limit and the rule
-     * against repeating a passed course are a warning here: anyway enrolls regardless. Recorded in the audit log.
+     * section is open and has a free seat, and it fits the student's other sections. The credit limit, prerequisites
+     * and the rule against repeating a passed course are a warning here: anyway enrolls regardless. Recorded in the audit log.
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public EnrollmentResponse enrollByStaff(Integer studentId, Integer courseSectionId, boolean anyway) {

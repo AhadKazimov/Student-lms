@@ -195,7 +195,12 @@ public class StudentCourseService {
                             s.getSemester().getCreditLimit() != null && !"ACTIVE".equals(mine.get(s.getId()))
                                     && credits.get(s.getSemester().getId())
                                     + (s.getCourse().getCredits() == null ? 0 : s.getCourse().getCredits())
-                                    > s.getSemester().getCreditLimit());
+                                    > s.getSemester().getCreditLimit(),
+                            s.getCourse().getPrerequisites().stream()
+                                    .sorted(Comparator.comparing(com.educationalproject.studentlms.entity.Course::getCourseCode))
+                                    .map(p -> new com.educationalproject.studentlms.dto.StudentViews.Prerequisite(
+                                            p.getCourseCode(), p.getCourseName(), EnrollmentRules.meets(myEnrollments, p, s.getSemester())))
+                                    .toList());
                 })
                 .toList();
     }

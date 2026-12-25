@@ -1,14 +1,18 @@
 package com.educationalproject.studentlms.service;
 
 import com.educationalproject.studentlms.entity.ClassSchedule;
+import com.educationalproject.studentlms.entity.Course;
 import com.educationalproject.studentlms.entity.CourseSection;
 import com.educationalproject.studentlms.entity.Enrollment;
+import com.educationalproject.studentlms.entity.Semester;
 import com.educationalproject.studentlms.entity.Student;
 import com.educationalproject.studentlms.repository.ClassScheduleRepository;
 import com.educationalproject.studentlms.repository.EnrollmentRepository;
 import com.educationalproject.studentlms.repository.ScheduleClash;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * What must hold before a student becomes active in a section, both when they enroll and when an admin reinstates
@@ -45,7 +49,7 @@ final class EnrollmentRules {
 
     /**
      * What keeps the student out of a section that would otherwise fit, or null: they passed the course with C or
-     * better, or it would take them over the semester's credit limit.
+     * better, have not passed its prerequisites, or it would take them over the semester's credit limit.
      */
     static String limitProblem(EnrollmentRepository enrollments, Student student, CourseSection section) {
         var course = section.getCourse();
@@ -54,6 +58,14 @@ final class EnrollmentRules {
         if (passed != null) {
             return course.getCourseCode() + " is already passed with grade " + passed
                     + ": only a course graded D or F can be taken again";
+        }
+        if (!course.getPrerequisites().isEmpty()) {
+            List<Enrollment> taken = enrollments.findByStudentId(student.getId());
+            String missing = course.getPrerequisites().stream().filter(p -> !meets(taken, p, section.getSemester()))
+                    .map(Course::getCourseCode).sorted().collect(Collectors.joining(", "));
+            if (!missing.isEmpty()) {
+                return course.getCourseCode() + " has prerequisites not passed yet: " + missing;
+            }
         }
         Integer limit = section.getSemester().getCreditLimit();
         if (limit != null) {
@@ -65,6 +77,28 @@ final class EnrollmentRules {
             }
         }
         return null;
+    }
+
+    /**
+     * Whether these enrollments meet a prerequisite for a course in that semester: it is passed (D or better, once
+     * submitted), or being taken in an earlier semester, because students enroll before those grades are in.
+     * searchOpen has the same rule for "only sections I can join".
+     */
+    static boolean meets(Collection<Enrollment> taken, Course prerequisite, Semester semester) {
+        return taken.stream().filter(e -> e.getCourseSection().getCourse().getId().equals(prerequisite.getId())).anyMatch(e -> {
+            CourseSection s = e.getCourseSection();
+            if (s.gradesLocked()) {
+                return !"DROPPED".equals(e.getStatus()) && e.getFinalGrade() != null && e.getLetterGrade() != null
+                        && !"F".equals(e.getLetterGrade());
+            }
+            return "ACTIVE".equals(e.getStatus()) && !"CANCELLED".equals(s.getStatus())
+                    && s.getSemester().getStartDate() != null && semester.getStartDate() != null
+                    && s.getSemester().getStartDate().isBefore(semester.getStartDate());
+        });
+    }
+
+    static List<String> prerequisiteCodes(Course course) {
+        return course.getPrerequisites().stream().map(Course::getCourseCode).sorted().toList();
     }
 
     /** For students themselves: refuses what limitProblem finds. */

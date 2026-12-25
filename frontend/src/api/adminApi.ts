@@ -3,7 +3,7 @@ import { api } from './client'
 import { t } from '../i18n'
 import { label } from '../lib/format'
 import type {
-  AcademicYear, AdminUser, AuditFilter, AuditPage, Building, Classroom, Course, Dashboard, Department, Enrollment, Program, Schedule, Section,
+  AcademicYear, AdminUser, AuditFilter, AuditPage, Building, Classroom, Course, Dashboard, Department, Enrollment, Prerequisite, Program, Schedule, Section,
   Semester, Specialization, StudentDetail, TeacherInfo, TeacherRating, UserAccount,
 } from './adminTypes'
 import type { Waiting } from './adminTypes'
@@ -38,6 +38,9 @@ export const useDepartments = () => useRead<Department[]>(['departments'], `${A}
 export const useSpecializations = () => useRead<Specialization[]>(['specializations'], `${A}/specializations`)
 export const useCourses = (q = '', page = 0) =>
   useRead<Page<Course>>(['courses', q, page], `${A}/courses${query({ q, page: pageParam(page) })}`)
+
+export const usePrerequisites = (courseId: number) =>
+  useRead<Prerequisite[]>(['prerequisites', courseId], `${A}/courses/${courseId}/prerequisites`)
 
 /** Every filter is optional; q matches the course code or name, or "CS101-A". */
 export interface SectionFilter { semesterId?: number | null; teacherId?: number | null; q?: string; page?: number; size?: number }

@@ -923,5 +923,13 @@
   "audit.f.year": "Study year",
   "audit.f.season": "Term",
   "audit.f.electiveList": "Elective list",
-  "audit.f.program": "Program"
+  "audit.f.program": "Program",
+  "prereq.title": "Prerequisites of {course}",
+  "prereq.about": "Students must pass all of these first. A course they are taking in an earlier semester counts too.",
+  "prereq.none": "No prerequisites.",
+  "prereq.add": "Add a prerequisite",
+  "prereq.requires": "Requires {list}",
+  "enroll.prereqShort": "Prerequisite missing",
+  "enroll.prereq": "Pass first: {list}.",
+  "audit.f.prerequisite": "Prerequisite"
 }

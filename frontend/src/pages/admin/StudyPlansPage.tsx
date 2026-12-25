@@ -60,7 +60,8 @@ function Plan({ id }: { id: number }) {
                     return (
                       <li key={i.id} className="row-between">
                         <span>{i.course ? <><strong>{i.course.courseCode}</strong> {i.course.courseName}</> : t('plan.choose', { list: name })}
-                          <span className="muted small"> · {tn('common.credits', i.credits)}</span></span>
+                          <span className="muted small"> · {tn('common.credits', i.credits)}</span>
+                          {!!i.course?.prerequisites?.length && <span className="muted small"> · {t('prereq.requires', { list: i.course.prerequisites.join(', ') })}</span>}</span>
                         <ConfirmButton label={t('plans.remove')} about={name} danger question={t('plans.removeQ', { name })} confirmLabel={t('plans.remove')}
                                        busy={remove.isPending} onConfirm={() => remove.mutate(`/study-plan-items/${i.id}`)} />
                       </li>

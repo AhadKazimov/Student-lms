@@ -42,6 +42,7 @@ class StudyPlanDbTest {
     @Autowired StudentEnrollmentService enrollments;
     @Autowired WaitlistService waitlist;
     @Autowired AdminAcademicService academic;
+    @Autowired PrerequisiteService prerequisites;
     @Autowired EntityManager em;
 
     DbFixture f;
@@ -219,6 +220,101 @@ class StudyPlanDbTest {
         em.flush();
         assertThat(em.createQuery("select count(e) from Enrollment e where e.student.id = :s and e.courseSection.id = :c", Long.class)
                 .setParameter("s", ali.getId()).setParameter("c", c.getId()).getSingleResult()).isEqualTo(1);
+    }
+
+    @Test
+    void prerequisitesMustBePassedOrBeingTakenEarlier() {
+        Course passed = f.course("A"), failed = f.course("B"), now = f.course("C"), wanted = f.course("Z"), next = f.course("Y");
+        graded(passed, "60", "D");
+        graded(failed, "40", "F");
+        prerequisites.add(wanted.getId(), passed.getId());
+        prerequisites.add(wanted.getId(), failed.getId());
+        prerequisites.add(next.getId(), now.getId());
+        Semester spring = f.persist(new Semester(), s -> {
+            s.setAcademicYear(f.year);
+            s.setName("Next " + f.tag);
+            s.setStartDate(f.fall.getStartDate().plusMonths(5));
+            s.setEndDate(f.fall.getStartDate().plusMonths(9));
+        });
+        CourseSection wantedSection = f.section(wanted, "A"), sameTerm = f.section(next, "A"), nextTerm = f.section(next, "B");
+        nextTerm.setSemester(spring);
+        Enrollment taking = f.enroll(ali, f.section(now, "A"), "ACTIVE");
+        f.flushAndClear();
+
+        // Taken now counts for next semester, not for this one.
+        String email = ali.getUser().getEmail();
+        assertThat(open(true)).isEmpty();
+        assertThat(courses.openSections(email, spring.getId(), null, true, null, null).items())
+                .extracting(OpenSection::courseSectionId).containsExactly(nextTerm.getId());
+        assertThat(open(false)).filteredOn(s -> s.courseSectionId().equals(wantedSection.getId())).singleElement()
+                .satisfies(s -> assertThat(s.prerequisites()).extracting(p -> p.courseCode(), p -> p.met())
+                        .containsExactly(tuple(passed.getCourseCode(), true), tuple(failed.getCourseCode(), false)));
+        assertThatThrownBy(() -> enroll(wantedSection)).isInstanceOf(IllegalStateException.class)
+                .hasMessage(wanted.getCourseCode() + " has prerequisites not passed yet: " + failed.getCourseCode());
+        assertThatThrownBy(() -> enroll(sameTerm)).hasMessageContaining("not passed yet: " + now.getCourseCode());
+
+        // A dropped course no longer counts.
+        em.find(Enrollment.class, taking.getId()).setStatus("DROPPED");
+        f.flushAndClear();
+        assertThatThrownBy(() -> enroll(nextTerm)).hasMessageContaining("not passed yet: " + now.getCourseCode());
+        assertThat(courses.openSections(email, spring.getId(), null, true, null, null).items()).isEmpty();
+        em.find(Enrollment.class, taking.getId()).setStatus("ACTIVE");
+        f.flushAndClear();
+        enroll(nextTerm);
+
+        // Staff are warned, and may go ahead.
+        assertThatThrownBy(() -> enrollments.enrollByStaff(ali.getId(), wantedSection.getId(), false))
+                .isInstanceOf(EnrollmentLimitException.class);
+        assertThat(enrollments.enrollByStaff(ali.getId(), wantedSection.getId(), true).getStatus()).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void waitlistKeepsToPrerequisites() {
+        Course needed = f.course("A"), wanted = f.course("B");
+        prerequisites.add(wanted.getId(), needed.getId());
+        CourseSection full = f.section(wanted, "A");
+        full.setCapacity(1);
+        f.enroll(f.student("Other"), full, "ACTIVE");
+        f.flushAndClear();
+        String email = ali.getUser().getEmail();
+        assertThatThrownBy(() -> waitlist.join(email, full.getId())).hasMessageContaining("not passed yet");
+
+        // Asked for while they were in line: the seat goes to nobody.
+        prerequisites.remove(wanted.getId(), needed.getId());
+        f.flushAndClear();
+        waitlist.join(email, full.getId());
+        prerequisites.add(wanted.getId(), needed.getId());
+        em.find(CourseSection.class, full.getId()).setCapacity(2);
+        f.flushAndClear();
+        assertThat(waitlist.fillFreeSeats(full.getId())).isZero();
+    }
+
+    @Test
+    void refusesMistakesInPrerequisites() {
+        Course a = f.course("A"), b = f.course("B"), c = f.course("C");
+        Integer version = em.find(Course.class, b.getId()).getVersion();
+        prerequisites.add(b.getId(), a.getId());
+        prerequisites.add(c.getId(), b.getId());
+        f.flushAndClear();
+
+        assertThatThrownBy(() -> prerequisites.add(a.getId(), a.getId())).hasMessage("A course cannot be its own prerequisite");
+        assertThatThrownBy(() -> prerequisites.add(b.getId(), a.getId()))
+                .hasMessage(a.getCourseCode() + " is already a prerequisite of " + b.getCourseCode());
+        assertThatThrownBy(() -> prerequisites.add(a.getId(), c.getId()))
+                .hasMessage(c.getCourseCode() + " cannot be a prerequisite of " + a.getCourseCode() + ": it requires that course itself");
+        assertThatThrownBy(() -> academic.deleteCourse(a.getId()))
+                .hasMessage("Course " + a.getCourseCode() + " is a prerequisite of " + b.getCourseCode() + "; remove it there first");
+        // An edit form opened before the change can still be saved.
+        assertThat(em.find(Course.class, b.getId()).getVersion()).isEqualTo(version);
+        assertThat(prerequisites.of(c.getId())).extracting(p -> p.courseCode()).containsExactly(b.getCourseCode());
+
+        prerequisites.remove(b.getId(), a.getId());
+        em.flush();
+        academic.deleteCourse(a.getId());
+        // Deleting a course takes its own prerequisites with it.
+        academic.deleteCourse(c.getId());
+        em.flush();
+        assertThat(prerequisites.of(b.getId())).isEmpty();
     }
 
     @Test

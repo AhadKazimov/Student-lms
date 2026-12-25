@@ -54,11 +54,13 @@ describe('my study plan', () => {
 describe('enroll with a study plan', () => {
   it('groups the courses, shows the credits, and offers no button where the server would refuse', async () => {
     studentBackend({
-      'GET /api/student/sections/open': () => ok({ page: 0, size: 50, total: 4, items: [
+      'GET /api/student/sections/open': () => ok({ page: 0, size: 50, total: 6, items: [
         section(1, 'CMS 215', { suggestion: 'PLANNED' }),
         section(2, 'MATH 105', { suggestion: 'REPEAT', lastGrade: 'F', canRepeat: true }),
         section(3, 'ENGL 102', { suggestion: 'OTHER', lastGrade: 'B', canRepeat: false }),
         section(4, 'HIST 110', { suggestion: 'OTHER', overCreditLimit: true }),
+        section(5, 'MATH 310', { suggestion: 'OTHER', prerequisites: [{ courseCode: 'MATH 105', courseName: 'Calculus 2', met: false }, { courseCode: 'MATH 101', courseName: 'Calculus 1', met: true }] }),
+        section(6, 'CMS 205', { suggestion: 'OTHER', prerequisites: [{ courseCode: 'CMS 140', courseName: 'Programming', met: true }] }),
       ] }),
     })
     renderApp('/enroll')
@@ -76,6 +78,10 @@ describe('enroll with a study plan', () => {
     expect(screen.getByText('Passed · B')).toBeInTheDocument()
     expect(button('HIST 110')).not.toBeInTheDocument()
     expect(screen.getByText(/over the credit limit of Fall 2026/)).toBeInTheDocument()
+    expect(button('MATH 310')).not.toBeInTheDocument()
+    expect(screen.getByText('Pass first: MATH 105 Calculus 2.')).toBeInTheDocument()
+    expect(button('CMS 205')).toBeInTheDocument()
+    expect(screen.getByText('Requires CMS 140')).toBeInTheDocument()
   })
 })
 
@@ -106,6 +112,32 @@ describe('staff', () => {
     await user.click(within(line).getByRole('button', { name: /Remove/ }))
     await user.click(within(line).getByRole('button', { name: /^Remove/ }))
     expect(server.calls.some((c) => c.method === 'DELETE' && c.path === '/api/admin/study-plan-items/2')).toBe(true)
+  })
+
+  it('set the prerequisites of a course', async () => {
+    const calculus = { id: 9, courseCode: 'MATH 310', courseName: 'Equations', description: null, credits: 3, departmentId: 1, departmentCode: 'MATH', version: 0 }
+    let needs = [{ courseId: 5, courseCode: 'MATH 105', courseName: 'Calculus 2' }]
+    const server = adminBackend({
+      'GET /api/admin/courses': () => ok({ page: 0, size: 50, total: 1, items: [{ ...calculus, prerequisites: needs.map((n) => n.courseCode) }] }),
+      'GET /api/admin/departments': () => ok([{ id: 1, code: 'MATH', name: 'Mathematics' }]),
+      'GET /api/admin/courses/9/prerequisites': () => ok(needs),
+      'GET /api/admin/courses?q=MATH&size=10': () => ok({ page: 0, size: 10, total: 1, items: [calculus] }),
+      'POST /api/admin/courses/9/prerequisites': () => ({ status: 400, body: { error: 'A course cannot be its own prerequisite' } }),
+      'DELETE /api/admin/courses/9/prerequisites/5': () => { needs = []; return { status: 204 } },
+    })
+    renderApp('/admin/courses')
+    const user = userEvent.setup()
+
+    expect(await screen.findByText('Requires MATH 105')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Edit/ }))
+    const box = await screen.findByRole('region', { name: 'Prerequisites of MATH 310' })
+    await user.type(within(box).getByLabelText('Add a prerequisite'), 'MATH')
+    await user.click(await within(box).findByRole('button', { name: /MATH 310/ }))
+    expect(await within(box).findByRole('alert')).toHaveTextContent('its own prerequisite')
+    expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ courseId: 9 })
+    await user.click(within(box).getByRole('button', { name: /^Remove/ }))
+    expect(await within(box).findByText('No prerequisites.')).toBeInTheDocument()
+    expect(screen.queryByText('Requires MATH 105')).not.toBeInTheDocument()
   })
 
   it('are warned about the credit limit and can enroll a student anyway', async () => {
