@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { useSections, useStudent, useStudentEnrollments, useStudentTranscript, useTeacherRatings, useTeachers } from '../../api/adminApi'
+import { useSections, useStudent, useStudentEnrollments, useStudentPlan, useStudentTranscript, useTeacherRatings, useTeachers } from '../../api/adminApi'
 import { BackLink } from '../../components/BackLink'
 import { Pager } from '../../components/Pager'
 import { QueryState } from '../../components/QueryState'
+import { StudyPlanView } from '../../components/StudyPlanView'
 import { label, num } from '../../lib/format'
 import { EnrollForm } from './EnrollForm'
 import { useIsAdmin } from '../../auth/useAuth'
@@ -15,6 +16,7 @@ export function AdminStudentPage() {
   const student = useStudent(id)
   const transcript = useStudentTranscript(id)
   const enrollments = useStudentEnrollments(id)
+  const plan = useStudentPlan(id)
   return (
     <section>
       <BackLink to="/admin/users?role=STUDENT">{t('menu.users')}</BackLink>
@@ -36,7 +38,7 @@ export function AdminStudentPage() {
       <EnrollForm key={id} studentId={id} />
       <QueryState query={enrollments} empty={(d) => d.length === 0} emptyText={t('person.noCourses')}>
         {(list) => (
-          <table aria-label={t('menu.courses')}>
+          <table className="wide" aria-label={t('menu.courses')}>
             <thead><tr><th>{t('col.course')}</th><th>{t('col.section')}</th><th>{t('field.semester')}</th><th>{t('col.status')}</th></tr></thead>
             <tbody>
               {list.map((e) => (
@@ -50,13 +52,15 @@ export function AdminStudentPage() {
           </table>
         )}
       </QueryState>
+      <h2>{t('menu.studyPlan')}</h2>
+      <QueryState query={plan}>{(p) => <StudyPlanView plan={p} />}</QueryState>
       <h2>{t('menu.transcript')}</h2>
       <QueryState query={transcript}>
         {(tr) => (
           <>
             <p>GPA <strong>{tr.courses.length === 0 ? '–' : num(tr.cumulativeGpa)}</strong> · {t('person.gradedCredits', { n: tr.totalCreditsCompleted ?? 0 })}</p>
             {tr.courses.length === 0 ? <p className="muted">{t('transcript.empty')}</p> : (
-              <table aria-label={t('menu.transcript')}>
+              <table className="wide" aria-label={t('menu.transcript')}>
                 <thead><tr><th>{t('col.course')}</th><th>{t('col.section')}</th><th>{t('field.semester')}</th><th>{t('col.credits')}</th><th>{t('col.grade')}</th><th>{t('col.letter')}</th></tr></thead>
                 <tbody>
                   {tr.courses.map((c) => (

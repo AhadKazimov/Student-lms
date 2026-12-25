@@ -264,7 +264,7 @@ class EnrollmentRulesDbTest {
         f.flushAndClear();
         DbFixture.loginAs(f.user("Registrar", User.Role.REGISTRAR));
 
-        enrollments.enrollByStaff(ali.getId(), physics.getId());
+        enrollments.enrollByStaff(ali.getId(), physics.getId(), false);
         assertThat(activeIn(physics)).isEqualTo(1);
         assertThat(em.createQuery("select count(a) from AuditEntry a where a.action = 'ENROLLED_BY_STAFF'"
                         + " and a.courseSectionId = :s and a.subjectUserId = :st", Long.class)
@@ -272,13 +272,13 @@ class EnrollmentRulesDbTest {
         assertThat(courses.enrollmentsOf(ali.getId())).extracting(e -> e.courseSectionId())
                 .containsExactlyInAnyOrder(calculusA.getId(), physics.getId());
 
-        assertThatThrownBy(() -> enrollments.enrollByStaff(ali.getId(), physics.getId()))
+        assertThatThrownBy(() -> enrollments.enrollByStaff(ali.getId(), physics.getId(), false))
                 .hasMessage("Already enrolled in this course section");
-        assertThatThrownBy(() -> enrollments.enrollByStaff(other.getId(), physics.getId()))
+        assertThatThrownBy(() -> enrollments.enrollByStaff(other.getId(), physics.getId(), false))
                 .hasMessage("This course section is full");
-        assertThatThrownBy(() -> enrollments.enrollByStaff(ali.getId(), closed.getId()))
+        assertThatThrownBy(() -> enrollments.enrollByStaff(ali.getId(), closed.getId(), false))
                 .hasMessage("This course section is not open for enrollment");
-        assertThatThrownBy(() -> enrollments.enrollByStaff(ali.getId(), calculusB.getId()))
+        assertThatThrownBy(() -> enrollments.enrollByStaff(ali.getId(), calculusB.getId(), false))
                 .hasMessageStartingWith("Already enrolled in " + calculus.getCourseCode() + " section A");
     }
 
@@ -291,11 +291,11 @@ class EnrollmentRulesDbTest {
         f.flushAndClear();
         DbFixture.loginAs(f.user("Admin", User.Role.ADMIN));
 
-        assertThatThrownBy(() -> enrollments.enrollByStaff(gone.getId(), calculusB.getId()))
+        assertThatThrownBy(() -> enrollments.enrollByStaff(gone.getId(), calculusB.getId(), false))
                 .hasMessage("This account is deactivated");
-        assertThatThrownBy(() -> enrollments.enrollByStaff(dropped.getId(), calculusB.getId()))
+        assertThatThrownBy(() -> enrollments.enrollByStaff(dropped.getId(), calculusB.getId(), false))
                 .hasMessageStartingWith("This student was in this section before");
-        assertThatThrownBy(() -> enrollments.enrollByStaff(null, calculusB.getId()))
+        assertThatThrownBy(() -> enrollments.enrollByStaff(null, calculusB.getId(), false))
                 .hasMessage("studentId is required");
     }
 }

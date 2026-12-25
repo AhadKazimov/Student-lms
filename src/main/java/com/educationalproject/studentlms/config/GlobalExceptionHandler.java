@@ -75,6 +75,14 @@ public class GlobalExceptionHandler {
                 "code", com.educationalproject.studentlms.util.StudentClashException.CODE));
     }
 
+    /** A warning staff may override when they enroll a student. */
+    @ExceptionHandler(com.educationalproject.studentlms.util.EnrollmentLimitException.class)
+    public ResponseEntity<Map<String, String>> handleEnrollmentLimit(com.educationalproject.studentlms.util.EnrollmentLimitException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                "error", ServerMessages.translate(e.getMessage(), currentRequest()),
+                "code", com.educationalproject.studentlms.util.EnrollmentLimitException.CODE));
+    }
+
     @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
     public ResponseEntity<Map<String, String>> handleTooLarge(org.springframework.web.multipart.MaxUploadSizeExceededException e) {
         boolean csv = e.getMaxUploadSize() == com.educationalproject.studentlms.controller.AdminImportController.MAX_BYTES;

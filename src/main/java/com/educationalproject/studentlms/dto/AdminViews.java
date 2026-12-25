@@ -20,7 +20,9 @@ public final class AdminViews {
     public record SemesterView(Integer id, String name, String academicYear, LocalDate startDate, LocalDate endDate,
                                Integer academicYearId, Integer version,
                                // The semester's own last day to drop; null: the default (dropUntil says which day that is)
-                               LocalDate dropDeadline, LocalDate dropUntil) {
+                               LocalDate dropDeadline, LocalDate dropUntil,
+                               // The most credits a student may take in it; null: no limit
+                               Integer creditLimit) {
     }
 
     public record AcademicYearView(Integer id, String name, LocalDate startDate, LocalDate endDate, long semesters,

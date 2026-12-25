@@ -169,6 +169,22 @@ CREATE TABLE `departments` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `code` (`code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE `elective_lists` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `specialization_id` int NOT NULL,
+  `name` varchar(100) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_elective_lists_name` (`specialization_id`,`name`),
+  CONSTRAINT `fk_elective_lists_specialization` FOREIGN KEY (`specialization_id`) REFERENCES `specializations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE `elective_list_courses` (
+  `elective_list_id` int NOT NULL,
+  `course_id` int NOT NULL,
+  PRIMARY KEY (`elective_list_id`,`course_id`),
+  KEY `idx_elective_list_courses_course` (`course_id`),
+  CONSTRAINT `fk_elective_list_courses_list` FOREIGN KEY (`elective_list_id`) REFERENCES `elective_lists` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_elective_list_courses_course` FOREIGN KEY (`course_id`) REFERENCES `courses` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 CREATE TABLE `email_opt_outs` (
   `user_id` int NOT NULL,
   `kind` varchar(40) NOT NULL,
@@ -295,6 +311,7 @@ CREATE TABLE `semesters` (
   `start_date` date DEFAULT NULL,
   `end_date` date DEFAULT NULL,
   `drop_deadline` date DEFAULT NULL,
+  `credit_limit` int DEFAULT '19',
   `version` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `academic_year_id` (`academic_year_id`),
@@ -345,6 +362,22 @@ CREATE TABLE `students` (
   KEY `specialization_id` (`specialization_id`),
   CONSTRAINT `students_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `students_ibfk_2` FOREIGN KEY (`specialization_id`) REFERENCES `specializations` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE `study_plan_items` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `specialization_id` int NOT NULL,
+  `study_year` int NOT NULL,
+  `season` varchar(10) NOT NULL,
+  `course_id` int DEFAULT NULL,
+  `elective_list_id` int DEFAULT NULL,
+  `credits` int DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_study_plan_items_course` (`specialization_id`,`course_id`),
+  KEY `idx_study_plan_items_course` (`course_id`),
+  KEY `idx_study_plan_items_list` (`elective_list_id`),
+  CONSTRAINT `fk_study_plan_items_specialization` FOREIGN KEY (`specialization_id`) REFERENCES `specializations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_study_plan_items_course` FOREIGN KEY (`course_id`) REFERENCES `courses` (`id`),
+  CONSTRAINT `fk_study_plan_items_list` FOREIGN KEY (`elective_list_id`) REFERENCES `elective_lists` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 CREATE TABLE `submissions` (
   `id` int NOT NULL AUTO_INCREMENT,

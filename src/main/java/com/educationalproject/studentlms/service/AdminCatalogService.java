@@ -117,7 +117,7 @@ public class AdminCatalogService {
                         s.getAcademicYear() == null ? null : s.getAcademicYear().getName(),
                         s.getStartDate(), s.getEndDate(),
                         s.getAcademicYear() == null ? null : s.getAcademicYear().getId(), s.getVersion(),
-                        s.getDropDeadline(), dropDeadline.lastDay(s)))
+                        s.getDropDeadline(), dropDeadline.lastDay(s), s.getCreditLimit()))
                 .toList();
     }
 

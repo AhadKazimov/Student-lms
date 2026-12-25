@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.dto;
 
+import com.educationalproject.studentlms.service.StudyPlanService;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -38,7 +40,13 @@ public final class StudentViews {
                               // How many wait for a seat, and this student's place in line (1 is next; null: not waiting).
                               long waitlistLength, Long myWaitlistPosition,
                               // The student's section of the same course this semester, if another one: they cannot join this.
-                              String inOtherSection) {
+                              String inOtherSection,
+                              // What the student's study plan says about the course; electiveList: the list it is on.
+                              StudyPlanService.Suggestion suggestion, String electiveList,
+                              // The best submitted grade so far, or null. canRepeat false: it is good enough to stay.
+                              String lastGrade, boolean canRepeat,
+                              // It would take the student over the semester's credit limit.
+                              boolean overCreditLimit) {
     }
 
     /**
@@ -57,6 +65,8 @@ public final class StudentViews {
     }
 
     /** A semester that has sections open for enrollment. */
-    public record OpenSemester(Integer id, String name) {
+    public record OpenSemester(Integer id, String name,
+                               // The most credits a student may take in it (null: no limit), and what this one takes now.
+                               Integer creditLimit, long credits) {
     }
 }

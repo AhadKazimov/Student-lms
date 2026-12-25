@@ -37,7 +37,7 @@ describe('registrar', () => {
 
     const menu = await screen.findByRole('navigation', { name: 'Main' })
     const items = within(menu).getAllByRole('link').map((a) => a.textContent)
-    expect(items).toEqual(['Dashboard', 'Users', 'Courses', 'Sections', 'Timetable', 'Rooms', 'Import', 'Messages'])
+    expect(items).toEqual(['Dashboard', 'Users', 'Courses', 'Study plans', 'Sections', 'Timetable', 'Rooms', 'Import', 'Messages'])
     expect(await screen.findByText('12')).toBeInTheDocument()
     expect(screen.queryByText('Exam papers to review')).not.toBeInTheDocument()
     expect(server.calls.some((c) => c.path.startsWith('/api/admin/exams'))).toBe(false)

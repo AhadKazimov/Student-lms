@@ -163,6 +163,7 @@ public class AdminTermService {
         semester.setStartDate(start);
         semester.setEndDate(end);
         semester.setDropDeadline(dropDeadline);
+        semester.setCreditLimit(InputValidation.optionalRange(request.getCreditLimit(), "creditLimit", 1, 100));
     }
 
     private static void requireEndAfterStart(LocalDate start, LocalDate end) {

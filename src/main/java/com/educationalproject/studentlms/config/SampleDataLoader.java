@@ -29,7 +29,8 @@ import java.time.LocalDate;
  * for trying the LMS by hand, for example in Docker (SAMPLE_PASSWORD in .env). Every sample account gets that
  * password. Loaded once: if any sample account exists, it is not loaded again. All of it goes in, or none of it.
  * Its dates are moved to the week it is loaded (see base.sql). After it, at every start, extras.sql adds what is
- * missing of the later additions (a sample admin and registrar, next semester's open sections).
+ * missing of the later additions (a sample admin and registrar, next semester's open sections), and study-plan.sql
+ * a Computer Science program with its study plan.
  * Off by default; never set it on a real university's database.
  */
 @Component
@@ -87,19 +88,20 @@ public class SampleDataLoader implements ApplicationRunner {
         return count != null && count > 0;
     }
 
-    /** Loads base.sql, seed.sql and extras.sql in one transaction, with every new account on the given password. */
+    /** Loads base.sql, seed.sql, extras.sql and study-plan.sql in one transaction, with every new account on the given password. */
     public void load(String password) {
         load(password, LocalDate.now(clock));
     }
 
     /** As if loaded on that day: the dates are moved to its week. */
     void load(String password, LocalDate today) {
-        run(password, today, "sample-data/base.sql", "sample-data/seed.sql", "sample-data/extras.sql");
+        run(password, today, "sample-data/base.sql", "sample-data/seed.sql", "sample-data/extras.sql",
+                "sample-data/study-plan.sql");
     }
 
-    /** Adds what is missing of extras.sql (to sample data loaded before it was written), in one transaction. */
+    /** Adds what is missing of extras.sql and study-plan.sql (to sample data loaded before they were written), in one transaction. */
     public void addExtras(String password) {
-        run(password, LocalDate.now(clock), "sample-data/extras.sql");
+        run(password, LocalDate.now(clock), "sample-data/extras.sql", "sample-data/study-plan.sql");
     }
 
     private void run(String password, LocalDate today, String... files) {

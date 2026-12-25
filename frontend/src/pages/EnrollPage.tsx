@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { enroll, joinWaitlist, leaveWaitlist } from '../api/endpoints'
 import { keys, useOpenSections, useOpenSemesters, useSchedule } from '../api/queries'
@@ -12,7 +12,11 @@ import { useNow } from '../lib/useNow'
 import { usePage } from '../lib/usePage'
 import { useSearch, useSetFilter } from '../lib/useSearch'
 import { named } from '../lib/named'
-import { t, tn } from '../i18n'
+import { t, tn, type Key } from '../i18n'
+
+const HEADINGS: Record<NonNullable<OpenSection['suggestion']>, Key> = {
+  PLANNED: 'enroll.planned', REPEAT: 'enroll.repeat', ELECTIVE: 'enroll.elective', LATER: 'enroll.later', OTHER: 'enroll.other',
+}
 
 export function EnrollPage() {
   const [params] = useSearchParams()
@@ -51,17 +55,34 @@ export function EnrollPage() {
           {t('enroll.joinableOnly')}
         </label>
       </div>
+      {semesters.filter((s) => s.creditLimit != null && (semesterId === null || s.id === semesterId)).map((s) => (
+        <p key={s.id} className="small"><strong>{s.name}</strong>: {t('enroll.credits', { n: s.credits ?? 0, limit: s.creditLimit ?? 0 })}</p>
+      ))}
       {joinable && joined && <p className="ok-text" role="status">{t('asp.enrolledIn', { name: joined })}</p>}
       <QueryState query={sections} empty={(d) => d.total === 0}
                   emptyText={q || semesterId !== null || joinable ? t('enroll.noMatch') : t('enroll.noneOpen')}>
-        {({ items, total, size }) => (
+        {({ items, total, size }) => {
+          // Without a study plan (and nothing to repeat) every course is just a course.
+          const headed = items.some((s) => (s.suggestion ?? 'OTHER') !== 'OTHER')
+          return (
           <>
             <div className="stack">
-              {items.map((s) => <SectionCard key={s.courseSectionId} s={s} schedule={schedule.data ?? []} onEnrolled={setJoined} />)}
+              {items.map((s, i) => {
+                // A heading where the semester or the reason to take the course changes.
+                const before = items[i - 1]
+                const starts = headed && (before?.semesterId !== s.semesterId || before.suggestion !== s.suggestion)
+                return (
+                  <Fragment key={s.courseSectionId}>
+                    {starts && <h2>{s.semester} · {t(HEADINGS[s.suggestion ?? 'OTHER'])}</h2>}
+                    <SectionCard s={s} schedule={schedule.data ?? []} onEnrolled={setJoined} />
+                  </Fragment>
+                )
+              })}
             </div>
             <Pager page={page} size={size} total={total} shown={items.length} onPage={setPage} />
           </>
-        )}
+          )
+        }}
       </QueryState>
     </section>
   )
@@ -77,6 +98,8 @@ function SectionCard({ s, schedule, onEnrolled }: { s: OpenSection; schedule: Ti
     onSuccess: () => { onEnrolled(name); return Promise.all([
       queryClient.invalidateQueries({ queryKey: keys.openSections }),
       queryClient.invalidateQueries({ queryKey: keys.enrollments }),
+      queryClient.invalidateQueries({ queryKey: keys.openSemesters }),
+      queryClient.invalidateQueries({ queryKey: keys.studyPlan }),
       queryClient.invalidateQueries({ queryKey: keys.schedule }),
       queryClient.invalidateQueries({ queryKey: keys.attendance }),
       queryClient.invalidateQueries({ queryKey: keys.waitlists }),
@@ -102,9 +125,13 @@ function SectionCard({ s, schedule, onEnrolled }: { s: OpenSection; schedule: Ti
   } else if (s.inOtherSection) {
     // One section of a course per semester: the server refuses this one, so say why instead of offering a button.
     action = <span className="status status-absent">{t('enroll.inOtherShort', { code: s.inOtherSection })}</span>
+  } else if (s.canRepeat === false) {
+    action = <span className="status status-active">{t('enroll.passedShort', { grade: s.lastGrade ?? '' })}</span>
   } else if (clashes.length > 0) {
     // The server refuses a clash (for the waitlist too): say why here instead of offering a button that fails.
     action = <span className="status status-absent">{t('enroll.clashShort')}</span>
+  } else if (s.overCreditLimit && s.myWaitlistPosition == null) {
+    action = <span className="status status-absent">{t('enroll.overLimitShort')}</span>
   } else if (full && s.myWaitlistPosition != null) {
     action = (
       <span className="row">
@@ -149,6 +176,7 @@ function SectionCard({ s, schedule, onEnrolled }: { s: OpenSection; schedule: Ti
       <p className="small">
         {s.semester}{s.credits != null && <> · {tn('common.credits', s.credits)}</>}
         {' · '}{s.seatsLeft === null ? t('enroll.noLimit', { n: s.enrolled }) : t('enroll.seatsLeft', { left: s.seatsLeft, capacity: s.capacity ?? '' })}
+        {s.electiveList && <> · {s.electiveList}</>}
         {(s.waitlistLength ?? 0) > 0 && <> · {tn('enroll.waiting', s.waitlistLength ?? 0)}</>}
         {s.teachers.length > 0 && <> · {s.teachers.map((x) => x.name).join(', ')}</>}
       </p>
@@ -161,6 +189,12 @@ function SectionCard({ s, schedule, onEnrolled }: { s: OpenSection; schedule: Ti
       )}
       {s.inOtherSection && (
         <p className="notice">{t('enroll.inOther', { course: s.courseCode, code: s.inOtherSection })}</p>
+      )}
+      {!s.myEnrollmentStatus && s.lastGrade && (
+        <p className="notice">{t(s.canRepeat === false ? 'enroll.passed' : 'enroll.takenBefore', { course: s.courseCode, grade: s.lastGrade })}</p>
+      )}
+      {!s.myEnrollmentStatus && !s.inOtherSection && s.canRepeat !== false && s.overCreditLimit && (
+        <p className="notice">{t('enroll.overLimit', { semester: s.semester })}</p>
       )}
       {clashes.length > 0 && (
         <p className="notice">

@@ -1,0 +1,134 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import type { PlanCourse, PlanProgress, StudyPlan } from '../api/types'
+import { adminBackend, section as adminSection } from '../test/admin'
+import { ok, type Reply } from '../test/fakeServer'
+import { renderApp } from '../test/renderApp'
+import { section, studentBackend } from '../test/student'
+
+const course = (id: number, code: string, status: PlanProgress | null, letterGrade: string | null = null): PlanCourse =>
+  ({ courseId: id, courseCode: code, courseName: `${code} course`, credits: 3, status, letterGrade, semester: letterGrade ? 'Fall 2025' : null })
+
+const plan: StudyPlan = {
+  programId: 9, programCode: 'CS', programName: 'Computer Science', totalCredits: 128, earnedCredits: 31, takingCredits: 15,
+  terms: [
+    { year: 1, season: 'FALL', credits: 6, current: false, items: [
+      { id: 1, listId: null, listName: null, credits: 3, course: course(1, 'MATH 101', 'PASSED', 'C'), status: 'PASSED' },
+      { id: 2, listId: null, listName: null, credits: 3, course: course(2, 'MATH 105', 'FAILED', 'F'), status: 'FAILED' },
+    ] },
+    { year: 2, season: 'FALL', credits: 3, current: true, items: [
+      { id: 3, listId: 5, listName: 'Humanity', credits: 3, course: null, status: 'TODO' },
+    ] },
+  ],
+  lists: [{ id: 5, name: 'Humanity', courses: [course(3, 'PHIL 110', 'TODO')] }],
+  others: [course(4, 'ART 1', 'PASSED', 'A')],
+}
+const bare: StudyPlan = { ...plan, others: [], earnedCredits: 0, takingCredits: 0,
+  terms: plan.terms.map((x) => ({ ...x, current: false, items: x.items.map((i) => ({ ...i, status: null })) })) }
+
+const conflict = (error: string, code: string): Reply => ({ status: 409, body: { error, code } })
+
+describe('my study plan', () => {
+  it('shows each term, where the student stands and the credits', async () => {
+    studentBackend({ 'GET /api/student/study-plan': () => ok(plan) })
+    renderApp('/study-plan')
+
+    expect(await screen.findByText(/31 of 128 credits earned/)).toBeInTheDocument()
+    const first = screen.getByRole('article', { name: 'Year 1 · Fall' })
+    expect(within(first).getByText('Passed · C')).toBeInTheDocument()
+    expect(within(first).getByText('Failed: take again · F')).toBeInTheDocument()
+    const now = screen.getByRole('article', { name: 'Year 2 · Fall' })
+    expect(within(now).getByText(/Choose from: Humanity/)).toBeInTheDocument()
+    expect(within(now).getByText(/^Now/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Courses outside the plan' })).toBeInTheDocument()
+  })
+
+  it('says when the program has no plan', async () => {
+    studentBackend({ 'GET /api/student/study-plan': () => ok({ ...plan, terms: [], lists: [], others: [] }) })
+    renderApp('/study-plan')
+    expect(await screen.findByText('There is no study plan for Computer Science yet.')).toBeInTheDocument()
+  })
+})
+
+describe('enroll with a study plan', () => {
+  it('groups the courses, shows the credits, and offers no button where the server would refuse', async () => {
+    studentBackend({
+      'GET /api/student/sections/open': () => ok({ page: 0, size: 50, total: 4, items: [
+        section(1, 'CMS 215', { suggestion: 'PLANNED' }),
+        section(2, 'MATH 105', { suggestion: 'REPEAT', lastGrade: 'F', canRepeat: true }),
+        section(3, 'ENGL 102', { suggestion: 'OTHER', lastGrade: 'B', canRepeat: false }),
+        section(4, 'HIST 110', { suggestion: 'OTHER', overCreditLimit: true }),
+      ] }),
+    })
+    renderApp('/enroll')
+
+    expect(await screen.findByRole('heading', { name: 'Fall 2026 · In your study plan now' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Fall 2026 · To take again' })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { name: 'Fall 2026 · Other courses' })).toHaveLength(1)
+    expect(screen.getByText(/3 of 19 credits/)).toBeInTheDocument()
+
+    const button = (name: string) => within(screen.getByRole('article', { name: `${name} Section A` })).queryByRole('button')
+    expect(button('CMS 215')).toBeInTheDocument()
+    expect(button('MATH 105')).toBeInTheDocument()
+    expect(screen.getByText(/Your grade in MATH 105 so far is F/)).toBeInTheDocument()
+    expect(button('ENGL 102')).not.toBeInTheDocument()
+    expect(screen.getByText('Passed · B')).toBeInTheDocument()
+    expect(button('HIST 110')).not.toBeInTheDocument()
+    expect(screen.getByText(/over the credit limit of Fall 2026/)).toBeInTheDocument()
+  })
+})
+
+describe('staff', () => {
+  it('add a course and a choice to a plan, and take a line out', async () => {
+    const server = adminBackend({
+      'GET /api/admin/study-plans': () => ok([{ id: 9, code: 'CS', name: 'Computer Science', credits: 128 }]),
+      'GET /api/admin/study-plans/9': () => ok(bare),
+      'GET /api/admin/courses?q=PHIL&size=10': () => ok({ page: 0, size: 10, total: 1, items: [{ id: 3, courseCode: 'PHIL 110', courseName: 'Philosophy' }] }),
+      'POST /api/admin/study-plans/9/items': () => ({ status: 204 }),
+      'DELETE /api/admin/study-plan-items/2': () => ({ status: 204 }),
+    })
+    renderApp('/admin/study-plans?program=9')
+    const user = userEvent.setup()
+
+    const form = await screen.findByRole('form', { name: 'Add to the plan' })
+    await user.selectOptions(within(form).getByLabelText('Study year'), '2')
+    await user.selectOptions(within(form).getByLabelText('Term'), 'SPRING')
+    await user.type(within(form).getByLabelText('Course'), 'PHIL')
+    await user.click(await within(form).findByRole('button', { name: /PHIL 110/ }))
+    await user.click(within(form).getByRole('button', { name: 'Add' }))
+    await user.selectOptions(within(form).getByLabelText('What'), '5')
+    await user.click(within(form).getByRole('button', { name: 'Add' }))
+    const sent = server.calls.filter((c) => c.method === 'POST').map((c) => c.body)
+    expect(sent).toEqual([{ year: 2, season: 'SPRING', courseId: 3 }, { year: 2, season: 'SPRING', listId: 5, credits: 3 }])
+
+    const line = screen.getByText('MATH 105').closest('li')!
+    await user.click(within(line).getByRole('button', { name: /Remove/ }))
+    await user.click(within(line).getByRole('button', { name: /^Remove/ }))
+    expect(server.calls.some((c) => c.method === 'DELETE' && c.path === '/api/admin/study-plan-items/2')).toBe(true)
+  })
+
+  it('are warned about the credit limit and can enroll a student anyway', async () => {
+    const server = adminBackend({
+      'GET /api/admin/students/1': () => ok({ studentId: 1, firstName: 'Ali', lastName: 'Valiyev', email: 'ali@uni.edu', status: 'ACTIVE' }),
+      'GET /api/admin/students/1/transcript': () => ok({ studentId: 1, cumulativeGpa: 0, totalCreditsCompleted: 0, courses: [] }),
+      'GET /api/admin/students/1/enrollments': () => ok([]),
+      'GET /api/admin/students/1/study-plan': () => ok(plan),
+      'GET /api/admin/course-sections?q=CS&size=10': () => ok({ page: 0, size: 10, total: 1, items: [adminSection(7)] }),
+      'POST /api/admin/course-sections/7/enrollments': (body) => (body as { anyway?: boolean }).anyway ? ok({ enrollmentId: 5 })
+        : conflict('This would make 21 credits in Fall 2026; the limit is 19', 'ENROLLMENT_LIMIT'),
+    })
+    renderApp('/admin/students/1')
+    const user = userEvent.setup()
+
+    expect(await screen.findByText(/31 of 128 credits earned/)).toBeInTheDocument()
+    await user.type(screen.getByRole('searchbox'), 'CS')
+    await user.click(await screen.findByRole('button', { name: /CS101 Section A/ }))
+    await user.click(screen.getByRole('button', { name: 'Enroll' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('21 credits in Fall 2026; the limit is 19')
+    await user.click(screen.getByRole('button', { name: 'Enroll anyway' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('CS101 Section A')
+    expect(server.calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([{ studentId: 1 }, { studentId: 1, anyway: true }])
+  })
+})

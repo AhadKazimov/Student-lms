@@ -2,7 +2,7 @@ import { hasText, tAny } from '../i18n'
 import { date, dateTime, dayName, label } from './format'
 
 /** Values that are codes, shown in words: "GRADED" -> "Graded". Other text is shown as it was written. */
-const CODES = new Set(['status', 'role', 'type', 'examType', 'kind'])
+const CODES = new Set(['status', 'role', 'type', 'examType', 'kind', 'season'])
 /** Database numbers (assessmentId, gradesSubmittedBy): of no use to a reader, and the entry names the thing itself. */
 const INTERNAL = /(Id|By)$/
 

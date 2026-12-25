@@ -39,32 +39,38 @@ class SampleDataDbTest {
         loader.load(PASSWORD, LocalDate.of(2026, 12, 16));
 
         assertThat(loader.isLoaded()).isTrue();
-        // 64 students and teachers, an admin and a registrar
-        assertThat(count("SELECT COUNT(*) FROM users WHERE email LIKE '%@sample.university.edu'")).isEqualTo(66);
+        // 66 students and teachers, an admin and a registrar
+        assertThat(count("SELECT COUNT(*) FROM users WHERE email LIKE '%@sample.university.edu'")).isEqualTo(68);
         assertThat(count("SELECT COUNT(*) FROM users WHERE email = 'rauf.ismayilov@sample.university.edu' AND role = 'ADMIN'")).isEqualTo(1);
         assertThat(count("SELECT COUNT(*) FROM users WHERE email = 'sevda.karimli@sample.university.edu' AND role = 'REGISTRAR'")).isEqualTo(1);
-        // 10 sections now and 3 open for next semester, with teachers and class times
+        // 10 sections now and 3 open for next semester, with teachers and class times, and 26 of the Computer Science plan
         assertThat(count("SELECT COUNT(*) FROM course_sections cs JOIN courses c ON c.id = cs.course_id "
-                + "WHERE c.description LIKE 'Sample data%'")).isEqualTo(13);
+                + "WHERE c.description LIKE 'Sample data%'")).isEqualTo(39);
         assertThat(jdbc.queryForObject("SELECT start_date FROM semesters WHERE name = 'Fall 2026'", LocalDate.class))
                 .isEqualTo(LocalDate.of(2026, 9, 1));
         assertThat(jdbc.queryForObject("SELECT start_date FROM semesters WHERE name = 'Spring 2027'", LocalDate.class))
                 .isEqualTo(LocalDate.of(2027, 2, 1));
         assertThat(count("SELECT COUNT(*) FROM course_sections cs JOIN semesters s ON s.id = cs.semester_id "
-                + "WHERE s.name = 'Spring 2027' AND cs.status = 'ACTIVE' "
+                + "WHERE s.name = 'Spring 2027' AND cs.status = 'ACTIVE' AND cs.section_code <> 'K' "
                 + "AND EXISTS (SELECT 1 FROM teacher_course_sections t WHERE t.course_section_id = cs.id) "
                 + "AND EXISTS (SELECT 1 FROM class_schedules x WHERE x.course_section_id = cs.id)")).isEqualTo(3);
 
         // Adding the later additions again changes nothing.
         loader.addExtras(PASSWORD);
-        assertThat(count("SELECT COUNT(*) FROM users WHERE email LIKE '%@sample.university.edu'")).isEqualTo(66);
+        assertThat(count("SELECT COUNT(*) FROM users WHERE email LIKE '%@sample.university.edu'")).isEqualTo(68);
         assertThat(count("SELECT COUNT(*) FROM course_sections cs JOIN courses c ON c.id = cs.course_id "
-                + "WHERE c.description LIKE 'Sample data%'")).isEqualTo(13);
+                + "WHERE c.description LIKE 'Sample data%'")).isEqualTo(39);
         // The base rows: Nigar teaches CS101-A and CS102-A; Ali is in CS101-A and in sample sections
         assertThat(count("SELECT COUNT(*) FROM teacher_course_sections tcs JOIN teachers t ON t.id = tcs.teacher_id "
                 + "JOIN users u ON u.id = t.user_id WHERE u.email = 'nigar.huseynova@university.edu'")).isGreaterThanOrEqualTo(2);
         assertThat(count("SELECT COUNT(*) FROM enrollments e JOIN students s ON s.id = e.student_id "
                 + "JOIN users u ON u.id = s.user_id WHERE u.email = 'ali.valiyev@university.edu'")).isGreaterThanOrEqualTo(3);
+        // The Computer Science plan: 128 credits, and Nihad with two semesters of grades behind him
+        assertThat(count("SELECT SUM(COALESCE(i.credits, c.credits)) FROM study_plan_items i "
+                + "LEFT JOIN courses c ON c.id = i.course_id JOIN specializations s ON s.id = i.specialization_id "
+                + "WHERE s.code = 'CS'")).isEqualTo(128);
+        assertThat(count("SELECT COUNT(*) FROM enrollments e JOIN students s ON s.id = e.student_id JOIN users u ON u.id = s.user_id "
+                + "WHERE u.email = 'nihad.quliyev@sample.university.edu' AND e.final_grade IS NOT NULL")).isEqualTo(11);
         // Nothing over capacity
         assertThat(count("SELECT COUNT(*) FROM course_sections cs WHERE cs.capacity < (SELECT COUNT(*) FROM enrollments e "
                 + "WHERE e.course_section_id = cs.id AND e.status = 'ACTIVE')")).isZero();

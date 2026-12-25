@@ -14,6 +14,7 @@ import { LoginPage } from './pages/LoginPage'
 import { SsoReturnPage } from './pages/SsoReturnPage'
 import { MessagesPage } from './pages/MessagesPage'
 import { TimetablePage } from './pages/TimetablePage'
+import { StudyPlanPage } from './pages/StudyPlanPage'
 import { TranscriptPage } from './pages/TranscriptPage'
 import { AdminDashboard } from './pages/admin/AdminDashboard'
 import { AdminExamsPage } from './pages/admin/AdminExamsPage'
@@ -28,6 +29,7 @@ import { AdminStudentPage, AdminTeacherPage } from './pages/admin/PersonPages'
 import { RoomsPage } from './pages/admin/RoomsPage'
 import { SectionsPage } from './pages/admin/SectionsPage'
 import { SemestersPage } from './pages/admin/SemestersPage'
+import { StudyPlansPage } from './pages/admin/StudyPlansPage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { ExamsPage } from './pages/teacher/ExamsPage'
 import { GradingPage } from './pages/teacher/GradingPage'
@@ -69,6 +71,7 @@ export default function App() {
         <Route path="courses" element={student(<CoursesPage />)} />
         <Route path="courses/:sectionId" element={student(<CoursePage />)} />
         <Route path="enroll" element={student(<EnrollPage />)} />
+        <Route path="study-plan" element={student(<StudyPlanPage />)} />
         <Route path="attendance" element={student(<AttendancePage />)} />
         <Route path="transcript" element={student(<TranscriptPage />)} />
         {/* teacher */}
@@ -82,6 +85,7 @@ export default function App() {
         <Route path="admin/students/:studentId" element={office(<AdminStudentPage />)} />
         <Route path="admin/teachers/:teacherId" element={office(<AdminTeacherPage />)} />
         <Route path="admin/courses" element={office(<AdminCoursesPage />)} />
+        <Route path="admin/study-plans" element={office(<StudyPlansPage />)} />
         <Route path="admin/sections" element={office(<SectionsPage />)} />
         <Route path="admin/sections/:sectionId" element={office(<AdminSectionPage />)} />
         <Route path="admin/timetable" element={office(<AdminTimetablePage />)} />

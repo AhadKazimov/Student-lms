@@ -61,6 +61,7 @@ class AdminEditDeleteTest {
     @Mock DropNotice dropNotice;
     @Mock WaitlistService waitlist;
     @Mock TranscriptService transcripts;
+    @Mock StudyPlanService studyPlans;
     @InjectMocks AdminAcademicService service;
 
     Course course;

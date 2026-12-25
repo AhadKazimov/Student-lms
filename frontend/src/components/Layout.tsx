@@ -1,6 +1,6 @@
 import {
   BookOpen, Building2, CalendarDays, CalendarRange, ChevronLeft, ChevronRight, CirclePlus, CircleUser, ClipboardCheck,
-  FileText, Flag, GraduationCap, History, Layers, LayoutDashboard, LogOut, Mail, Menu, MessageSquare,
+  FileText, Flag, GraduationCap, History, Layers, LayoutDashboard, ListChecks, LogOut, Mail, Menu, MessageSquare,
   Moon, Star, Sun, Upload, Users, X,
 } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -21,6 +21,7 @@ const STUDENT_MENU = [
   { to: '/timetable', icon: CalendarDays, label: 'menu.timetable' as Key },
   { to: '/courses', icon: BookOpen, label: 'menu.myCourses' as Key },
   { to: '/enroll', icon: CirclePlus, label: 'menu.enroll' as Key },
+  { to: '/study-plan', icon: ListChecks, label: 'menu.studyPlan' as Key },
   { to: '/attendance', icon: ClipboardCheck, label: 'menu.attendance' as Key },
   { to: '/transcript', icon: GraduationCap, label: 'menu.transcript' as Key },
   { to: '/messages', icon: MessageSquare, label: 'menu.messages' as Key },
@@ -39,6 +40,7 @@ const ADMIN_MENU = [
   { to: '/', icon: LayoutDashboard, label: 'menu.dashboard' as Key, end: true },
   { to: '/admin/users', icon: Users, label: 'menu.users' as Key },
   { to: '/admin/courses', icon: BookOpen, label: 'menu.courses' as Key },
+  { to: '/admin/study-plans', icon: ListChecks, label: 'menu.studyPlans' as Key },
   { to: '/admin/sections', icon: Layers, label: 'menu.sections' as Key },
   { to: '/admin/timetable', icon: CalendarDays, label: 'menu.timetable' as Key },
   { to: '/admin/rooms', icon: Building2, label: 'menu.rooms' as Key },
@@ -56,6 +58,7 @@ const REGISTRAR_MENU = [
   { to: '/', icon: LayoutDashboard, label: 'menu.dashboard' as Key, end: true },
   { to: '/admin/users', icon: Users, label: 'menu.users' as Key },
   { to: '/admin/courses', icon: BookOpen, label: 'menu.courses' as Key },
+  { to: '/admin/study-plans', icon: ListChecks, label: 'menu.studyPlans' as Key },
   { to: '/admin/sections', icon: Layers, label: 'menu.sections' as Key },
   { to: '/admin/timetable', icon: CalendarDays, label: 'menu.timetable' as Key },
   { to: '/admin/rooms', icon: Building2, label: 'menu.rooms' as Key },

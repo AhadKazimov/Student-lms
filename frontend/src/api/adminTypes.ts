@@ -27,7 +27,11 @@ export interface Semester {
   dropDeadline?: string | null
   /** The last day that applies, own or default (14 days after the start); null: none. */
   dropUntil?: string | null
+  /** The most credits a student may take in it; null: no limit. */
+  creditLimit?: number | null
 }
+/** A program and the credits of its study plan (0: none yet). */
+export interface Program { id: number; code: string | null; name: string; credits: number }
 export interface Department { id: number; code: string; name: string }
 export interface Specialization { id: number; code: string | null; name: string; departmentId: number; departmentCode: string }
 export interface Course {

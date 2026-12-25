@@ -1,6 +1,6 @@
 import { api, formOf } from './client'
 import type {
-  Announcement, Conversation, FinalGrade, LoginResponse, Material, Me, Message, MessageSlice, MyAssessment, MyEnrollment, MyWaitlist, OpenSection, Page, SectionAttendance, SubmissionResult, TaskLink, TimetableEntry, Transcript, UserSummary,
+  Announcement, Conversation, FinalGrade, LoginResponse, Material, Me, Message, MessageSlice, MyAssessment, MyEnrollment, MyWaitlist, OpenSection, OpenSemester, Page, SectionAttendance, SubmissionResult, TaskLink, TimetableEntry, Transcript, UserSummary, StudyPlan,
 } from './types'
 
 export const login = (email: string, password: string) =>
@@ -28,7 +28,8 @@ export const changePassword = (currentPassword: string | null, newPassword: stri
 export const fetchSchedule = () => api<TimetableEntry[]>('/api/student/schedule')
 export const fetchEnrollments = () => api<MyEnrollment[]>('/api/student/enrollments')
 /** q matches the course code or name; page counts from 0. */
-export const fetchOpenSemesters = () => api<{ id: number; name: string }[]>('/api/student/sections/open/semesters')
+export const fetchOpenSemesters = () => api<OpenSemester[]>('/api/student/sections/open/semesters')
+export const fetchStudyPlan = () => api<StudyPlan>('/api/student/study-plan')
 export interface OpenSectionFilter { q?: string; semesterId?: number | null; joinable?: boolean; page?: number }
 export const fetchOpenSections = ({ q = '', semesterId = null, joinable = false, page = 0 }: OpenSectionFilter = {}) => {
   const params = new URLSearchParams()

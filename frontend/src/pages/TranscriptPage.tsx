@@ -16,7 +16,7 @@ export function TranscriptPage() {
               <div className="card stat"><span className="muted">{t('transcript.credits')}</span><span className="big">{tr.totalCreditsCompleted ?? 0}</span><span className="muted small">{t('transcript.creditsNote')}</span></div>
             </div>
             {tr.courses.length === 0 ? <p className="muted">{t('transcript.empty')}</p> : (
-              <table aria-label={t('menu.transcript')}>
+              <table className="wide" aria-label={t('menu.transcript')}>
                 <thead><tr><th>{t('col.course')}</th><th>{t('col.section')}</th><th>{t('field.semester')}</th><th>{t('col.credits')}</th><th>{t('col.grade')}</th><th>{t('col.letter')}</th></tr></thead>
                 <tbody>
                   {tr.courses.map((c) => (

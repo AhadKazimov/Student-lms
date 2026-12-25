@@ -14,6 +14,7 @@ import java.util.List;
  * What must hold before a student becomes active in a section, both when they enroll and when an admin reinstates
  * them: within one semester, one section per course, and no two classes at the same time. Another semester is
  * another matter: a failed course can be taken again, and its classes never meet with this term's.
+ * Students also keep to limitProblem, which staff may override.
  */
 final class EnrollmentRules {
 
@@ -36,6 +37,41 @@ final class EnrollmentRules {
             throw new IllegalStateException("Clashes with the class of " + otherSection.getCourse().getCourseCode()
                     + " section " + otherSection.getSectionCode() + " on " + other.getDayOfWeek() + " "
                     + other.getStartTime() + "-" + other.getEndTime());
+        }
+    }
+
+    /** Good enough that the course may not be taken again; a D may be improved, and an F has to be. */
+    static final java.util.Set<String> NO_REPEAT = java.util.Set.of("A", "B", "C");
+
+    /**
+     * What keeps the student out of a section that would otherwise fit, or null: they passed the course with C or
+     * better, or it would take them over the semester's credit limit.
+     */
+    static String limitProblem(EnrollmentRepository enrollments, Student student, CourseSection section) {
+        var course = section.getCourse();
+        String passed = enrollments.findSubmittedLetters(student.getId(), course.getId()).stream()
+                .filter(NO_REPEAT::contains).sorted().findFirst().orElse(null);
+        if (passed != null) {
+            return course.getCourseCode() + " is already passed with grade " + passed
+                    + ": only a course graded D or F can be taken again";
+        }
+        Integer limit = section.getSemester().getCreditLimit();
+        if (limit != null) {
+            long credits = enrollments.sumCredits(student.getId(), section.getSemester().getId())
+                    + (course.getCredits() == null ? 0 : course.getCredits());
+            if (credits > limit) {
+                return "This would make " + credits + " credits in " + section.getSemester().getName()
+                        + "; the limit is " + limit;
+            }
+        }
+        return null;
+    }
+
+    /** For students themselves: refuses what limitProblem finds. */
+    static void requireWithinLimits(EnrollmentRepository enrollments, Student student, CourseSection section) {
+        String problem = limitProblem(enrollments, student, section);
+        if (problem != null) {
+            throw new IllegalStateException(problem);
         }
     }
 }

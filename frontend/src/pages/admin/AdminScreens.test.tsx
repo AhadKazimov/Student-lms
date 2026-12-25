@@ -601,7 +601,7 @@ describe('semesters', () => {
 
     expect(await screen.findByText('Spring 2027')).toBeInTheDocument()
     expect(server.calls.find((c) => c.method === 'POST')?.body)
-      .toEqual({ academicYearId: 1, name: 'Spring 2027', startDate: '2027-02-01', endDate: '2027-06-15', dropDeadline: '2027-02-20' })
+      .toEqual({ academicYearId: 1, name: 'Spring 2027', startDate: '2027-02-01', endDate: '2027-06-15', dropDeadline: '2027-02-20', creditLimit: 19 })
     expect(screen.getByText(/drop until Feb 20, 2027$/)).toBeInTheDocument()
     expect(screen.getByText(/drop until Sep 15, 2026 \(default\)/)).toBeInTheDocument()
 

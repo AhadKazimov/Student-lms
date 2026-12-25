@@ -6,6 +6,7 @@ import com.educationalproject.studentlms.dto.EnrollmentResponse;
 import com.educationalproject.studentlms.dto.MaterialResponse;
 import com.educationalproject.studentlms.entity.*;
 import com.educationalproject.studentlms.repository.*;
+import com.educationalproject.studentlms.util.EnrollmentLimitException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -101,15 +102,16 @@ public class StudentEnrollmentService {
         if (request.getCourseSectionId() == null) {
             throw new IllegalArgumentException("courseSectionId is required");
         }
-        return toResponse(join(student, request.getCourseSectionId()));
+        return toResponse(join(student, request.getCourseSectionId(), false, false));
     }
 
     /**
      * An admin or registrar puts a student into a section. The same rules as when students enroll themselves: the
-     * section is open and has a free seat, and it fits the student's other sections. Recorded in the audit log.
+     * section is open and has a free seat, and it fits the student's other sections. The credit limit and the rule
+     * against repeating a passed course are a warning here: anyway enrolls regardless. Recorded in the audit log.
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public EnrollmentResponse enrollByStaff(Integer studentId, Integer courseSectionId) {
+    public EnrollmentResponse enrollByStaff(Integer studentId, Integer courseSectionId, boolean anyway) {
         if (studentId == null) {
             throw new IllegalArgumentException("studentId is required");
         }
@@ -126,14 +128,14 @@ public class StudentEnrollmentService {
                     throw new IllegalStateException(
                             "This student was in this section before: reinstate them in its enrollment list instead");
                 });
-        Enrollment enrollment = join(student, courseSectionId);
+        Enrollment enrollment = join(student, courseSectionId, true, anyway);
         audit.record(AuditService.event("ENROLLED_BY_STAFF", "enrollment", enrollment.getId()).section(courseSectionId)
                 .student(student).after(AuditService.values("status", ENROLLMENT_ACTIVE)));
         return toResponse(enrollment);
     }
 
     /** Checks every rule and enrolls. Call in a READ COMMITTED transaction (see countByCourseSectionIdAndStatus). */
-    private Enrollment join(Student student, Integer courseSectionId) {
+    private Enrollment join(Student student, Integer courseSectionId, boolean byStaff, boolean anyway) {
         CourseSection courseSection = courseSectionRepository.findByIdForUpdate(courseSectionId)
                 .orElseThrow(() -> new IllegalArgumentException("Course section not found: " + courseSectionId));
 
@@ -149,6 +151,10 @@ public class StudentEnrollmentService {
         if (capacity != null
                 && enrollmentRepository.countByCourseSectionIdAndStatus(courseSection.getId(), ENROLLMENT_ACTIVE) >= capacity) {
             throw new IllegalStateException("This course section is full");
+        }
+        String problem = anyway ? null : EnrollmentRules.limitProblem(enrollmentRepository, student, courseSection);
+        if (problem != null) {
+            throw byStaff ? new EnrollmentLimitException(problem) : new IllegalStateException(problem);
         }
 
         Enrollment enrollment = new Enrollment();

@@ -31,8 +31,11 @@ export class ApiError extends Error {
 /** Someone else saved the record after this screen read it: reload before saving again. */
 export const isStale = (e: unknown): boolean => e instanceof ApiError && e.code === 'STALE_VERSION'
 
-/** The change would give enrolled students two classes at once: a warning, which saving again can override. */
-export const isStudentClash = (e: unknown): boolean => e instanceof ApiError && e.code === 'STUDENT_CLASHES'
+/**
+ * A warning, which staff can override by saving again: the change would give enrolled students two classes at once,
+ * or a student more credits than the limit or a course they already passed.
+ */
+export const isWarning = (e: unknown): boolean => e instanceof ApiError && (e.code === 'STUDENT_CLASHES' || e.code === 'ENROLLMENT_LIMIT')
 
 /** The backend answers errors as {"error": "...", "code"?: "..."}; fall back to a generic message otherwise. */
 async function errorOf(res: Response): Promise<{ message: string; code: string | null }> {

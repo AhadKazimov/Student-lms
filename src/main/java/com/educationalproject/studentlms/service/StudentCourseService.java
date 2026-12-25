@@ -58,6 +58,7 @@ public class StudentCourseService {
 
     private final StoredFileService storedFiles;
     private final java.time.Clock clock;
+    private final StudyPlanService studyPlans;
 
     public StudentCourseService(UserRepository userRepository,
                                 StudentRepository studentRepository,
@@ -71,7 +72,9 @@ public class StudentCourseService {
                                 WaitlistService waitlist,
                                 com.educationalproject.studentlms.repository.WaitlistRepository waitlistRepository,
                                 StoredFileService storedFiles,
-                                java.time.Clock clock) {
+                                java.time.Clock clock,
+                                StudyPlanService studyPlans) {
+        this.studyPlans = studyPlans;
         this.clock = clock;
         this.storedFiles = storedFiles;
         this.userRepository = userRepository;
@@ -123,24 +126,34 @@ public class StudentCourseService {
     /**
      * ACTIVE sections a student can enroll in, optionally for one semester, with teachers, class times
      * and seats left. Full sections are included (seatsLeft 0) so the screen can show them as full, unless
-     * joinable asks for only those the student could join right now.
+     * joinable asks for only those the student could join right now. Within a semester, the student's study plan
+     * decides the order (see StudyPlanService.Suggestion).
      */
     public PageView<OpenSection> openSections(String email, Integer semesterId, String query, boolean joinable,
                                               Integer page, Integer size) {
         Student student = currentStudent(email);
+        List<Enrollment> mine = enrollmentRepository.findByStudentId(student.getId());
+        var plan = studyPlans.suggestions(student, mine, courseSectionRepository.findOpenSemesters());
         return PageView.of(courseSectionRepository.searchOpen(semesterId, Paging.query(query),
-                        joinable ? student.getId() : null, Paging.of(page, size)),
-                sections -> openSectionViews(student, sections));
+                        joinable ? student.getId() : null,
+                        plan.planned().isEmpty() ? List.of("0") : plan.planned(),
+                        StudyPlanService.Suggestions.orNone(plan.repeat()),
+                        StudyPlanService.Suggestions.orNone(plan.electives().keySet()),
+                        StudyPlanService.Suggestions.orNone(plan.later()), Paging.of(page, size)),
+                sections -> openSectionViews(student, sections, mine, plan));
     }
 
-    /** The semesters with open sections, newest first, for the enroll page's filter. */
-    public List<OpenSemester> openSemesters() {
+    /** The semesters with open sections, newest first, with the student's credits in each. */
+    public List<OpenSemester> openSemesters(String email) {
+        Integer studentId = currentStudent(email).getId();
         return courseSectionRepository.findOpenSemesters().stream()
-                .map(s -> new OpenSemester(s.getId(), s.getName()))
+                .map(s -> new OpenSemester(s.getId(), s.getName(), s.getCreditLimit(),
+                        enrollmentRepository.sumCredits(studentId, s.getId())))
                 .toList();
     }
 
-    private List<OpenSection> openSectionViews(Student student, List<CourseSection> sections) {
+    private List<OpenSection> openSectionViews(Student student, List<CourseSection> sections,
+                                               List<Enrollment> myEnrollments, StudyPlanService.Suggestions plan) {
         List<Integer> ids = sections.stream().map(CourseSection::getId).toList();
         Map<Integer, Long> enrolled = enrollmentRepository.countActiveBySection(ids).stream()
                 .collect(Collectors.toMap(r -> (Integer) r[0], r -> (Long) r[1]));
@@ -156,7 +169,8 @@ public class StudentCourseService {
                 .collect(Collectors.toMap(r -> (Integer) r[0], r -> (Long) r[1]));
         Map<Integer, Long> myPlaces = waitlist.placesOf(student.getId()).stream()
                 .collect(Collectors.toMap(WaitlistService.Place::courseSectionId, WaitlistService.Place::position));
-        List<Enrollment> myEnrollments = enrollmentRepository.findByStudentId(student.getId());
+        Map<Integer, Long> credits = sections.stream().map(s -> s.getSemester().getId()).distinct()
+                .collect(Collectors.toMap(Function.identity(), id -> enrollmentRepository.sumCredits(student.getId(), id)));
         Map<Integer, String> mine = myEnrollments.stream()
                 .collect(Collectors.toMap(e -> e.getCourseSection().getId(), Enrollment::getStatus, (a, b) -> a));
         // One section per course and semester: where the student already is, by course and semester.
@@ -175,9 +189,20 @@ public class StudentCourseService {
                             mine.get(s.getId()), teachers.getOrDefault(s.getId(), List.of()),
                             classes.getOrDefault(s.getId(), List.of()), dropDeadline.lastDay(s.getSemester()),
                             waiting.getOrDefault(s.getId(), 0L), myPlaces.get(s.getId()),
-                            otherSection(activeByCourse.get(courseTerm(s)), s));
+                            otherSection(activeByCourse.get(courseTerm(s)), s),
+                            plan.of(s), plan.electives().get(s.getCourse().getId()),
+                            lastGrade(plan, s), !EnrollmentRules.NO_REPEAT.contains(String.valueOf(lastGrade(plan, s))),
+                            s.getSemester().getCreditLimit() != null && !"ACTIVE".equals(mine.get(s.getId()))
+                                    && credits.get(s.getSemester().getId())
+                                    + (s.getCourse().getCredits() == null ? 0 : s.getCourse().getCredits())
+                                    > s.getSemester().getCreditLimit());
                 })
                 .toList();
+    }
+
+    private static String lastGrade(StudyPlanService.Suggestions plan, CourseSection s) {
+        var standing = plan.standings().get(s.getCourse().getId());
+        return standing == null ? null : standing.letter();
     }
 
     private static String courseTerm(CourseSection s) {

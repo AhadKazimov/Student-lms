@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { isStudentClash } from '../api/client'
+import { isWarning } from '../api/client'
 import { FormError } from './FormError'
 import { t } from '../i18n'
 
@@ -84,7 +84,7 @@ export function SimpleForm({ title, fields, initial = {}, submitLabel, busy, err
         )
       })}
       {problem && <p className="error span-2" role="alert">{problem}</p>}
-      <FormError error={isStudentClash(error) && sent !== values ? null : error} onReload={onReload}
+      <FormError error={isWarning(error) && sent !== values ? null : error} onReload={onReload}
                  onAnyway={busy ? undefined : () => onSubmit(values, true)} className="span-2" />
       <div className="row span-2">
         <button type="submit" disabled={busy || missing || problem !== null}>{busy ? t('form.saving') : submitLabel}</button>

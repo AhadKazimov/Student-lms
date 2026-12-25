@@ -107,6 +107,53 @@ export interface OpenSection {
   myWaitlistPosition?: number | null
   /** The student's section of the same course this semester, when it is another one: they cannot join this one. */
   inOtherSection?: string | null
+  /** What the student's study plan says about the course. */
+  suggestion?: 'PLANNED' | 'REPEAT' | 'ELECTIVE' | 'LATER' | 'OTHER'
+  /** The elective list(s) of the plan the course is on. */
+  electiveList?: string | null
+  /** The best submitted grade so far; canRepeat false: C or better, so it cannot be taken again. */
+  lastGrade?: string | null
+  canRepeat?: boolean
+  /** It would take the student over the semester's credit limit. */
+  overCreditLimit?: boolean
+}
+
+/** creditLimit: the most credits a student may take in it (null: no limit); credits: what this one takes now. */
+export interface OpenSemester { id: number; name: string; creditLimit?: number | null; credits?: number }
+
+export type Season = 'FALL' | 'SPRING' | 'SUMMER'
+export type PlanProgress = 'PASSED' | 'TAKING' | 'FAILED' | 'TODO'
+export interface PlanCourse {
+  courseId: number
+  courseCode: string
+  courseName: string
+  credits: number | null
+  status: PlanProgress | null
+  letterGrade: string | null
+  semester: string | null
+}
+/** A course, or a choice from a list (listName set); course is then what the student chose, once they have. */
+export interface PlanItem {
+  id: number
+  listId: number | null
+  listName: string | null
+  credits: number
+  course: PlanCourse | null
+  status: PlanProgress | null
+}
+export interface PlanTerm { year: number; season: Season; credits: number; current: boolean; items: PlanItem[] }
+export interface CourseList { id: number; name: string; courses: PlanCourse[] }
+/** A program's study plan; statuses are null when it is shown without a student. */
+export interface StudyPlan {
+  programId: number
+  programCode: string | null
+  programName: string
+  totalCredits: number
+  earnedCredits: number
+  takingCredits: number
+  terms: PlanTerm[]
+  lists: CourseList[]
+  others: PlanCourse[]
 }
 
 /** A waitlist the student is in; position 1 is next. */

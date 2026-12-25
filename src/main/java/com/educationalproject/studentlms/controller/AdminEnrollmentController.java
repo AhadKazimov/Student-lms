@@ -26,12 +26,13 @@ public class AdminEnrollmentController {
         this.courses = courses;
     }
 
-    public record EnrollStudentRequest(Integer studentId) {
+    /** anyway: enroll although it breaks the credit limit or repeats a passed course (first answered with a warning). */
+    public record EnrollStudentRequest(Integer studentId, Boolean anyway) {
     }
 
     @PostMapping("/course-sections/{sectionId}/enrollments")
     public EnrollmentResponse enroll(@PathVariable Integer sectionId, @RequestBody EnrollStudentRequest request) {
-        return enrollments.enrollByStaff(request.studentId(), sectionId);
+        return enrollments.enrollByStaff(request.studentId(), sectionId, Boolean.TRUE.equals(request.anyway()));
     }
 
     /** Every section the student is or was in, newest semester first. */

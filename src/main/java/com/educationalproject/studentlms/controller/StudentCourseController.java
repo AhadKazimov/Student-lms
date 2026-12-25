@@ -45,8 +45,8 @@ public class StudentCourseController {
 
     /** The semesters that have open sections, newest first. */
     @GetMapping("/sections/open/semesters")
-    public List<OpenSemester> openSemesters() {
-        return service.openSemesters();
+    public List<OpenSemester> openSemesters(Authentication authentication) {
+        return service.openSemesters(authentication.getName());
     }
 
     /** A section's assessments with the student's own submissions. */

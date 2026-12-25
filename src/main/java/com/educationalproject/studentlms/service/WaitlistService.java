@@ -29,7 +29,7 @@ import static com.educationalproject.studentlms.service.AuditService.values;
 /**
  * Waiting lists for full sections. A student joins the queue of a full, open section they could otherwise enroll
  * in. Whenever a seat opens (a drop, or more capacity), the first in line who still fits is enrolled at once, in
- * the same transaction, and emailed; anyone who no longer fits (another section of the course, a time clash, a
+ * the same transaction, and emailed; anyone who no longer fits (another section of the course, a time clash, the credit limit, a
  * deactivated account) is taken off the queue. First come, first served.
  */
 @Service
@@ -102,6 +102,7 @@ public class WaitlistService {
             throw new IllegalStateException("This section has free seats: enroll instead");
         }
         EnrollmentRules.requireFits(enrollments, schedules, student, section);
+        EnrollmentRules.requireWithinLimits(enrollments, student, section);
 
         WaitlistEntry entry = new WaitlistEntry();
         entry.setStudent(student);
@@ -193,6 +194,7 @@ public class WaitlistService {
             }
             try {
                 EnrollmentRules.requireFits(enrollments, schedules, student, section);
+                EnrollmentRules.requireWithinLimits(enrollments, student, section);
             } catch (IllegalStateException noLongerFits) {
                 log.info("Waitlist of section {}: student {} skipped and taken off: {}", section.getId(),
                         student.getId(), noLongerFits.getMessage());

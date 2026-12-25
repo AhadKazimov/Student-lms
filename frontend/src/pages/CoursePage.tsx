@@ -282,6 +282,8 @@ function DropButton({ sectionId, until }: { sectionId: number; until: string | n
     onSettled: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: keys.enrollments }),
       queryClient.invalidateQueries({ queryKey: keys.openSections }),
+      queryClient.invalidateQueries({ queryKey: keys.openSemesters }),
+      queryClient.invalidateQueries({ queryKey: keys.studyPlan }),
       queryClient.invalidateQueries({ queryKey: keys.schedule }),
       queryClient.invalidateQueries({ queryKey: keys.attendance }),
     ]),

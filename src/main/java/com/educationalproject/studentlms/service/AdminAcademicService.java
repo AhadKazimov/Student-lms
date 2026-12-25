@@ -47,6 +47,7 @@ public class AdminAcademicService {
     private final DropNotice dropNotice;
     private final WaitlistService waitlist;
     private final TranscriptService transcripts;
+    private final StudyPlanService studyPlans;
 
     public AdminAcademicService(CourseRepository courseRepository,
                                 DepartmentRepository departmentRepository,
@@ -67,7 +68,9 @@ public class AdminAcademicService {
                                 AuditService audit,
                                 DropNotice dropNotice,
                                 WaitlistService waitlist,
-                                TranscriptService transcripts) {
+                                TranscriptService transcripts,
+                                StudyPlanService studyPlans) {
+        this.studyPlans = studyPlans;
         this.transcripts = transcripts;
         this.dropNotice = dropNotice;
         this.waitlist = waitlist;
@@ -304,6 +307,9 @@ public class AdminAcademicService {
                 .orElseThrow(() -> new IllegalArgumentException("Course not found: " + id));
         if (courseSectionRepository.existsByCourseId(id)) {
             throw new IllegalStateException("Course " + course.getCourseCode() + " has sections; delete them first");
+        }
+        if (studyPlans.usesCourse(id)) {
+            throw new IllegalStateException("Course " + course.getCourseCode() + " is in a study plan; take it out of it first");
         }
         audit.record(event("COURSE_DELETED", "course", course.getId())
                 .before(values("courseCode", course.getCourseCode(), "courseName", course.getCourseName(),

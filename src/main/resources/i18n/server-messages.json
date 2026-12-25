@@ -197,6 +197,56 @@
    "ru": "Группа курса не найдена: {0}"
   },
   {
+   "en": "Course {0} is in a study plan; take it out of it first",
+   "az": "{0} kursu tədris planındadır; əvvəlcə onu plandan çıxarın",
+   "ru": "Курс {0} есть в учебном плане; сначала уберите его оттуда"
+  },
+  {
+   "en": "{0} is already passed with grade {1}: only a course graded D or F can be taken again",
+   "az": "{0} kursu artıq {1} qiyməti ilə keçilib: yalnız D və ya F alınan kursu təkrar götürmək olar",
+   "ru": "Курс {0} уже сдан на {1}: повторно можно пройти только курс с оценкой D или F"
+  },
+  {
+   "en": "This would make {0} credits in {1}; the limit is {2}",
+   "az": "Bununla {1} semestrində {0} kredit olardı; limit {2} kreditdir",
+   "ru": "Так получится {0} кредитов за {1}; лимит — {2}"
+  },
+  {
+   "en": "Choose a course or an elective list",
+   "az": "Kurs və ya seçmə fənn siyahısı seçin",
+   "ru": "Выберите курс или список курсов по выбору"
+  },
+  {
+   "en": "{0} is already in this study plan",
+   "az": "{0} artıq bu tədris planındadır",
+   "ru": "{0} уже есть в этом учебном плане"
+  },
+  {
+   "en": "{0} is already on the list {1}",
+   "az": "{0} artıq {1} siyahısındadır",
+   "ru": "{0} уже есть в списке {1}"
+  },
+  {
+   "en": "Elective list not found: {0}",
+   "az": "Seçmə fənn siyahısı tapılmadı: {0}",
+   "ru": "Список курсов по выбору не найден: {0}"
+  },
+  {
+   "en": "An elective list named {0} already exists",
+   "az": "{0} adlı seçmə fənn siyahısı artıq mövcuddur",
+   "ru": "Список курсов по выбору с названием {0} уже существует"
+  },
+  {
+   "en": "The study plan uses the list {0}; take it out of the plan first",
+   "az": "Tədris planı {0} siyahısından istifadə edir; əvvəlcə onu plandan çıxarın",
+   "ru": "Учебный план использует список {0}; сначала уберите его из плана"
+  },
+  {
+   "en": "Study plan line not found: {0}",
+   "az": "Tədris planının sətri tapılmadı: {0}",
+   "ru": "Строка учебного плана не найдена: {0}"
+  },
+  {
    "en": "Course {0} has sections; delete them first",
    "az": "{0} kursunun qrupları var; əvvəlcə onları silin",
    "ru": "У курса {0} есть группы; сначала удалите их"

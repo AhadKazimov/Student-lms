@@ -106,11 +106,11 @@ class StudentCourseServiceDbTest {
     @Test
     void openSemestersAreThoseWithOpenSections() {
         flushAndClear();
-        assertThat(service.openSemesters()).extracting(s -> s.id()).doesNotContain(fall.getId());
+        assertThat(service.openSemesters(me.getUser().getEmail())).extracting(s -> s.id()).doesNotContain(fall.getId());
 
         section(cs, "A", 30, "ACTIVE");
         flushAndClear();
-        assertThat(service.openSemesters()).extracting(s -> s.id()).contains(fall.getId());
+        assertThat(service.openSemesters(me.getUser().getEmail())).extracting(s -> s.id()).contains(fall.getId());
     }
 
     // ---------- /me ----------

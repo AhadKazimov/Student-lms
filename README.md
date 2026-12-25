@@ -31,10 +31,11 @@ The database starts empty and the app builds its tables on the first start (see 
 
 To try the LMS with realistic data, set `SAMPLE_PASSWORD` in `.env` (at least 8 characters) **before the first start**. The app then loads, once:
 
-- 5 teachers and 61 students, all logging in with `SAMPLE_PASSWORD`;
-- 9 courses in 11 sections of the current semester, with class times, assessments, handed-in work (some graded, some waiting) and four weeks of attendance. The dates follow the day it is loaded: the semester is about three and a half months under way, the last homework was due a few days ago and the final exam is due in about four weeks;
+- 6 teachers and 62 students, all logging in with `SAMPLE_PASSWORD`;
+- 9 courses in 11 sections of the current semester (besides those of the study plan below), with class times, assessments, handed-in work (some graded, some waiting) and four weeks of attendance. The dates follow the day it is loaded: the semester is about three and a half months under way, the last homework was due a few days ago and the final exam is due in about four weeks;
 - the next semester, with CS201, MATH201 and PHYS102 open for enrollment, so students can enroll and drop a course again;
 - a sample admin and a sample registrar, for trying those screens without the real admin account;
+- a Computer Science program with a four-year study plan (128 credits, after the one Khazar University publishes) and a second-year student in it, with one failed course to take again and 10 courses open next semester;
 - sections to try the limits on: CS102-A has one place left, CS201-A is full, PHYS102-L is nearly full, BUS101-B is closed, and all work in BUS210-A is graded, ready to submit final grades.
 
 | Who | Login |
@@ -43,6 +44,7 @@ To try the LMS with realistic data, set `SAMPLE_PASSWORD` in `.env` (at least 8 
 | Teacher with 35 students in MATH101-A and work to grade | `leyla.mammadova@sample.university.edu` |
 | Student in three courses | `ali.valiyev@university.edu` |
 | Student with graded and waiting work | `aysel.mammadli@sample.university.edu` |
+| Student with a study plan | `nihad.quliyev@sample.university.edu` |
 | Admin | `rauf.ismayilov@sample.university.edu` |
 | Registrar | `sevda.karimli@sample.university.edu` |
 
@@ -295,7 +297,7 @@ A registrar (`REGISTRAR`) may use these too, except the admin-only ones listed u
 | GET | `/api/admin/specializations` | | With their department |
 | GET | `/api/admin/users?role=&q=&page=&size=` | optional filters | Paged, by name. Role, active or not, and the student or teacher id. `q` matches name, email or university number |
 | GET | `/api/admin/academic-years` | | Newest first, with the number of semesters |
-| GET | `/api/admin/semesters` | | Newest first, with academic year and dates, its own `dropDeadline` and the last day to drop that applies (`dropUntil`) |
+| GET | `/api/admin/semesters` | | Newest first, with academic year and dates, its own `dropDeadline` and the last day to drop that applies (`dropUntil`), and its `creditLimit` |
 | GET | `/api/admin/courses?q=&page=&size=` | optional filters | Paged, by code. `q` matches the code or name |
 | GET | `/api/admin/course-sections?semesterId=&courseId=&teacherId=&q=&page=&size=` | optional filters | Paged, newest semester first. With status, capacity, number actively enrolled, and teachers (id and name). `teacherId` keeps that teacher's sections; `q` matches the course code or name, or `CS101-A` |
 | GET | `/api/admin/course-sections/{id}` | | One section, the same fields |
@@ -305,7 +307,7 @@ A registrar (`REGISTRAR`) may use these too, except the admin-only ones listed u
 | GET | `/api/admin/class-schedules?semesterId=&courseSectionId=&classroomId=` | optional filters | The timetable, Monday to Sunday, with room and teachers (id and name) |
 | POST | `/api/admin/academic-years` | `name`, `startDate`, `endDate` | Name unique (up to 20 characters); end after start |
 | PUT | `/api/admin/academic-years/{id}` | same as create | Its semesters must still fit inside the new dates. Years cannot be deleted |
-| POST | `/api/admin/semesters` | `academicYearId`, `name`, `startDate`, `endDate`, optional `dropDeadline` | Inside its academic year; does not overlap another semester of that year; name unique within the year. `dropDeadline`: the last day students can drop a course themselves, between the start and end; empty for the default (`app.enrollment.drop-days` after the start) |
+| POST | `/api/admin/semesters` | `academicYearId`, `name`, `startDate`, `endDate`, optional `dropDeadline`, `creditLimit` | Inside its academic year; does not overlap another semester of that year; name unique within the year. `dropDeadline`: the last day students can drop a course themselves, between the start and end; empty for the default (`app.enrollment.drop-days` after the start). `creditLimit`: the most credits a student can take in it (1-100); empty for no limit |
 | PUT | `/api/admin/semesters/{id}` | same as create | Same rules |
 | DELETE | `/api/admin/semesters/{id}` | | Only a semester with no sections and no transcript rows |
 | POST | `/api/admin/courses` | `departmentId`, `courseCode`, `courseName`, `description`, `credits` | Code stored uppercase and must be unique; credits 0–30 |
@@ -322,7 +324,15 @@ A registrar (`REGISTRAR`) may use these too, except the admin-only ones listed u
 | GET | `/api/admin/course-sections/{id}/enrollments?page=&size=` | | Paged, by student name. Every enrollment, including dropped ones, with final grades |
 | GET | `/api/admin/course-sections/{id}/waitlist` | | The section's waitlist, first in line first |
 | DELETE | `/api/admin/course-sections/{id}/waitlist/{studentId}` | | Takes a student off the waitlist (audit log: `WAITLIST_REMOVED`) |
-| POST | `/api/admin/course-sections/{id}/enrollments` | `studentId` | An admin or registrar enrolls a student, under the same rules as when students enroll themselves (open section, free seat, one section per course, no time clash). A student who dropped it is reinstated instead (409). Audit log: `ENROLLED_BY_STAFF` |
+| GET | `/api/admin/study-plans` | | Every program with the credits of its study plan (0: none yet) |
+| GET | `/api/admin/study-plans/{programId}` | | One program's plan: terms, elective lists |
+| POST | `/api/admin/study-plans/{programId}/items` | `year` (1-8), `season` (`FALL`, `SPRING`, `SUMMER`), and `courseId`, or `listId` with `credits` | Adds a course, or a choice from an elective list, to a term |
+| DELETE | `/api/admin/study-plan-items/{id}` | | Takes a line out of the plan |
+| POST | `/api/admin/study-plans/{programId}/lists` | `name` | Adds an elective list |
+| DELETE | `/api/admin/elective-lists/{id}` | | Only while the plan does not use it |
+| POST | `/api/admin/elective-lists/{id}/courses` | `courseId` | Adds a course to the list; `DELETE .../courses/{courseId}` takes it off |
+| GET | `/api/admin/students/{id}/study-plan` | | The student's progress, as they see it |
+| POST | `/api/admin/course-sections/{id}/enrollments` | `studentId`, optional `anyway` | An admin or registrar enrolls a student, under the same rules as when students enroll themselves (open section, free seat, one section per course, no time clash). Going over the credit limit, or repeating a course passed with C or better, answers 409 with `"code": "ENROLLMENT_LIMIT"`; `"anyway": true` enrolls regardless. A student who dropped it is reinstated instead (409). Audit log: `ENROLLED_BY_STAFF` |
 | POST | `/api/admin/enrollments/{id}/drop` | | Status becomes `DROPPED`; grades, submissions and attendance are kept. The freed seat goes to the first on the waitlist |
 | POST | `/api/admin/enrollments/{id}/reinstate` | | Back to `ACTIVE`, if the section has room |
 | POST | `/api/admin/course-sections/{id}/reopen-grades` | `reason` (required, up to 500) | Unlocks a section whose final grades were submitted; the teacher must submit again. The reason goes into the audit log |
@@ -400,8 +410,9 @@ Students can only act on sections they are enrolled in.
 | GET | `/api/student/grade/{courseSectionId}` | | Current grade with a per-assessment breakdown |
 | GET | `/api/student/transcript` | | |
 | GET | `/api/student/enrollments` | | Every section the student is or was in: course, credits, semester, teachers (with ids), status, final grade, the last day to drop it (`dropUntil`) and whether that is still possible today (`canDrop`) |
-| GET | `/api/student/sections/open?semesterId=&q=&joinable=&page=&size=` | optional filters | Paged, newest semester first. ACTIVE sections with teachers, class times, seats left (`null` = no limit) and the student's own enrollment status. `q` matches the course code or name. `joinable=true` leaves out those the student could not join now (full, already in the course, time clash) |
-| GET | `/api/student/sections/open/semesters` | | The semesters with open sections (`id`, `name`), newest first |
+| GET | `/api/student/sections/open?semesterId=&q=&joinable=&page=&size=` | optional filters | Paged, newest semester first, then in the order of the student's study plan (`suggestion`: `PLANNED`, `REPEAT`, `ELECTIVE`, `LATER`, `OTHER`). ACTIVE sections with teachers, class times, seats left (`null` = no limit) and the student's own enrollment status. `q` matches the course code or name. `joinable=true` leaves out those the student could not join now (full, already in the course, time clash, passed with C or better, over the credit limit) |
+| GET | `/api/student/sections/open/semesters` | | The semesters with open sections (`id`, `name`, `creditLimit`, and the student's own `credits` in it), newest first |
+| GET | `/api/student/study-plan` | | The program's plan by term, each course `PASSED`, `TAKING`, `FAILED` or `TODO`, with the credits earned |
 | GET | `/api/student/assessments/{courseSectionId}` | | The section's assessments (soonest due first) with ids, weights, due dates and the student's own submission: status, late, score, feedback |
 | GET | `/api/student/schedule?semesterId=` | optional `semesterId` | Weekly timetable of active enrollments, Monday to Sunday: course, semester and its dates, room, building, teachers (`{id, name}`) |
 | GET | `/api/student/attendance?courseSectionId=` | optional `courseSectionId` | Per section: present / late / excused / absent counts, attendance rate, `overAbsenceLimit` and `warnPercent`, every marked class (newest first) |
@@ -552,7 +563,7 @@ The login page then shows **Sign in with Microsoft**. How it works:
 ### Roles
 - **Student** and **teacher**: their own courses and sections.
 - **Admin**: everything.
-- **Registrar** (office staff): the admin screens for users, courses, sections, the timetable, rooms and CSV import. A registrar creates students and teachers, enrolls and drops students, assigns teachers, reads transcripts, and issues login codes to students and teachers.
+- **Registrar** (office staff): the admin screens for users, courses, study plans, sections, the timetable, rooms and CSV import. A registrar creates students and teachers, enrolls and drops students, assigns teachers, reads transcripts, and issues login codes to students and teachers.
 - **Admin only:** the audit log, the email outbox, exam papers, message reports and blocked words, teacher ratings, reopening submitted grades, changing roles, creating or editing academic years and semesters, and deactivating or issuing codes for admin and registrar accounts. A registrar gets 403 for these, and the screens hide them.
 
 ### Changing a role
@@ -574,6 +585,14 @@ The web app, the server's messages and the emails come in English, Azerbaijani a
 Everything works without a mouse. The first Tab stop skips the menu, opening a screen moves the focus to its heading, and a confirm question takes the focus and gives it back (Escape cancels it). The arrow keys choose an attendance status, a rating or a tab.
 
 When adding screens: use `ConfirmButton`, `RadioButtons` and `Tabs`, which do this already. Give a table an `aria-label`, name buttons that repeat in a list with `named('Edit', title)` (or `about` on `ConfirmButton`), and give error messages `role="alert"`.
+
+### Study plans and credits
+- Each program can have a **study plan**: the courses of every term (year 1-8; fall, spring, summer) and choices such as "3 credits from Humanity", each from an elective list. Admins and registrars edit it under **Study plans**; every change is in the audit log (`STUDY_PLAN_CHANGED`).
+- **My study plan** shows a student where they stand. Only submitted final grades count: D or better is passed, F is failed. A course from an elective list fills one choice; courses outside the plan are listed apart and do not count towards its credits.
+- **Enroll** lists, within a semester, first the plan's courses due by then, then failed courses, electives still to choose, later courses of the plan, and the rest. A student's term is counted from their year of admission: a semester starting in August or later is fall, in June or July summer, otherwise spring.
+- **Credit limit:** a semester has a most-credits limit (19 unless an admin changes it; it can be empty). It holds when students enroll, join a waitlist, or are next in line for a seat. Enrollments made before a limit was lowered stay.
+- **Repeating:** a course passed with C or better cannot be taken again; one graded D or F can, and the better grade counts.
+- **Staff** get both as a warning when they enroll a student, and may go ahead. Reinstating a dropped student is not checked against them.
 
 ### Timetable
 A new class schedule is rejected with 409 when, on the same day and at an overlapping time:

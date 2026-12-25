@@ -66,6 +66,25 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Integer>
 
     boolean existsByCourseSectionId(Integer courseSectionId);
 
+    /** The student's letter grades in the course from sections whose final grades are submitted. */
+    @Query("""
+            select e.letterGrade from Enrollment e
+            where e.student.id = :studentId and e.courseSection.course.id = :courseId
+              and e.status <> 'DROPPED' and e.finalGrade is not null and e.letterGrade is not null
+              and e.courseSection.gradesSubmittedAt is not null
+            """)
+    List<String> findSubmittedLetters(@Param("studentId") Integer studentId, @Param("courseId") Integer courseId);
+
+    /** The credits of everything the student is active in that semester, except cancelled sections. */
+    @Query("""
+            select coalesce(sum(c.credits), 0) from Enrollment e
+            join e.courseSection sec
+            join sec.course c
+            where e.student.id = :studentId and e.status = 'ACTIVE' and sec.semester.id = :semesterId
+              and (sec.status is null or sec.status <> 'CANCELLED')
+            """)
+    long sumCredits(@Param("studentId") Integer studentId, @Param("semesterId") Integer semesterId);
+
     List<Enrollment> findByCourseSectionIdOrderByIdAsc(Integer courseSectionId);
 
     /** One page of a section's enrollments (every status), by student name. */

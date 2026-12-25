@@ -3,12 +3,12 @@ import { api } from './client'
 import { t } from '../i18n'
 import { label } from '../lib/format'
 import type {
-  AcademicYear, AdminUser, AuditFilter, AuditPage, Building, Classroom, Course, Dashboard, Department, Enrollment, Schedule, Section,
+  AcademicYear, AdminUser, AuditFilter, AuditPage, Building, Classroom, Course, Dashboard, Department, Enrollment, Program, Schedule, Section,
   Semester, Specialization, StudentDetail, TeacherInfo, TeacherRating, UserAccount,
 } from './adminTypes'
 import type { Waiting } from './adminTypes'
 import type { ExamPaper } from './teacherTypes'
-import type { MyEnrollment, Page, Transcript } from './types'
+import type { MyEnrollment, Page, StudyPlan, Transcript } from './types'
 
 const A = '/api/admin'
 
@@ -87,6 +87,9 @@ function toOption(kind: OptionKind, x: AdminUser | Course | Section): Option {
 }
 export const useTeachers = () => useRead<TeacherInfo[]>(['teachers'], `${A}/teachers`)
 export const useStudent = (id: number) => useRead<StudentDetail>(['student', id], `${A}/students/${id}`)
+export const useStudentPlan = (id: number) => useRead<StudyPlan>(['student-plan', id], `${A}/students/${id}/study-plan`)
+export const usePrograms = () => useRead<Program[]>(['programs'], `${A}/study-plans`)
+export const useProgramPlan = (id: number) => useRead<StudyPlan>(['program-plan', id], `${A}/study-plans/${id}`)
 export const useStudentTranscript = (id: number) => useRead<Transcript>(['transcript', id], `${A}/students/${id}/transcript`)
 export const useStudentEnrollments = (id: number) => useRead<MyEnrollment[]>(['student-enrollments', id], `${A}/students/${id}/enrollments`)
 export const useTeacherRatings = (id: number, enabled = true) =>

@@ -56,7 +56,7 @@ export function studentBackend(routes: Record<string, (body: unknown) => Reply>)
     'GET /api/account/email-settings': () => ok(emailOff),
     'GET /api/student/waitlist': () => ok([]),
     'GET /api/student/announcements': () => ok([]),
-    'GET /api/student/sections/open/semesters': () => ok([{ id: 1, name: 'Fall 2026' }]),
+    'GET /api/student/sections/open/semesters': () => ok([{ id: 1, name: 'Fall 2026', creditLimit: 19, credits: 3 }]),
     ...routes,
   })
 }

@@ -39,4 +39,8 @@ public class Semester {
     /** The last day students may drop a course themselves; null: the default (see DropDeadline). */
     @Column(name = "drop_deadline")
     private LocalDate dropDeadline;
+
+    /** The most credits a student may take in this semester; null: no limit. */
+    @Column(name = "credit_limit")
+    private Integer creditLimit;
 }

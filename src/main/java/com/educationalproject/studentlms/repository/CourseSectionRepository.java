@@ -74,8 +74,11 @@ public interface CourseSectionRepository extends JpaRepository<CourseSection, In
     /**
      * One page of the sections students can enroll in (status ACTIVE); query matches the course code or name.
      * With joinableBy (a student id), only those that student could join now: a free seat, grades still open, never
-     * enrolled in it, not in another section of the course that semester, and no time clash. These are the rules
-     * enrolling itself checks (StudentEnrollmentService, EnrollmentRules).
+     * enrolled in it, not in another section of the course that semester, no time clash, not passed with C or better
+     * before, and within the semester's credit limit. These are the rules enrolling itself checks
+     * (StudentEnrollmentService, EnrollmentRules). Within a semester, first the courses the student's study plan has
+     * for it (planned, as "courseId/semesterId"), then those to repeat, electives, and later ones of the plan; none
+     * of these lists may be empty (see StudyPlanService.Suggestions).
      */
     @Query(value = """
             select cs from CourseSection cs
@@ -102,8 +105,23 @@ public interface CourseSectionRepository extends JpaRepository<CourseSection, In
                                      and (b.courseSection.status is null or b.courseSection.status <> 'CANCELLED')
                                      and b.courseSection.semester = s
                                      and b.dayOfWeek = a.dayOfWeek
-                                     and b.startTime < a.endTime and b.endTime > a.startTime)))
-            order by s.startDate desc, s.id desc, c.courseCode, cs.sectionCode, cs.id
+                                     and b.startTime < a.endTime and b.endTime > a.startTime)
+                   and not exists (select 1 from Enrollment e
+                                   where e.student.id = :joinableBy and e.courseSection.course = c
+                                     and e.status <> 'DROPPED' and e.finalGrade is not null
+                                     and e.letterGrade in ('A', 'B', 'C')
+                                     and e.courseSection.gradesSubmittedAt is not null)
+                   and (s.creditLimit is null or s.creditLimit >= coalesce(c.credits, 0) +
+                        (select coalesce(sum(e.courseSection.course.credits), 0) from Enrollment e
+                         where e.student.id = :joinableBy and e.status = 'ACTIVE' and e.courseSection.semester = s
+                           and (e.courseSection.status is null or e.courseSection.status <> 'CANCELLED')))))
+            order by s.startDate desc, s.id desc,
+                     case when concat(cast(c.id as string), '/', cast(s.id as string)) in :planned then 0
+                          when c.id in :repeat then 1
+                          when c.id in :elective then 2
+                          when c.id in :later then 3
+                          else 4 end,
+                     c.courseCode, cs.sectionCode, cs.id
             """, countQuery = """
             select count(cs) from CourseSection cs
             join cs.course c
@@ -129,10 +147,23 @@ public interface CourseSectionRepository extends JpaRepository<CourseSection, In
                                      and (b.courseSection.status is null or b.courseSection.status <> 'CANCELLED')
                                      and b.courseSection.semester = s
                                      and b.dayOfWeek = a.dayOfWeek
-                                     and b.startTime < a.endTime and b.endTime > a.startTime)))
+                                     and b.startTime < a.endTime and b.endTime > a.startTime)
+                   and not exists (select 1 from Enrollment e
+                                   where e.student.id = :joinableBy and e.courseSection.course = c
+                                     and e.status <> 'DROPPED' and e.finalGrade is not null
+                                     and e.letterGrade in ('A', 'B', 'C')
+                                     and e.courseSection.gradesSubmittedAt is not null)
+                   and (s.creditLimit is null or s.creditLimit >= coalesce(c.credits, 0) +
+                        (select coalesce(sum(e.courseSection.course.credits), 0) from Enrollment e
+                         where e.student.id = :joinableBy and e.status = 'ACTIVE' and e.courseSection.semester = s
+                           and (e.courseSection.status is null or e.courseSection.status <> 'CANCELLED')))))
             """)
     Page<CourseSection> searchOpen(@Param("semesterId") Integer semesterId, @Param("query") String query,
                                    @Param("joinableBy") Integer joinableBy,
+                                   @Param("planned") java.util.Collection<String> planned,
+                                   @Param("repeat") java.util.Collection<Integer> repeat,
+                                   @Param("elective") java.util.Collection<Integer> elective,
+                                   @Param("later") java.util.Collection<Integer> later,
                                    Pageable pageable);
 
     boolean existsByCourseId(Integer courseId);
