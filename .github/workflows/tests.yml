@@ -121,10 +121,15 @@ jobs:
             echo "SAMPLE_PASSWORD=sample-$(openssl rand -hex 8)"
           } > .env
 
+      # Maven Central sometimes answers 429 (too many requests), so a failed build is tried again, twice at most.
       - name: Build the image
         run: |
           set -o pipefail
-          docker compose build --progress=plain 2>&1 | tee /tmp/build.log
+          for wait in 30 90 0; do
+            docker compose build --progress=plain 2>&1 | tee /tmp/build.log && exit 0
+            [ "$wait" = 0 ] || { echo "Build failed; trying again in $wait s"; sleep "$wait"; }
+          done
+          exit 1
 
       - name: Start (app + MySQL)
         run: docker compose up -d
