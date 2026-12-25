@@ -83,6 +83,7 @@ public class SecurityConfig {
                         // reopening submitted grades, roles, and the terms themselves.
                         .requestMatchers("/api/admin/audit/**", "/api/admin/email/**", "/api/admin/exams/**",
                                 "/api/admin/messages/**", "/api/admin/course-sections/*/reopen-grades",
+                                "/api/admin/enrollments/*/exam-retake/score",
                                 "/api/admin/users/*/role", "/api/admin/teachers/*/feedback").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/admin/academic-years/**", "/api/admin/semesters/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/admin/academic-years/**", "/api/admin/semesters/**").hasRole("ADMIN")

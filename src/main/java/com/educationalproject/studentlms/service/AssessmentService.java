@@ -33,6 +33,7 @@ public class AssessmentService {
 
     private final AuditService audit;
     private final Notifications notifications;
+    private final com.educationalproject.studentlms.repository.ExamRetakeRepository examRetakes;
 
     public AssessmentService(UserRepository userRepository,
                              TeacherRepository teacherRepository,
@@ -42,7 +43,9 @@ public class AssessmentService {
                              SubmissionRepository submissionRepository,
                              TeacherAccess teacherAccess,
                              AuditService audit,
-                             Notifications notifications) {
+                             Notifications notifications,
+                             com.educationalproject.studentlms.repository.ExamRetakeRepository examRetakes) {
+        this.examRetakes = examRetakes;
         this.notifications = notifications;
         this.audit = audit;
         this.userRepository = userRepository;
@@ -153,6 +156,9 @@ public class AssessmentService {
         Assessment assessment = findOwn(teacherEmail, assessmentId);
         if (submissionRepository.existsByAssessmentId(assessment.getId())) {
             throw new IllegalStateException("Students have already submitted work for this assessment; it cannot be deleted");
+        }
+        if (examRetakes.existsByAssessmentId(assessment.getId())) {
+            throw new IllegalStateException("A student has an exam retake for this assessment; it cannot be deleted");
         }
         audit.record(event("ASSESSMENT_DELETED", "assessment", assessment.getId())
                 .section(assessment.getCourseSection().getId()).before(snapshot(assessment)));

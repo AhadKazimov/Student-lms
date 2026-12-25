@@ -38,6 +38,8 @@ export function adminBackend(routes: Record<string, (body: unknown) => Reply>) {
     'GET /api/messages/unread': () => ok({ count: 0 }),
     'GET /api/account/email-settings': () => ok({ emailEnabled: false, kinds: [] }),
     'GET /api/admin/course-sections/1/waitlist': () => ok([]),
+    'GET /api/admin/course-sections/1/exam-retakes': () => ok([]),
+    'GET /api/admin/course-sections/2/exam-retakes': () => ok([]),
     'GET /api/admin/course-sections/2/waitlist': () => ok([]),
     ...routes,
   })

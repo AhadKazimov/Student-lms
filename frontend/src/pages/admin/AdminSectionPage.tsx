@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { admin, optNum, useEnrollments, useSchedules, useSection, useTeachers, useWaitlist, useWrite } from '../../api/adminApi'
+import { admin, optNum, useEnrollments, useExamRetakes, useSchedules, useSection, useTeachers, useWaitlist, useWrite } from '../../api/adminApi'
 import type { Section } from '../../api/adminTypes'
 import { BackLink } from '../../components/BackLink'
 import { ConfirmButton } from '../../components/ConfirmButton'
@@ -10,6 +10,7 @@ import { SimpleForm } from '../../components/SimpleForm'
 import { date, dateTime, dayName, label, num, time } from '../../lib/format'
 import { useIsAdmin } from '../../auth/useAuth'
 import { EnrollForm } from './EnrollForm'
+import { AllowRetake, ExamRetakes } from './ExamRetakes'
 import { t, tn } from '../../i18n'
 
 export function AdminSectionPage() {
@@ -72,7 +73,8 @@ function SectionDetail({ s }: { s: Section }) {
         <Teachers s={s} />
         <ClassTimes sectionId={s.id} />
       </div>
-      <Enrollments sectionId={s.id} open={s.status === 'ACTIVE' && s.gradesSubmittedAt == null} />
+      <ExamRetakes sectionId={s.id} />
+      <Enrollments sectionId={s.id} open={s.status === 'ACTIVE' && s.gradesSubmittedAt == null} submitted={s.gradesSubmittedAt != null} />
       <Waitlist sectionId={s.id} />
     </>
   )
@@ -163,7 +165,10 @@ function ClassTimes({ sectionId }: { sectionId: number }) {
   )
 }
 
-function Enrollments({ sectionId, open }: { sectionId: number; open: boolean }) {
+function Enrollments({ sectionId, open, submitted }: { sectionId: number; open: boolean; submitted: boolean }) {
+  const retakes = useExamRetakes(sectionId)
+  // The enrollment whose retake form is open.
+  const [allowing, setAllowing] = useState<number | null>(null)
   const [page, setPage] = useState(0)
   const list = useEnrollments(sectionId, page)
   const change = useWrite((v: { id: number; action: 'drop' | 'reinstate' }) => ({ method: 'POST', path: admin(`/enrollments/${v.id}/${v.action}`) }))
@@ -175,6 +180,9 @@ function Enrollments({ sectionId, open }: { sectionId: number; open: boolean }) 
       <QueryState query={list} empty={(d) => d.total === 0} emptyText={t('asp.nobody')}>
         {({ items: rows, total, size }) => (
           <>
+          {rows.filter((e) => e.id === allowing).map((e) => (
+            <AllowRetake key={e.id} enrollmentId={e.id} name={e.studentName} onClose={() => setAllowing(null)} />
+          ))}
           <table className="wide" aria-label={t('asp.enrollments')}>
             <thead><tr><th>{t('col.student')}</th><th>{t('login.email')}</th><th>{t('asp.enrolledOn')}</th><th>{t('col.status')}</th><th>{t('col.finalGrade')}</th><th><span className="sr-only">{t('col.actions')}</span></th></tr></thead>
             <tbody>
@@ -186,7 +194,9 @@ function Enrollments({ sectionId, open }: { sectionId: number; open: boolean }) 
                   <td>{label(e.status)}</td>
                   <td>{e.finalGrade == null ? '–' : `${num(e.finalGrade)} ${e.letterGrade ?? ''}`}</td>
                   <td className="actions">
-                    {e.status === 'ACTIVE' ? (
+                    {submitted && e.status === 'ACTIVE' && e.letterGrade === 'F' && retakes.data && !retakes.data.some((r) => r.enrollmentId === e.id)
+                      && allowing !== e.id && <button type="button" className="link" aria-label={`${t('retake.allow')}: ${e.studentName}`} onClick={() => setAllowing(e.id)}>{t('retake.allow')}</button>}
+                    {e.status === 'ACTIVE' ? !submitted && (
                       <ConfirmButton label={t('asp.drop')} about={e.studentName} danger question={t('asp.dropQ', { name: e.studentName })} confirmLabel={t('asp.drop')} busy={change.isPending}
                                      onConfirm={() => change.mutate({ id: e.id, action: 'drop' })} />
                     ) : e.status === 'DROPPED' ? (

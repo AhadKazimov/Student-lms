@@ -52,6 +52,7 @@ class GradeCalculationServiceTest {
     @Mock UserRepository userRepository;
     @Mock TeacherCourseSectionRepository teacherCourseSectionRepository;
 
+    @Mock com.educationalproject.studentlms.repository.ExamRetakeRepository examRetakeRepository;
     @Mock AuditService audit;
     @InjectMocks GradeCalculationService service;
 

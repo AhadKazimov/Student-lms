@@ -1,5 +1,7 @@
 package com.educationalproject.studentlms.service;
 
+import com.educationalproject.studentlms.repository.ExamRetakeRepository;
+import com.educationalproject.studentlms.entity.ExamRetake;
 import com.educationalproject.studentlms.dto.CourseGradeDetail;
 import com.educationalproject.studentlms.dto.TranscriptResponse;
 import com.educationalproject.studentlms.entity.Enrollment;
@@ -24,10 +26,13 @@ public class TranscriptService {
     private final EnrollmentRepository enrollmentRepository;
     private final StudentRepository studentRepository;
     private final UserRepository userRepository;
+    private final ExamRetakeRepository examRetakeRepository;
 
     public TranscriptService(EnrollmentRepository enrollmentRepository,
                              StudentRepository studentRepository,
-                             UserRepository userRepository) {
+                             UserRepository userRepository,
+                             ExamRetakeRepository examRetakeRepository) {
+        this.examRetakeRepository = examRetakeRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.studentRepository = studentRepository;
         this.userRepository = userRepository;
@@ -74,6 +79,10 @@ public class TranscriptService {
         // A repeated course counts once, with its better grade; of two equal ones, the later.
         Map<String, CourseGradeDetail> best = new HashMap<>();
 
+        Map<Integer, ExamRetake> retakes = new HashMap<>();
+        examRetakeRepository.findByStudent(student.getId()).stream().filter(r -> r.getScore() != null)
+                .forEach(r -> retakes.put(r.getEnrollment().getId(), r));
+
         for (Enrollment enrollment : enrollments) {
             // Only final grades the teacher has submitted count, and not for a course the student dropped.
             if (enrollment.getFinalGrade() == null || enrollment.getLetterGrade() == null
@@ -94,6 +103,11 @@ public class TranscriptService {
                     : enrollment.getCourseSection().getSemester().getName());
             detail.setFinalGrade(enrollment.getFinalGrade());
             detail.setLetterGrade(enrollment.getLetterGrade());
+            ExamRetake retake = retakes.get(enrollment.getId());
+            if (retake != null) {
+                detail.setGradeBeforeRetake(retake.getPreviousGrade());
+                detail.setLetterBeforeRetake(retake.getPreviousLetter());
+            }
             courses.add(detail);
             best.merge(course.getCourseCode(), detail,
                     (earlier, later) -> later.getFinalGrade().compareTo(earlier.getFinalGrade()) >= 0 ? later : earlier);

@@ -241,6 +241,8 @@ export interface GradeLine {
   weight: number | null
   contribution: number | null
   status: string | null
+  /** The score is from an exam retake. */
+  retake?: boolean
 }
 
 /** GET /api/student/grade/{sectionId} */
@@ -254,6 +256,28 @@ export interface FinalGrade {
   gradedPercent?: number | null
   gradedLetter?: string | null
   breakdown: GradeLine[]
+}
+
+/** Taking only the final exam of a failed course again. While score is null it waits for the teacher. */
+export interface ExamRetake {
+  enrollmentId: number
+  studentId: number
+  studentName: string
+  courseSectionId: number
+  courseCode: string
+  courseName: string
+  assessment: string
+  maxPoints: number | null
+  examAt: string
+  place: string
+  /** The least that passes the course. */
+  scoreToPass: number | null
+  score: number | null
+  /** The final grade before the retake, once it is graded. */
+  previousGrade: number | null
+  previousLetter: string | null
+  finalGrade: number | null
+  letterGrade: string | null
 }
 
 /** GET /api/student/transcript */
@@ -271,6 +295,9 @@ export interface Transcript {
     letterGrade: string | null
     /** False when a better attempt at the same course counts instead. */
     counted: boolean
+    /** Set when an exam retake was graded: the final grade before it. */
+    gradeBeforeRetake?: number | null
+    letterBeforeRetake?: string | null
   }[]
 }
 

@@ -8,7 +8,7 @@ import type {
 } from './adminTypes'
 import type { Waiting } from './adminTypes'
 import type { ExamPaper } from './teacherTypes'
-import type { MyEnrollment, Page, StudyPlan, Transcript } from './types'
+import type { ExamRetake, MyEnrollment, Page, StudyPlan, Transcript } from './types'
 
 const A = '/api/admin'
 
@@ -39,6 +39,8 @@ export const useSpecializations = () => useRead<Specialization[]>(['specializati
 export const useCourses = (q = '', page = 0) =>
   useRead<Page<Course>>(['courses', q, page], `${A}/courses${query({ q, page: pageParam(page) })}`)
 
+export const useExamRetakes = (sectionId: number) =>
+  useRead<ExamRetake[]>(['exam-retakes', sectionId], `${A}/course-sections/${sectionId}/exam-retakes`)
 export const useFailedPrerequisites = (page = 0) =>
   useRead<Page<FailedPrerequisite>>(['failed-prerequisites', page], `${A}/enrollments/failed-prerequisites${query({ page: pageParam(page) })}`)
 export const usePrerequisites = (courseId: number) =>

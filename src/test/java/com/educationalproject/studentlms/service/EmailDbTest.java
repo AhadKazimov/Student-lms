@@ -512,7 +512,7 @@ class EmailDbTest {
         var s = settings.update(ali.getUser().getEmail(), new UpdateEmailSettings(List.of("absent", "NEW_MESSAGE")));
         assertThat(s.emailEnabled()).isTrue();
         assertThat(s.kinds()).extracting(EmailSettingsService.KindSetting::kind)
-                .containsExactly("ACCOUNT_CODE", "GRADES_AVAILABLE", "WORK_GRADED", "NEW_ASSESSMENT", "ANNOUNCEMENT", "DUE_SOON", "ABSENT", "ATTENDANCE_WARNING", "WAITLIST_ENROLLED", "NEW_MESSAGE");
+                .containsExactly("ACCOUNT_CODE", "GRADES_AVAILABLE", "EXAM_RETAKE", "WORK_GRADED", "NEW_ASSESSMENT", "ANNOUNCEMENT", "DUE_SOON", "ABSENT", "ATTENDANCE_WARNING", "WAITLIST_ENROLLED", "NEW_MESSAGE");
         assertThat(s.kinds()).filteredOn(k -> !k.on()).extracting(EmailSettingsService.KindSetting::kind)
                 .containsExactlyInAnyOrder("ABSENT", "NEW_MESSAGE");
         // Turning one back on.

@@ -340,6 +340,10 @@ A registrar (`REGISTRAR`) may use these too, except the admin-only ones listed u
 | POST | `/api/admin/course-sections/{id}/enrollments` | `studentId`, optional `anyway` | An admin or registrar enrolls a student, under the same rules as when students enroll themselves (open section, free seat, one section per course, no time clash). Going over the credit limit, missing a prerequisite, or repeating a course passed with C or better, answers 409 with `"code": "ENROLLMENT_LIMIT"`; `"anyway": true` enrolls regardless. A student who dropped it is reinstated instead (409). Audit log: `ENROLLED_BY_STAFF` |
 | POST | `/api/admin/enrollments/{id}/drop` | | Status becomes `DROPPED`; grades, submissions and attendance are kept. The freed seat goes to the first on the waitlist |
 | POST | `/api/admin/enrollments/{id}/reinstate` | | Back to `ACTIVE`, if the section has room |
+| GET | `/api/admin/course-sections/{id}/exam-retakes` | | The section's exam retakes, those not graded yet first |
+| POST | `/api/admin/enrollments/{id}/exam-retake` | `examAt`, `place` | Lets a student who failed take only the final exam again (see Exam retakes). Audit log: `EXAM_RETAKE_ALLOWED` |
+| DELETE | `/api/admin/enrollments/{id}/exam-retake` | | Cancels a retake that has no score yet |
+| DELETE | `/api/admin/enrollments/{id}/exam-retake/score` | | Admin only: takes a wrong retake score away; the final grade goes back |
 | POST | `/api/admin/course-sections/{id}/reopen-grades` | `reason` (required, up to 500) | Unlocks a section whose final grades were submitted; the teacher must submit again. The reason goes into the audit log |
 | PUT | `/api/admin/buildings/{id}` | `name`, optional `address` | |
 | DELETE | `/api/admin/buildings/{id}` | | Only a building with no classrooms |
@@ -388,6 +392,8 @@ Teachers can only act on sections they are assigned to.
 | POST | `/api/teacher/exams` | `courseSectionId`, `examType`, `fileUrl`; or a multipart form with the same fields and up to 5 `files` | Sent to the admin for review. Needs a file or a link |
 | GET | `/api/teacher/exams` | | Your exam papers and their review status |
 | GET | `/api/teacher/sections` | | Your sections: course, semester (with dates), status, your role, active students, class times (with `scheduleId`) |
+| GET | `/api/teacher/sections/{id}/exam-retakes` | | Students who take the final exam again, with the score each needs to pass |
+| POST | `/api/teacher/enrollments/{id}/exam-retake/score` | `score` | Once, after the exam; the final grade and GPA follow. Works although the section is locked |
 | GET | `/api/teacher/sections/{id}/students` | | Everyone enrolled: name, email, university number, status, `gradeSoFar` (percent on the work graded so far) and its letter, saved final grade, `absent` of `marked` classes and `overAbsenceLimit`. Active first |
 | GET | `/api/teacher/sections/{id}/assessments` | | Assessments with submitted and graded counts, the total weight and the weight left |
 | GET | `/api/teacher/sections/{id}/materials` | | Posted materials, newest first |
@@ -413,6 +419,7 @@ Students can only act on sections they are enrolled in.
 | PUT | `/api/student/submissions/{id}` | `textAnswer`, `fileUrl`, `removeFiles` (ids), `version`; or a multipart form with the same fields and added `files` | Replaces your own work and its `submittedAt`. 409 once it is graded or the due date has passed; see [Late work](#late-work) |
 | GET | `/api/files/{id}` | | Downloads a file of a submission, a material or an exam paper (any role; 403 if it is not yours to open, see [Files](#files)). Ids are in what the other endpoints return |
 | GET | `/api/student/grade/{courseSectionId}` | | Current grade with a per-assessment breakdown |
+| GET | `/api/student/exam-retakes` | | The student's own exam retakes |
 | GET | `/api/student/transcript` | | |
 | GET | `/api/student/enrollments` | | Every section the student is or was in: course, credits, semester, teachers (with ids), status, final grade, the last day to drop it (`dropUntil`) and whether that is still possible today (`canDrop`) |
 | GET | `/api/student/sections/open?semesterId=&q=&joinable=&page=&size=` | optional filters | Paged, newest semester first, then in the order of the student's study plan (`suggestion`: `PLANNED`, `REPEAT`, `ELECTIVE`, `LATER`, `OTHER`). ACTIVE sections with teachers, class times, seats left (`null` = no limit) and the student's own enrollment status. `q` matches the course code or name. `joinable=true` leaves out those the student could not join now (full, already in the course, time clash, passed with C or better, prerequisite missing, over the credit limit) |
@@ -597,6 +604,7 @@ When adding screens: use `ConfirmButton`, `RadioButtons` and `Tabs`, which do th
 - **Enroll** lists, within a semester, first the plan's courses due by then, then failed courses, electives still to choose, later courses of the plan, and the rest. A student's term is counted from their year of admission: a semester starting in August or later is fall, in June or July summer, otherwise spring.
 - **Credit limit:** a semester has a most-credits limit (19 unless an admin changes it; it can be empty). It holds when students enroll, join a waitlist, or are next in line for a seat. Enrollments made before a limit was lowered stay.
 - **Repeating:** a course passed with C or better cannot be taken again; one graded D or F can, and the better grade counts.
+- **Exam retakes:** once final grades are submitted, staff can let a student who failed take only the final exam again, once per course. The section must have exactly one assessment of the type Final, and full marks in it must be enough to pass. The teacher enters the score after the exam; the better of the two exam scores counts, and the transcript shows the grade from before. Not for a student who is already taking the course again.
 - **Prerequisites:** a course can require others, set by admins and registrars when editing the course. All of them must be passed (D or better), or be under way in an earlier semester, since students enroll before those grades are in. If such a course is failed or dropped in the end, nobody is taken out of the next one automatically: the staff dashboard says so, and **Failed prerequisites** lists these students, to drop or let stay. Someone staff enrolled despite the warning is not listed.
 - **Staff** get these as a warning when they enroll a student, and may go ahead. Reinstating a dropped student is not checked against them.
 

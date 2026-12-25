@@ -14,4 +14,6 @@ public class AssessmentGradeDetail {
     private BigDecimal weight;
     private BigDecimal contribution;
     private String status;
+    /** The score is from an exam retake. */
+    private boolean retake;
 }

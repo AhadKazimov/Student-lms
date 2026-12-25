@@ -1,6 +1,6 @@
 import { api, formOf } from './client'
 import type {
-  Announcement, Conversation, FinalGrade, LoginResponse, Material, Me, Message, MessageSlice, MyAssessment, MyEnrollment, MyWaitlist, OpenSection, OpenSemester, Page, SectionAttendance, SubmissionResult, TaskLink, TimetableEntry, Transcript, UserSummary, StudyPlan,
+  Announcement, Conversation, ExamRetake, FinalGrade, LoginResponse, Material, Me, Message, MessageSlice, MyAssessment, MyEnrollment, MyWaitlist, OpenSection, OpenSemester, Page, SectionAttendance, SubmissionResult, TaskLink, TimetableEntry, Transcript, UserSummary, StudyPlan,
 } from './types'
 
 export const login = (email: string, password: string) =>
@@ -46,6 +46,7 @@ export const fetchRecentAnnouncements = () => api<Announcement[]>('/api/student/
 export const fetchAnnouncements = (sectionId: number) => api<Announcement[]>(`/api/student/announcements/${sectionId}`)
 export const fetchMaterials = (sectionId: number) => api<Material[]>(`/api/student/materials/${sectionId}`)
 export const fetchGrade = (sectionId: number) => api<FinalGrade>(`/api/student/grade/${sectionId}`)
+export const fetchMyRetakes = () => api<ExamRetake[]>('/api/student/exam-retakes')
 export const fetchTranscript = () => api<Transcript>('/api/student/transcript')
 export const fetchAttendance = () => api<SectionAttendance[]>('/api/student/attendance')
 

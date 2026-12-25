@@ -4,7 +4,7 @@ import type {
   AssessmentInput, AssessmentSubmissions, ClassGrade, ClassMeeting, ExamPaper, MaterialInput, MyRatings,
   SectionAssessments, SectionStudent, SheetRow, TeacherSection,
 } from './teacherTypes'
-import type { Announcement, Material } from './types'
+import type { Announcement, ExamRetake, Material } from './types'
 
 const T = '/api/teacher'
 
@@ -99,6 +99,10 @@ export const submitGrades = (sectionId: number) =>
   api<{ courseSectionId: number; submittedAt: string; grades: ClassGrade[] }>(
     `${T}/sections/${sectionId}/submit-grades`, { method: 'POST' })
 
+/** Once: the final grade follows from it, and only an admin can take it away. */
+export const scoreRetake = (enrollmentId: number, score: number) =>
+  api<ExamRetake>(`${T}/enrollments/${enrollmentId}/exam-retake/score`, { method: 'POST', body: { score } })
+
 export const submitExam = (courseSectionId: number, examType: string, fileUrl: string, files: File[]) => {
   const body = { courseSectionId, examType, fileUrl: fileUrl.trim() || null }
   return api<ExamPaper>(`${T}/exams`, { method: 'POST', body: files.length > 0 ? formOf(body, files) : body })
@@ -108,6 +112,7 @@ export const submitExam = (courseSectionId: number, examType: string, fileUrl: s
 
 export const tkeys = {
   sections: ['t-sections'] as const,
+  retakes: (id: number) => ['t-retakes', id] as const,
   students: (id: number) => ['t-students', id] as const,
   assessments: (id: number) => ['t-assessments', id] as const,
   announcements: (id: number) => ['t-announcements', id] as const,
@@ -121,6 +126,8 @@ export const tkeys = {
 export const useTeacherSections = () => useQuery({ queryKey: tkeys.sections, queryFn: fetchTeacherSections })
 export const useSectionStudents = (id: number) =>
   useQuery({ queryKey: tkeys.students(id), queryFn: () => fetchSectionStudents(id) })
+export const useSectionRetakes = (id: number) =>
+  useQuery({ queryKey: tkeys.retakes(id), queryFn: () => api<ExamRetake[]>(`${T}/sections/${id}/exam-retakes`) })
 export const useSectionAssessments = (id: number) =>
   useQuery({ queryKey: tkeys.assessments(id), queryFn: () => fetchSectionAssessments(id) })
 export const useSectionAnnouncements = (id: number) =>

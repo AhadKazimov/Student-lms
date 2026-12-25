@@ -17,4 +17,7 @@ public class CourseGradeDetail {
     private String letterGrade;
     /** False for an attempt at a repeated course whose other attempt was better: it is not in the GPA or credits. */
     private boolean counted;
+    /** Set when an exam retake was graded: the final grade before it. */
+    private BigDecimal gradeBeforeRetake;
+    private String letterBeforeRetake;
 }

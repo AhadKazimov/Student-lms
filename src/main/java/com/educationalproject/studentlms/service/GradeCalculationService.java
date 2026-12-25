@@ -28,6 +28,7 @@ public class GradeCalculationService {
     private final UserRepository userRepository;
     private final TeacherCourseSectionRepository teacherCourseSectionRepository;
 
+    private final ExamRetakeRepository examRetakeRepository;
     private final AuditService audit;
 
     public GradeCalculationService(AssessmentRepository assessmentRepository,
@@ -37,7 +38,9 @@ public class GradeCalculationService {
                                    TeacherRepository teacherRepository,
                                    UserRepository userRepository,
                                    TeacherCourseSectionRepository teacherCourseSectionRepository,
+                                   ExamRetakeRepository examRetakeRepository,
                                    AuditService audit) {
+        this.examRetakeRepository = examRetakeRepository;
         this.audit = audit;
         this.assessmentRepository = assessmentRepository;
         this.submissionRepository = submissionRepository;
@@ -129,7 +132,22 @@ public class GradeCalculationService {
         return calculate(courseSectionId, student.getId());
     }
 
-    private FinalGradeResponse calculate(Integer courseSectionId, Integer studentId) {
+    /** The better of the exam and its graded retake, if there was one, counts. */
+    FinalGradeResponse calculate(Integer courseSectionId, Integer studentId) {
+        return examRetakeRepository.findByEnrollmentStudentIdAndEnrollmentCourseSectionId(studentId, courseSectionId)
+                .filter(r -> r.getScore() != null)
+                .map(r -> calculate(courseSectionId, studentId, r.getAssessment().getId(), r.getScore(), true))
+                .orElseGet(() -> calculate(courseSectionId, studentId, null, null, false));
+    }
+
+    /** What the final grade would be with this score in the exam, whatever they got in it. */
+    FinalGradeResponse withExamScore(Integer courseSectionId, Integer studentId, Assessment exam, BigDecimal score) {
+        return calculate(courseSectionId, studentId, exam.getId(), score, false);
+    }
+
+    /** examId: the assessment whose score is examScore instead, or only when that is better (ifBetter). */
+    private FinalGradeResponse calculate(Integer courseSectionId, Integer studentId, Integer examId, BigDecimal examScore,
+                                         boolean ifBetter) {
         List<Assessment> assessments = assessmentRepository.findByCourseSectionId(courseSectionId);
 
         BigDecimal totalWeight = assessments.stream()
@@ -165,10 +183,13 @@ public class GradeCalculationService {
             detail.setMaxPoints(assessment.getMaxPoints());
 
             // A GRADED submission without a score is treated as not graded yet
-            if (submissionOpt.isPresent() && "GRADED".equals(submissionOpt.get().getStatus())
-                    && submissionOpt.get().getScore() != null) {
-                Submission submission = submissionOpt.get();
-                BigDecimal score = submission.getScore();
+            BigDecimal score = submissionOpt.filter(s -> "GRADED".equals(s.getStatus())).map(Submission::getScore).orElse(null);
+            if (assessment.getId() != null && assessment.getId().equals(examId)
+                    && (!ifBetter || score == null || examScore.compareTo(score) > 0)) {
+                score = examScore;
+                detail.setRetake(ifBetter);
+            }
+            if (score != null) {
                 detail.setScore(score);
                 detail.setStatus("GRADED");
 

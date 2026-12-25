@@ -3,6 +3,7 @@ import { calculateGrades, submitGrades, tkeys, useSectionStudents } from '../../
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { QueryState } from '../../components/QueryState'
 import { label, num } from '../../lib/format'
+import { RetakesToGrade } from './RetakesToGrade'
 import { t, tn } from '../../i18n'
 
 export function StudentsTab({ sectionId, locked }: { sectionId: number; locked: boolean }) {
@@ -37,6 +38,7 @@ export function StudentsTab({ sectionId, locked }: { sectionId: number; locked: 
               </div>
             )}
           </div>
+          {locked && <RetakesToGrade sectionId={sectionId} />}
           {calc.isError && <p className="error" role="alert">{calc.error.message}</p>}
           {submit.isError && <p className="error" role="alert">{submit.error.message}</p>}
           {submit.isSuccess && <p className="ok-text" role="status">{tn('students.submitted', submit.data.grades.length)}</p>}

@@ -345,7 +345,7 @@ function GradeTab({ sectionId }: { sectionId: number }) {
               <tbody>
                 {g.breakdown.map((b, i) => (
                   <tr key={i}>
-                    <td>{b.title} <span className="muted small">{label(b.type)}</span></td>
+                    <td>{b.title} <span className="muted small">{label(b.type)}</span>{b.retake && <> <span className="chip">{t('retake.chip')}</span></>}</td>
                     <td>{b.score == null ? '–' : `${num(b.score)} / ${num(b.maxPoints)}`}</td>
                     <td>{num(b.weight)}%</td>
                     <td>{num(b.contribution)}</td>

@@ -6,6 +6,7 @@ import com.educationalproject.studentlms.entity.User;
 public enum EmailKind {
     ACCOUNT_CODE(null, false, "Login codes for your account"),
     GRADES_AVAILABLE(User.Role.STUDENT, true, "Final grades of a course are available"),
+    EXAM_RETAKE(User.Role.STUDENT, true, "Your exam retake was arranged, cancelled or graded"),
     WORK_GRADED(User.Role.STUDENT, true, "Your work in a course was graded"),
     NEW_ASSESSMENT(User.Role.STUDENT, true, "A new assessment in one of your courses"),
     ANNOUNCEMENT(User.Role.STUDENT, true, "Your teacher posted an announcement"),
@@ -15,6 +16,7 @@ public enum EmailKind {
     WAITLIST_ENROLLED(User.Role.STUDENT, false, "A seat opened and you were enrolled from the waitlist"),
     GRADES_REOPENED(User.Role.TEACHER, true, "Final grades of your section were reopened"),
     EXAM_REVIEWED(User.Role.TEACHER, true, "Your exam paper was approved or rejected"),
+    EXAM_RETAKE_TO_GRADE(User.Role.TEACHER, true, "A student will retake an exam in your section"),
     STUDENT_DROPPED(User.Role.TEACHER, true, "A student left one of your sections"),
     STUDENT_ABSENCES(User.Role.TEACHER, true, "A student's absences in your section passed the limit"),
     NEW_MESSAGE(null, true, "A new message (at most one email per conversation per hour)");

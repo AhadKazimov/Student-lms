@@ -39,6 +39,7 @@ class TranscriptServiceTest {
     @Mock EnrollmentRepository enrollmentRepository;
     @Mock StudentRepository studentRepository;
     @Mock UserRepository userRepository;
+    @Mock com.educationalproject.studentlms.repository.ExamRetakeRepository examRetakeRepository;
 
     @InjectMocks TranscriptService service;
 

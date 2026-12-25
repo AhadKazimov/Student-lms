@@ -62,7 +62,8 @@ class TeacherEditRulesTest {
     void setUp() {
         assessments = new AssessmentService(userRepository, teacherRepository, courseSectionRepository,
                 teacherCourseSectionRepository, assessmentRepository, submissionRepository, teacherAccess, audit,
-                org.mockito.Mockito.mock(com.educationalproject.studentlms.mail.Notifications.class));
+                org.mockito.Mockito.mock(com.educationalproject.studentlms.mail.Notifications.class),
+                org.mockito.Mockito.mock(com.educationalproject.studentlms.repository.ExamRetakeRepository.class));
         materials = new MaterialService(materialRepository, userRepository, teacherRepository, courseSectionRepository,
                 teacherCourseSectionRepository, teacherAccess, storedFiles);
 

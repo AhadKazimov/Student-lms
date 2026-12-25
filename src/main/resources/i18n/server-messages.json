@@ -57,6 +57,101 @@
    "ru": "Этого студента больше нет на курсе"
   },
   {
+   "en": "This student already has an exam retake in this course",
+   "az": "Bu tələbənin bu kursda artıq təkrar imtahanı var",
+   "ru": "У этого студента уже есть пересдача экзамена по этому курсу"
+  },
+  {
+   "en": "This student has no exam retake in this course",
+   "az": "Bu tələbənin bu kursda təkrar imtahanı yoxdur",
+   "ru": "У этого студента нет пересдачи экзамена по этому курсу"
+  },
+  {
+   "en": "The student has already passed this course",
+   "az": "Tələbə bu kursu artıq keçib",
+   "ru": "Студент уже сдал этот курс"
+  },
+  {
+   "en": "The student is already taking this course again",
+   "az": "Tələbə bu kursu artıq yenidən keçir",
+   "ru": "Студент уже проходит этот курс повторно"
+  },
+  {
+   "en": "An exam retake needs exactly one assessment of the type Final in the section; it has {0}",
+   "az": "Təkrar imtahan üçün qrupda “Final” növündə yalnız bir tapşırıq olmalıdır; indi {0} var",
+   "ru": "Для пересдачи в группе должно быть ровно одно задание типа «Итоговый экзамен»; сейчас их {0}"
+  },
+  {
+   "en": "Even full marks in the exam would give only {0}; the student must take the course again",
+   "az": "İmtahandan maksimum bal alsa belə, yekun qiymət yalnız {0} olar; tələbə kursu yenidən keçməlidir",
+   "ru": "Даже максимальный балл за экзамен даст только {0}; студенту нужно пройти курс заново"
+  },
+  {
+   "en": "This exam retake already has a score",
+   "az": "Bu təkrar imtahanın balı artıq var",
+   "ru": "У этой пересдачи уже есть балл"
+  },
+  {
+   "en": "This exam retake has no score yet",
+   "az": "Bu təkrar imtahanın balı hələ yoxdur",
+   "ru": "У этой пересдачи ещё нет балла"
+  },
+  {
+   "en": "This exam has not taken place yet",
+   "az": "Bu imtahan hələ keçirilməyib",
+   "ru": "Этот экзамен ещё не состоялся"
+  },
+  {
+   "en": "Only a student who failed the course can retake its exam",
+   "az": "Yalnız kursdan kəsilmiş tələbə onun imtahanını təkrar verə bilər",
+   "ru": "Пересдать экзамен может только студент, не сдавший курс"
+  },
+  {
+   "en": "A student has an exam retake for this assessment; it cannot be deleted",
+   "az": "Bu tapşırıq üzrə təkrar imtahanı olan tələbə var; onu silmək olmaz",
+   "ru": "По этому заданию у студента есть пересдача; удалить его нельзя"
+  },
+  {
+   "en": "Exam retake: {0}",
+   "az": "Təkrar imtahan: {0}",
+   "ru": "Пересдача экзамена: {0}"
+  },
+  {
+   "en": "Exam retake cancelled: {0}",
+   "az": "Təkrar imtahan ləğv edildi: {0}",
+   "ru": "Пересдача отменена: {0}"
+  },
+  {
+   "en": "Exam retake graded: {0}",
+   "az": "Təkrar imtahan qiymətləndirildi: {0}",
+   "ru": "Пересдача оценена: {0}"
+  },
+  {
+   "en": "You can take the final exam of {0} again: {1}. The better of your two exam scores will count.",
+   "az": "{0} kursunun final imtahanını yenidən verə bilərsiniz: {1}. İki imtahan balınızdan yaxşısı sayılacaq.",
+   "ru": "Вы можете пересдать итоговый экзамен по курсу {0}: {1}. Засчитается лучший из двух баллов."
+  },
+  {
+   "en": "{0} will take the final exam of {1} again: {2}. Please enter the score afterwards.",
+   "az": "{0} {1} kursunun final imtahanını yenidən verəcək: {2}. Zəhmət olmasa, imtahandan sonra balı daxil edin.",
+   "ru": "{0} будет пересдавать итоговый экзамен по курсу {1}: {2}. Пожалуйста, внесите балл после экзамена."
+  },
+  {
+   "en": "Your exam retake in {0} on {1} was cancelled.",
+   "az": "{0} kursu üzrə təkrar imtahanınız ({1}) ləğv edildi.",
+   "ru": "Ваша пересдача по курсу {0} ({1}) отменена."
+  },
+  {
+   "en": "The exam retake of {0} in {1} on {2} was cancelled.",
+   "az": "{0} üçün {1} kursu üzrə təkrar imtahan ({2}) ləğv edildi.",
+   "ru": "Пересдача: {0}, курс {1} ({2}) — отменена."
+  },
+  {
+   "en": "Your exam retake in {0} was graded. You can see your final grade in your transcript.",
+   "az": "{0} kursu üzrə təkrar imtahanınız qiymətləndirildi. Yekun qiymətinizi transkriptdə görə bilərsiniz.",
+   "ru": "Ваша пересдача по курсу {0} оценена. Итоговую оценку можно посмотреть в транскрипте."
+  },
+  {
    "en": "A course with code {0} already exists",
    "az": "{0} kodlu kurs artıq mövcuddur",
    "ru": "Курс с кодом {0} уже существует"
@@ -1572,6 +1667,11 @@
    "en": "title",
    "az": "Başlıq",
    "ru": "Название"
+  },
+  {
+   "en": "Score",
+   "az": "Bal",
+   "ru": "Балл"
   },
   {
    "en": "MONDAY",

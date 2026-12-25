@@ -1,7 +1,7 @@
 import { useQueries } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { fetchAssessments } from '../api/endpoints'
-import { keys, useEnrollments, useMyWaitlists, useRecentAnnouncements, useSchedule } from '../api/queries'
+import { keys, useEnrollments, useMyRetakes, useMyWaitlists, useRecentAnnouncements, useSchedule } from '../api/queries'
 import { UnreadNotice } from '../components/UnreadNotice'
 import { QueryState } from '../components/QueryState'
 import { useAuth } from '../auth/useAuth'
@@ -16,6 +16,7 @@ export function DashboardPage() {
   const schedule = useSchedule()
   const enrollments = useEnrollments()
   const waitlists = useMyWaitlists()
+  const retakes = (useMyRetakes().data ?? []).filter((r) => r.score == null)
   const announcements = useRecentAnnouncements()
   const active = (enrollments.data ?? []).filter((e) => e.status === 'ACTIVE')
   const assessmentQueries = useQueries({
@@ -38,6 +39,13 @@ export function DashboardPage() {
     <section>
       <h1>{t('dash.welcome', { name: user?.firstName ?? '' })}</h1>
       <UnreadNotice />
+
+      {retakes.map((r) => (
+        <p key={r.enrollmentId} className="notice">
+          <strong>{t('retake.mine', { course: `${r.courseCode} ${r.courseName}` })}</strong> {dateTime(r.examAt)}, {r.place}.
+          {r.scoreToPass != null && <> {t('retake.needToPass', { score: num(r.scoreToPass), max: num(r.maxPoints) })}</>}
+        </p>
+      ))}
 
       <div className="grid-2">
         <div className="card">
