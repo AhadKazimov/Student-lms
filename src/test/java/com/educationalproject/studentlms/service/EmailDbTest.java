@@ -195,6 +195,7 @@ class EmailDbTest {
         em.find(User.class, nigar.getUser().getId()).setLanguage("az");
         em.flush();
         String course = a.getCourse().getCourseCode() + " Course CS, section A";
+        String inAz = a.getCourse().getCourseCode() + " Course CS (A qrupu)";
         User aliUser = ali.getUser();
         String aliName = aliUser.getFirstName() + " " + aliUser.getLastName()
                 + (aliUser.getUniversityNumber() == null ? "" : " (" + aliUser.getUniversityNumber() + ")");
@@ -203,8 +204,8 @@ class EmailDbTest {
         studentEnrollments.drop(aliUser.getEmail(), a.getId());
 
         assertThat(queuedFor(nigar.getUser(), EmailKind.STUDENT_DROPPED)).singleElement().satisfies(e -> {
-            assertThat(e.getSubject()).isEqualTo("Tələbə qrupu tərk etdi: " + course);
-            assertThat(e.getBody()).contains(aliName + " " + course + " kursundan çıxdı.")
+            assertThat(e.getSubject()).isEqualTo("Tələbə qrupu tərk etdi: " + inAz);
+            assertThat(e.getBody()).contains(aliName + " " + inAz + " kursundan çıxdı.")
                     .contains("https://lms.example.test/sections/" + a.getId());
         });
         assertThat(queuedFor(aliUser)).as("not the student").isEmpty();
@@ -237,7 +238,7 @@ class EmailDbTest {
         DbFixture.loginAs(ali.getUser());
         studentEnrollments.drop(ali.getUser().getEmail(), a.getId());
 
-        String course = a.getCourse().getCourseCode() + " Course CS, section A";
+        String course = a.getCourse().getCourseCode() + " Course CS (группа A)";
         assertThat(queuedFor(waiting.getUser(), EmailKind.WAITLIST_ENROLLED)).singleElement().satisfies(e -> {
             assertThat(e.getSubject()).isEqualTo("Вы записаны: " + course);
             assertThat(e.getBody()).contains("освободилось место").contains(java.time.LocalDate.now(clock).toString())
@@ -277,7 +278,7 @@ class EmailDbTest {
         DbFixture.loginAs(ali.getUser());
         studentEnrollments.drop(ali.getUser().getEmail(), a.getId());
 
-        String course = a.getCourse().getCourseCode() + " Course CS, section A";
+        String course = a.getCourse().getCourseCode() + " Course CS (группа A)";
         assertThat(queuedFor(over.getUser(), EmailKind.WAITLIST_LOST)).singleElement().satisfies(e -> {
             assertThat(e.getSubject()).isEqualTo("Вы потеряли место в листе ожидания: " + course);
             assertThat(e.getBody()).contains("Причина:").contains("лимит — 4").contains("https://lms.example.test/enroll")

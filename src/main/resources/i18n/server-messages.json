@@ -1503,12 +1503,12 @@
   },
   {
    "en": "Exam paper to review: {0}",
-   "az": "Yoxlanılacaq imtahan vərəqi: {0}",
+   "az": "Yoxlanılacaq imtahan sualları: {0}",
    "ru": "Экзаменационный билет на проверку: {0}"
   },
   {
    "en": "{0} sent a {1} exam paper for {2}. Please approve or reject it.",
-   "az": "{0} {2} üçün imtahan vərəqi ({1}) göndərdi. Zəhmət olmasa, təsdiq və ya rədd edin.",
+   "az": "{0} {2} üçün imtahan sualları ({1}) göndərdi. Zəhmət olmasa, təsdiq və ya rədd edin.",
    "ru": "{0} прислал(а) экзаменационный билет ({1}) по курсу {2}. Пожалуйста, одобрите или отклоните его."
   },
   {

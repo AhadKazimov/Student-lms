@@ -152,8 +152,13 @@ public final class ServerMessages {
     private static final DateTimeFormatter ENGLISH_WHEN = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.ENGLISH);
     private static final Pattern WHEN = Pattern.compile("\\d{1,2} [A-Z][a-z]{2} \\d{4}, \\d{2}:\\d{2}");
 
+    /** A section as GradeSubmissionService.courseName writes it: "CS101 Programming, section A". */
+    private static final Pattern SECTION = Pattern.compile("(.+), section (\\S+)");
+    /** In brackets, so the sentence around it can go on about the course ("... (A qrupu) kursundan çıxdı"). */
+    private static final Map<String, String> SECTION_TEXTS = Map.of("az", "%s (%s qrupu)", "ru", "%s (группа %s)");
+
     /**
-     * A known word, a list of known words, a date and time, a message of its own (as in "Row 3: …"), or the value
+     * A known word, a list of known words, a date and time, a course section, a message of its own (as in "Row 3: …"), or the value
      * as it is.
      */
     private static String value(String value, String lang, int depth) {
@@ -164,6 +169,10 @@ public final class ServerMessages {
             } catch (DateTimeParseException e) {
                 return value;
             }
+        }
+        Matcher section = SECTION.matcher(value);
+        if (section.matches()) {
+            return SECTION_TEXTS.get(lang).formatted(section.group(1), section.group(2));
         }
         String word = word(value, lang);
         if (word != null) {

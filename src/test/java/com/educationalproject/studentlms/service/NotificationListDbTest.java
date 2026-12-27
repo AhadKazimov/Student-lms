@@ -182,7 +182,7 @@ class NotificationListDbTest {
             assertThat(n.path()).isEqualTo("/admin/exams");
         });
         assertThat(of(admin, "az")).singleElement().satisfies(n -> {
-            assertThat(n.title()).isEqualTo("Yoxlanılacaq imtahan vərəqi: " + code);
+            assertThat(n.title()).isEqualTo("Yoxlanılacaq imtahan sualları: " + code);
             assertThat(n.text()).contains("(aralıq)");
         });
         assertThat(of(registrar, "en")).isEmpty();

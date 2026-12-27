@@ -65,6 +65,15 @@ class ServerMessagesTest {
     }
 
     @Test
+    void aSectionIsNamedInTheLanguageOfTheMessage() {
+        String dropped = "Ali Aliyev dropped PHIL 110 Logic, Part 2, section K. Their work, grades and attendance so far are kept.";
+        assertThat(ServerMessages.translate(dropped, "az")).startsWith("Ali Aliyev PHIL 110 Logic, Part 2 (K qrupu) kursundan çıxdı.");
+        assertThat(ServerMessages.translate("Final grades: CS101 Programming, section CS101-A", "ru"))
+                .endsWith(": CS101 Programming (группа CS101-A)");
+        assertThat(ServerMessages.translate(dropped, "en")).isEqualTo(dropped);
+    }
+
+    @Test
     void everyMessageHasBothTranslationsWithTheSamePlaceholders() throws Exception {
         JsonNode root;
         try (InputStream in = getClass().getResourceAsStream("/i18n/server-messages.json")) {
