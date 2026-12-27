@@ -979,5 +979,11 @@
   "emailKind.EXAM_RETAKE": "Təkrar imtahanınız təyin edildi, ləğv edildi və ya qiymətləndirildi",
   "emailKind.EXAM_RETAKE_TO_GRADE": "Qrupunuzda tələbə təkrar imtahan verəcək",
   "audit.f.examAt": "İmtahan vaxtı",
-  "audit.f.place": "Yer"
+  "audit.f.place": "Yer",
+  "notif.title": "Bildirişlər",
+  "notif.bell": "Bildirişlər, {n} yeni",
+  "notif.markAll": "Hamısını oxunmuş et",
+  "notif.none": "Hələ bildiriş yoxdur. Yeni qiymətlər, elanlar və kurslarınızdakı dəyişikliklər burada görünəcək.",
+  "notif.new": "Yeni",
+  "account.listStays": "Burada söndürdükləriniz bildirişlərinizdə (zəng işarəsi) yenə görünür."
 }

@@ -201,7 +201,7 @@ public class MessagingService {
         entityManager.refresh(message); // load DB-generated sent_at
 
         // At most one email per conversation per hour for each other participant; never the message itself.
-        if (notifications.on()) {
+        if (notifications.emailOn()) {
             for (var p : participantRepository.findByConversationId(conversation.getId())) {
                 if (!p.getUser().getId().equals(me.getId())) {
                     notifications.sendOncePer(p.getUser(), EmailKind.NEW_MESSAGE,

@@ -72,6 +72,7 @@ class AttendanceServiceTest {
         CourseSection section = new CourseSection();
         section.setId(5);
         section.setSemester(semester);
+        section.setCourse(new com.educationalproject.studentlms.entity.Course());
         schedule = new ClassSchedule();
         schedule.setId(7);
         schedule.setCourseSection(section);
@@ -79,6 +80,7 @@ class AttendanceServiceTest {
         enrollment = new Enrollment();
         enrollment.setId(300);
         enrollment.setStatus("ACTIVE");
+        enrollment.setStudent(new com.educationalproject.studentlms.entity.Student());
         lenient().when(classScheduleRepository.findById(7)).thenReturn(Optional.of(schedule));
         lenient().when(teacherCourseSectionRepository.existsByTeacherIdAndCourseSectionId(100, 5)).thenReturn(true);
         lenient().when(enrollmentRepository.findByStudentIdAndCourseSectionId(20, 5)).thenReturn(Optional.of(enrollment));

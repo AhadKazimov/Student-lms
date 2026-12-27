@@ -1,10 +1,11 @@
 import {
-  BookOpen, Building2, CalendarDays, CalendarRange, ChevronLeft, ChevronRight, CirclePlus, CircleUser, ClipboardCheck,
+  Bell, BookOpen, Building2, CalendarDays, CalendarRange, ChevronLeft, ChevronRight, CirclePlus, CircleUser, ClipboardCheck,
   FileText, Flag, GraduationCap, History, Layers, LayoutDashboard, ListChecks, LogOut, Mail, Menu, MessageSquare,
   Moon, Star, Sun, Upload, Users, X,
 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { useUnreadNotifications } from '../api/notificationsApi'
 import { useUnread } from '../api/queries'
 import { useAuth } from '../auth/useAuth'
 import { currentTheme, setTheme, type Theme } from '../theme'
@@ -110,6 +111,7 @@ export function Layout() {
   const { user, logout } = useAuth()
   const menu = MENUS[user?.role ?? 'STUDENT']
   const unread = useUnread().data?.count ?? 0
+  const news = useUnreadNotifications().data?.count ?? 0
   const [open, setOpen] = useState(false)
   const [folded, setFolded] = useState(storedFolded)
   const [theme, setShownTheme] = useState<Theme>(currentTheme)
@@ -153,6 +155,11 @@ export function Layout() {
           <Clock />
           {/* Only while the menu itself is hidden, on a phone. */}
           {unread > 0 && <Link to="/messages" className="badge head-badge" aria-label={t('msg.unread', { n: unread })}>{unread}</Link>}
+          <NavLink to="/notifications" className="icon-btn bell" title={t('notif.title')}
+                   aria-label={news > 0 ? t('notif.bell', { n: news }) : t('notif.title')}>
+            <Bell size={18} aria-hidden="true" />
+            {news > 0 && <span className="badge" aria-hidden="true">{news > 99 ? '99+' : news}</span>}
+          </NavLink>
           <LanguagePicker />
           <button type="button" className="icon-btn" onClick={switchTheme} aria-label={themeLabel} title={themeLabel}>
             <ThemeIcon size={18} aria-hidden="true" />

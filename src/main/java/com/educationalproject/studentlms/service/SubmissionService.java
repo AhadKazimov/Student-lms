@@ -239,7 +239,7 @@ public class SubmissionService {
                     .before(before).after(after));
         }
         // Only the first grade: correcting one sends nothing.
-        if (!wasGraded && notifications.on()) {
+        if (!wasGraded) {
             var section = submission.getAssessment().getCourseSection();
             String title = submission.getAssessment().getTitle();
             notifications.send(submission.getStudent().getUser(), com.educationalproject.studentlms.mail.EmailKind.WORK_GRADED,

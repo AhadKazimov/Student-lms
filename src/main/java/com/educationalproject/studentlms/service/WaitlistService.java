@@ -224,9 +224,6 @@ public class WaitlistService {
     }
 
     private void tell(Student student, CourseSection section) {
-        if (!notifications.on()) {
-            return;
-        }
         String course = GradeSubmissionService.courseName(section);
         LocalDate lastDay = dropDeadline.lastDay(section.getSemester());
         String text = lastDay != null && !dropDeadline.passed(section.getSemester())
@@ -239,9 +236,6 @@ public class WaitlistService {
     }
 
     private void tellLost(Student student, CourseSection section, String problem) {
-        if (!notifications.on()) {
-            return;
-        }
         String course = GradeSubmissionService.courseName(section);
         // Emails never contain a grade, and the rule against repeating a passed course names it.
         String reason = problem.contains("already passed with grade") ? "You have already passed this course" : problem;

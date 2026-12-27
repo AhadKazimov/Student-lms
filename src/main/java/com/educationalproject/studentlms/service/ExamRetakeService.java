@@ -137,16 +137,14 @@ public class ExamRetakeService {
         retakes.saveAndFlush(r);
         audit.record(event("EXAM_RETAKE_ALLOWED", "enrollment", enrollmentId).section(section.getId()).student(e.getStudent())
                 .after(values("examAt", r.getExamAt().toString(), "place", place)));
-        if (notifications.on()) {
-            String course = GradeSubmissionService.courseName(section);
-            String when = Notifications.when(r.getExamAt());
-            notifications.send(e.getStudent().getUser(), EmailKind.EXAM_RETAKE, "Exam retake: " + course,
-                    "You can take the final exam of " + course + " again: " + when + ", " + place
-                            + ". The better of your two exam scores will count.", "/");
-            notifications.sendToTeachersOf(section.getId(), EmailKind.EXAM_RETAKE_TO_GRADE, "Exam retake: " + course,
-                    name(e) + " will take the final exam of " + course + " again: " + when + ", " + place
-                            + ". Please enter the score afterwards.", "/sections/" + section.getId());
-        }
+        String course = GradeSubmissionService.courseName(section);
+        String when = Notifications.when(r.getExamAt());
+        notifications.send(e.getStudent().getUser(), EmailKind.EXAM_RETAKE, "Exam retake: " + course,
+                "You can take the final exam of " + course + " again: " + when + ", " + place
+                        + ". The better of your two exam scores will count.", "/");
+        notifications.sendToTeachersOf(section.getId(), EmailKind.EXAM_RETAKE_TO_GRADE, "Exam retake: " + course,
+                name(e) + " will take the final exam of " + course + " again: " + when + ", " + place
+                        + ". Please enter the score afterwards.", "/sections/" + section.getId());
         return view(r);
     }
 
@@ -185,14 +183,12 @@ public class ExamRetakeService {
         retakes.delete(r);
         audit.record(event("EXAM_RETAKE_CANCELLED", "enrollment", e.getId()).section(e.getCourseSection().getId())
                 .student(e.getStudent()).before(values("examAt", r.getExamAt().toString(), "place", r.getPlace())));
-        if (notifications.on()) {
-            String course = GradeSubmissionService.courseName(e.getCourseSection());
-            notifications.send(e.getStudent().getUser(), EmailKind.EXAM_RETAKE, "Exam retake cancelled: " + course,
-                    "Your exam retake in " + course + " on " + Notifications.when(r.getExamAt()) + " was cancelled.", "/");
-            notifications.sendToTeachersOf(e.getCourseSection().getId(), EmailKind.EXAM_RETAKE_TO_GRADE,
-                    "Exam retake cancelled: " + course, "The exam retake of " + name(e) + " in " + course + " on "
-                            + Notifications.when(r.getExamAt()) + " was cancelled.", "/sections/" + e.getCourseSection().getId());
-        }
+        String course = GradeSubmissionService.courseName(e.getCourseSection());
+        notifications.send(e.getStudent().getUser(), EmailKind.EXAM_RETAKE, "Exam retake cancelled: " + course,
+                "Your exam retake in " + course + " on " + Notifications.when(r.getExamAt()) + " was cancelled.", "/");
+        notifications.sendToTeachersOf(e.getCourseSection().getId(), EmailKind.EXAM_RETAKE_TO_GRADE,
+                "Exam retake cancelled: " + course, "The exam retake of " + name(e) + " in " + course + " on "
+                        + Notifications.when(r.getExamAt()) + " was cancelled.", "/sections/" + e.getCourseSection().getId());
     }
 
     /** Takes a wrongly entered score away again, and with it its effect on the final grade. */
@@ -247,11 +243,9 @@ public class ExamRetakeService {
         audit.record(event("EXAM_RETAKE_GRADED", "enrollment", enrollmentId).section(e.getCourseSection().getId())
                 .student(e.getStudent()).before(before)
                 .after(values("score", r.getScore(), "finalGrade", e.getFinalGrade(), "letterGrade", e.getLetterGrade())));
-        if (notifications.on()) {
-            String course = GradeSubmissionService.courseName(e.getCourseSection());
-            notifications.send(e.getStudent().getUser(), EmailKind.EXAM_RETAKE, "Exam retake graded: " + course,
-                    "Your exam retake in " + course + " was graded. You can see your final grade in your transcript.", "/transcript");
-        }
+        String course = GradeSubmissionService.courseName(e.getCourseSection());
+        notifications.send(e.getStudent().getUser(), EmailKind.EXAM_RETAKE, "Exam retake graded: " + course,
+                "Your exam retake in " + course + " was graded. You can see your final grade in your transcript.", "/transcript");
         return view(r);
     }
 

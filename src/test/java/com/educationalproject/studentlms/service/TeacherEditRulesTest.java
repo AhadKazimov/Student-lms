@@ -76,6 +76,7 @@ class TeacherEditRulesTest {
         section = new CourseSection();
         section.setId(5);
         section.setSectionCode("A");
+        section.setCourse(new com.educationalproject.studentlms.entity.Course());
         lenient().when(courseSectionRepository.findById(5)).thenReturn(Optional.of(section));
         lenient().when(teacherCourseSectionRepository.existsByTeacherIdAndCourseSectionId(100, 5)).thenReturn(true);
 

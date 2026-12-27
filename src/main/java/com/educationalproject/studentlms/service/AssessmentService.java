@@ -91,14 +91,12 @@ public class AssessmentService {
         assessment = assessmentRepository.save(assessment);
         audit.record(event("ASSESSMENT_CREATED", "assessment", assessment.getId())
                 .section(courseSection.getId()).after(snapshot(assessment)));
-        if (notifications.on()) {
-            String course = GradeSubmissionService.courseName(courseSection);
-            notifications.sendToStudentsOf(courseSection.getId(), EmailKind.NEW_ASSESSMENT,
-                    "New assessment: " + title + " (" + courseSection.getCourse().getCourseCode() + ")",
-                    "Your teacher added " + title + " to " + course + "."
-                            + (assessment.getDueDate() == null ? "" : " It is due on " + Notifications.when(assessment.getDueDate()) + "."),
-                    "/courses/" + courseSection.getId());
-        }
+        String course = GradeSubmissionService.courseName(courseSection);
+        notifications.sendToStudentsOf(courseSection.getId(), EmailKind.NEW_ASSESSMENT,
+                "New assessment: " + title + " (" + courseSection.getCourse().getCourseCode() + ")",
+                "Your teacher added " + title + " to " + course + "."
+                        + (assessment.getDueDate() == null ? "" : " It is due on " + Notifications.when(assessment.getDueDate()) + "."),
+                "/courses/" + courseSection.getId());
 
         AssessmentResponse response = new AssessmentResponse();
         response.setAssessmentId(assessment.getId());

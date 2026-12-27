@@ -80,13 +80,11 @@ public class AnnouncementService {
         a.setBody(InputValidation.requireText(request.text(), "text", MAX_TEXT));
         a.setCreatedAt(now());
         announcements.save(a);
-        if (notifications.on()) {
-            notifications.sendToStudentsOf(sectionId, EmailKind.ANNOUNCEMENT,
-                    "New announcement: " + a.getTitle() + " (" + section.getCourse().getCourseCode() + ")",
-                    "Your teacher posted an announcement in " + GradeSubmissionService.courseName(section)
-                            + ". Open the course to read it.",
-                    "/courses/" + sectionId + "?tab=announcements");
-        }
+        notifications.sendToStudentsOf(sectionId, EmailKind.ANNOUNCEMENT,
+                "New announcement: " + a.getTitle() + " (" + section.getCourse().getCourseCode() + ")",
+                "Your teacher posted an announcement in " + GradeSubmissionService.courseName(section)
+                        + ". Open the course to read it.",
+                "/courses/" + sectionId + "?tab=announcements");
         return view(a);
     }
 

@@ -84,9 +84,6 @@ public class AttendanceWarning {
             return;
         }
         e.setAttendanceWarnedAt(LocalDateTime.now(clock).withNano(0));
-        if (!notifications.on()) {
-            return;
-        }
         CourseSection section = e.getCourseSection();
         String course = GradeSubmissionService.courseName(section);
         notifications.send(e.getStudent().getUser(), EmailKind.ATTENDANCE_WARNING, "Too many absences: " + course,

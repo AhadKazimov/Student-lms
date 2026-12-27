@@ -2,8 +2,10 @@ package com.educationalproject.studentlms.mail;
 
 import com.educationalproject.studentlms.entity.EmailOutbox;
 import com.educationalproject.studentlms.entity.User;
+import com.educationalproject.studentlms.entity.UserNotification;
 import com.educationalproject.studentlms.repository.EmailOptOutRepository;
 import com.educationalproject.studentlms.repository.EmailOutboxRepository;
+import com.educationalproject.studentlms.repository.UserNotificationRepository;
 import com.educationalproject.studentlms.util.ServerMessages;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Service;
@@ -18,9 +20,11 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Puts emails in the outbox. Always inside the transaction of the change they are about (Propagation.MANDATORY),
- * like the audit log: a refused change queues nothing, and a saved change cannot lose its email. Sending is
- * left to OutboxSender, so a slow or broken mail server never holds up the change.
+ * Tells users what happened: in their notifications list in the app, and by email when it is on. Always inside the
+ * transaction of the change they are about (Propagation.MANDATORY), like the audit log: a refused change tells
+ * nobody, and a saved change cannot lose its notification or email. Sending emails is left to OutboxSender, so a slow or broken mail server never holds up the change.
+ * The list shows every kind but new messages, which have their own counter, and login codes, which are secret.
+ * Turning a kind off on the Account page stops its emails only.
  * Emails say that something happened and link to it; they never contain a grade or a message's text.
  */
 @Service
@@ -30,12 +34,14 @@ public class Notifications {
 
     private final EmailOutboxRepository outbox;
     private final EmailOptOutRepository optOuts;
+    private final UserNotificationRepository list;
     private final MailSettings settings;
     private final Clock clock;
     private final EntityManager em;
 
     public Notifications(EmailOutboxRepository outbox, EmailOptOutRepository optOuts, MailSettings settings, Clock clock,
-                         EntityManager em) {
+                         EntityManager em, UserNotificationRepository list) {
+        this.list = list;
         this.outbox = outbox;
         this.optOuts = optOuts;
         this.settings = settings;
@@ -43,32 +49,26 @@ public class Notifications {
         this.em = em;
     }
 
-    /** To every student actively enrolled in the section. Returns how many were queued. */
+    /** To every student actively enrolled in the section. Returns how many emails were queued. */
     @Transactional(propagation = Propagation.MANDATORY)
     public int sendToStudentsOf(Integer sectionId, EmailKind kind, String subject, String text, String path) {
-        if (!settings.enabled()) {
-            return 0;
-        }
         List<User> students = em.createQuery(
                         "select e.student.user from Enrollment e where e.courseSection.id = :s and e.status = 'ACTIVE'", User.class)
                 .setParameter("s", sectionId).getResultList();
         return (int) students.stream().filter(u -> send(u, kind, subject, text, path)).count();
     }
 
-    /** To every teacher of the section. Returns how many were queued. */
+    /** To every teacher of the section. Returns how many emails were queued. */
     @Transactional(propagation = Propagation.MANDATORY)
     public int sendToTeachersOf(Integer sectionId, EmailKind kind, String subject, String text, String path) {
-        if (!settings.enabled()) {
-            return 0;
-        }
         List<User> teachers = em.createQuery(
                         "select t.teacher.user from TeacherCourseSection t where t.courseSection.id = :s", User.class)
                 .setParameter("s", sectionId).getResultList();
         return (int) teachers.stream().filter(u -> send(u, kind, subject, text, path)).count();
     }
 
-    /** Whether email is on at all; callers skip building an email's text when it is not. */
-    public boolean on() {
+    /** Whether email is on at all: only for kinds that are not in the notifications list. */
+    public boolean emailOn() {
         return settings.enabled();
     }
 
@@ -76,7 +76,10 @@ public class Notifications {
         return t == null ? "" : t.format(WHEN);
     }
 
-    /** Queues an email unless email is off, the user cannot get this kind, or has turned it off. */
+    /**
+     * Adds it to the user's list, unless they cannot get this kind, and queues an email unless email is off or they
+     * turned the kind off. Returns whether an email was queued.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean send(User to, EmailKind kind, String subject, String text, String path) {
         return queue(to, kind, subject, text, path, null, null);
@@ -108,14 +111,27 @@ public class Notifications {
      */
     private boolean queue(User to, EmailKind kind, String englishSubject, String englishText, String path, String threadKey,
                           Duration window) {
-        if (!settings.enabled() || to == null || to.getEmail() == null || !Boolean.TRUE.equals(to.getIsActive())
-                || !kind.isFor(to.getRole())) {
+        if (to == null || !Boolean.TRUE.equals(to.getIsActive()) || !kind.isFor(to.getRole())) {
+            return false;
+        }
+        LocalDateTime now = LocalDateTime.now(clock).withNano(0);
+        if (kind.inApp() && (threadKey == null || !list.existsInThreadSince(to.getId(), threadKey, now.minus(window)))) {
+            UserNotification n = new UserNotification();
+            n.setUserId(to.getId());
+            n.setKind(kind.name());
+            n.setTitle(englishSubject.length() > 500 ? englishSubject.substring(0, 497) + "..." : englishSubject);
+            n.setText(englishText);
+            n.setPath(path);
+            n.setThreadKey(threadKey);
+            n.setCreatedAt(now);
+            list.save(n);
+        }
+        if (!settings.enabled() || to.getEmail() == null) {
             return false;
         }
         if (kind.canTurnOff() && optOuts.existsByUserIdAndKind(to.getId(), kind.name())) {
             return false;
         }
-        LocalDateTime now = LocalDateTime.now(clock).withNano(0);
         if (threadKey != null && outbox.existsInThreadSince(to.getId(), threadKey, now.minus(window))) {
             return false;
         }

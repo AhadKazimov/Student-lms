@@ -24,25 +24,20 @@ public class DueSoonReminders {
 
     private final EntityManager em;
     private final Notifications notifications;
-    private final MailSettings settings;
     private final Clock clock;
     private final TransactionTemplate tx;
 
-    public DueSoonReminders(EntityManager em, Notifications notifications, MailSettings settings, Clock clock,
+    public DueSoonReminders(EntityManager em, Notifications notifications, Clock clock,
                             PlatformTransactionManager transactions) {
         this.em = em;
         this.notifications = notifications;
-        this.settings = settings;
         this.clock = clock;
         this.tx = new TransactionTemplate(transactions);
     }
 
-    /** Queues the reminders that are due; returns how many. */
+    /** Gives the reminders that are due; returns how many emails were queued. */
     @Scheduled(fixedDelayString = "${app.mail.due-soon-ms:3600000}", initialDelayString = "${app.mail.initial-delay-ms:30000}")
     public int remind() {
-        if (!settings.enabled()) {
-            return 0;
-        }
         Integer queued = tx.execute(s -> {
             LocalDateTime now = LocalDateTime.now(clock);
             List<Object[]> due = em.createQuery("""

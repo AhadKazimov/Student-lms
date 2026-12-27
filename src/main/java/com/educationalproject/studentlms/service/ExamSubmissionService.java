@@ -146,14 +146,12 @@ public class ExamSubmissionService {
                 .reason(request.getComment() == null || request.getComment().isBlank() ? null
                         : request.getComment().length() > 500 ? request.getComment().substring(0, 500) : request.getComment())
                 .with("examType", exam.getExamType()));
-        if (notifications.on()) {
-            boolean approved = decision == ExamSubmission.ExamStatus.APPROVED;
-            String what = "Your " + exam.getExamType() + " exam paper for " + GradeSubmissionService.courseName(exam.getCourseSection());
-            notifications.send(exam.getTeacher().getUser(), EmailKind.EXAM_REVIEWED,
-                    "Exam paper " + (approved ? "approved" : "rejected") + ": " + exam.getCourseSection().getCourse().getCourseCode(),
-                    what + (approved ? " was approved." : " was rejected. The administrator's comment is on the Exams page."),
-                    "/exams");
-        }
+        boolean approved = decision == ExamSubmission.ExamStatus.APPROVED;
+        String what = "Your " + exam.getExamType() + " exam paper for " + GradeSubmissionService.courseName(exam.getCourseSection());
+        notifications.send(exam.getTeacher().getUser(), EmailKind.EXAM_REVIEWED,
+                "Exam paper " + (approved ? "approved" : "rejected") + ": " + exam.getCourseSection().getCourse().getCourseCode(),
+                what + (approved ? " was approved." : " was rejected. The administrator's comment is on the Exams page."),
+                "/exams");
         return withFiles(List.of(exam)).get(0);
     }
 

@@ -110,12 +110,10 @@ public class GradeSubmissionService {
 
         audit.record(event("GRADES_SUBMITTED", "section", courseSectionId).section(courseSectionId)
                 .with("students", classGrades.size()));
-        if (notifications.on()) {
-            String course = courseName(section);
-            notifications.sendToStudentsOf(courseSectionId, EmailKind.GRADES_AVAILABLE, "Final grades: " + course,
-                    "Your teacher has submitted the final grades for " + course + ". You can see yours in your transcript.",
-                    "/transcript");
-        }
+        String course = courseName(section);
+        notifications.sendToStudentsOf(courseSectionId, EmailKind.GRADES_AVAILABLE, "Final grades: " + course,
+                "Your teacher has submitted the final grades for " + course + ". You can see yours in your transcript.",
+                "/transcript");
         return new GradesSubmitted(courseSectionId, now, classGrades);
     }
 
@@ -137,13 +135,11 @@ public class GradeSubmissionService {
 
         audit.record(event("GRADES_REOPENED", "section", courseSectionId).section(courseSectionId)
                 .reason(why).before(before));
-        if (notifications.on()) {
-            String course = courseName(section);
-            notifications.sendToTeachersOf(courseSectionId, EmailKind.GRADES_REOPENED, "Grades reopened: " + course,
-                    "An administrator reopened the final grades of " + course + ", so you can change them. Reason given:\n\n    "
-                            + why + "\n\nWhen you are done, submit the final grades again.",
-                    "/sections/" + courseSectionId);
-        }
+        String course = courseName(section);
+        notifications.sendToTeachersOf(courseSectionId, EmailKind.GRADES_REOPENED, "Grades reopened: " + course,
+                "An administrator reopened the final grades of " + course + ", so you can change them. Reason given:\n\n    "
+                        + why + "\n\nWhen you are done, submit the final grades again.",
+                "/sections/" + courseSectionId);
     }
 
     /** E.g. "CS101 Programming, section A". */

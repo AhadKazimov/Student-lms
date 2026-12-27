@@ -106,7 +106,7 @@ public class AttendanceService {
         attendanceRepository.flush();
         warning.check(enrollment);
         boolean wasAbsent = before != null && "ABSENT".equals(before.get("status"));
-        if (status == Attendance.AttendanceStatus.ABSENT && !wasAbsent && notifications.on()) {
+        if (status == Attendance.AttendanceStatus.ABSENT && !wasAbsent) {
             var section = schedule.getCourseSection();
             notifications.send(enrollment.getStudent().getUser(), EmailKind.ABSENT,
                     "Marked absent: " + section.getCourse().getCourseCode() + " on " + date,

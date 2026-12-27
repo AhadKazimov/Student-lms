@@ -91,7 +91,7 @@ function EmailForm({ settings, save }: { settings: EmailSettings; save: ReturnTy
       {!settings.emailEnabled && (
         <p className="muted">{t('account.emailOff')}</p>
       )}
-      <p className="muted small">{t('account.emailPrivacy')}</p>
+      <p className="muted small">{t('account.emailPrivacy')} {t('account.listStays')}</p>
       {settings.kinds.map((k) => (
         <label key={k.kind} className="inline">
           <input type="checkbox" checked={!turnedOff.includes(k.kind)} disabled={!k.canTurnOff}

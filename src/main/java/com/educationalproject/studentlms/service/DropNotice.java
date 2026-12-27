@@ -22,9 +22,6 @@ public class DropNotice {
 
     /** Call in the transaction of the drop: the emails are queued only if it commits. */
     public void studentLeft(Enrollment enrollment, boolean byThemselves) {
-        if (!notifications.on()) {
-            return;
-        }
         CourseSection section = enrollment.getCourseSection();
         User u = enrollment.getStudent().getUser();
         String student = u.getFirstName() + " " + u.getLastName()

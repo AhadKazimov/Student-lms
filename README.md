@@ -430,6 +430,15 @@ Students can only act on sections they are enrolled in.
 | GET | `/api/student/attendance?courseSectionId=` | optional `courseSectionId` | Per section: present / late / excused / absent counts, attendance rate, `overAbsenceLimit` and `warnPercent`, every marked class (newest first) |
 | POST | `/api/student/feedback` | `teacherId`, `courseSectionId`, `rating` (1–5), `comment` | One per teacher per section |
 
+### Notifications (any logged-in user)
+
+| Method | Path | Body / parameters | Notes |
+|---|---|---|---|
+| GET | `/api/notifications?page=&size=` | | Paged: your notifications, newest first, in the language of `Accept-Language` |
+| GET | `/api/notifications/unread` | | `count`: the new ones (the number on the bell) |
+| POST | `/api/notifications/{id}/read` | | Marks one of yours read |
+| POST | `/api/notifications/read` | `upTo` | Marks yours read up to that id; one that arrived later stays new |
+
 ### Messaging (any logged-in user)
 
 | Method | Path | Body / parameters | Notes |
@@ -539,6 +548,7 @@ cd src\main\resources; java -jar ..\..\..\target\student-lms-0.0.1-SNAPSHOT.jar
 The emails are saved about a minute after the change they are about (the outbox is sent every minute) in `mail-out`, which is git-ignored. To keep it on, put `app.mail.enabled=true` and `app.mail.save-to=C:/path/to/mail-out` in `application-local.properties` instead. With Docker, the emails go to the test inbox at http://localhost:8025 instead (see "Run with Docker").
 
 How it works:
+- **The bell shows the same news without email.** Everything below except new messages (which have their own counter) and login codes is also written to the `notifications` table, in the same transaction, whether email is on or off. The bell in the top bar counts the new ones and opens the list. Turning a kind off on the Account page stops its emails only. Entries are deleted after 180 days (`app.notifications.keep-days`, 0 keeps them for good).
 - **An outbox, so mail never holds up work.** An email is written to the `email_outbox` table in the same transaction as the change it is about, like the audit log: a refused change queues nothing. A background job sends waiting emails every minute. A failed send is tried again after 1, 5 and 30 minutes, then every hour, and given up a day after the email was queued. The admin's **Email** page shows what is waiting, sent and failed, and why.
 - **What is sent:**
   - students: final grades available (when grades are submitted), their work graded (the first time only, not when a grade is corrected), a new assessment, a new announcement, an assessment due within 24 hours that they have not handed in (once per assessment), marked absent, too many absences in a course (see below), enrolled from a waitlist, or next in line but no longer able to enroll (with the reason);

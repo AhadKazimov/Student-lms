@@ -17,6 +17,7 @@ import { TimetablePage } from './pages/TimetablePage'
 import { StudyPlanPage } from './pages/StudyPlanPage'
 import { TranscriptPage } from './pages/TranscriptPage'
 import { AdminDashboard } from './pages/admin/AdminDashboard'
+import { NotificationsPage } from './pages/NotificationsPage'
 import { AdminExamsPage } from './pages/admin/AdminExamsPage'
 import { AdminSectionPage } from './pages/admin/AdminSectionPage'
 import { AdminTimetablePage } from './pages/admin/AdminTimetablePage'
@@ -101,6 +102,7 @@ export default function App() {
         {/* everyone */}
         <Route path="messages" element={<MessagesPage />} />
         <Route path="messages/:conversationId" element={<MessagesPage />} />
+        <Route path="notifications" element={<NotificationsPage />} />
         <Route path="account" element={<AccountPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -66,6 +66,7 @@ class SubmissionGradingTest {
 
         CourseSection section = new CourseSection();
         section.setId(5);
+        section.setCourse(new com.educationalproject.studentlms.entity.Course());
         Assessment assessment = new Assessment();
         assessment.setTitle("Quiz 1");
         assessment.setMaxPoints(new BigDecimal("20"));
@@ -75,6 +76,7 @@ class SubmissionGradingTest {
         submission.setId(42);
         submission.setAssessment(assessment);
         submission.setStatus("SUBMITTED");
+        submission.setStudent(new com.educationalproject.studentlms.entity.Student());
         lenient().when(submissionRepository.findById(42)).thenReturn(Optional.of(submission));
         lenient().when(teacherCourseSectionRepository.existsByTeacherIdAndCourseSectionId(100, 5)).thenReturn(true);
         lenient().when(submissionRepository.save(any(Submission.class))).thenAnswer(inv -> inv.getArgument(0));

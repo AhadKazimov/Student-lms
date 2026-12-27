@@ -979,5 +979,11 @@
   "emailKind.EXAM_RETAKE": "Your exam retake was arranged, cancelled or graded",
   "emailKind.EXAM_RETAKE_TO_GRADE": "A student will retake an exam in your section",
   "audit.f.examAt": "Exam time",
-  "audit.f.place": "Place"
+  "audit.f.place": "Place",
+  "notif.title": "Notifications",
+  "notif.bell": "Notifications, {n} new",
+  "notif.markAll": "Mark all as read",
+  "notif.none": "No notifications yet. New grades, announcements and changes in your courses will show here.",
+  "notif.new": "New",
+  "account.listStays": "What you turn off here still shows in your notifications (the bell)."
 }

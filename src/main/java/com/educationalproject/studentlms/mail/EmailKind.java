@@ -37,6 +37,11 @@ public enum EmailKind {
         return optional;
     }
 
+    /** Whether it is in the notifications list too: not login codes (secret) and messages (they have a counter). */
+    public boolean inApp() {
+        return this != ACCOUNT_CODE && this != NEW_MESSAGE;
+    }
+
     public String label() {
         return label;
     }

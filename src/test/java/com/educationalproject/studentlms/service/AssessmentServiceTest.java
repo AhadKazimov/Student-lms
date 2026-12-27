@@ -59,6 +59,7 @@ class AssessmentServiceTest {
         CourseSection section = new CourseSection();
         section.setId(5);
         section.setSectionCode("CS101-A");
+        section.setCourse(new com.educationalproject.studentlms.entity.Course());
         lenient().when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         lenient().when(teacherRepository.findByUserId(1)).thenReturn(Optional.of(teacher));
         lenient().when(courseSectionRepository.findById(5)).thenReturn(Optional.of(section));
