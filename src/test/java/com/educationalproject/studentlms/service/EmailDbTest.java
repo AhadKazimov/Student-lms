@@ -248,6 +248,49 @@ class EmailDbTest {
     }
 
     @Test
+    void whoLosesTheirWaitlistPlaceIsToldWhy() {
+        var term = em.find(com.educationalproject.studentlms.entity.Semester.class, a.getSemester().getId());
+        term.setDropDeadline(java.time.LocalDate.now(clock));
+        em.find(com.educationalproject.studentlms.entity.CourseSection.class, a.getId()).setCapacity(2);
+        Student over = f.student("Over");
+        Student passed = f.student("Passed");
+        em.find(User.class, over.getUser().getId()).setLanguage("ru");
+        em.flush();
+        waitlist.join(over.getUser().getEmail(), a.getId());
+        waitlist.join(passed.getUser().getEmail(), a.getId());
+        // Since joining: one filled their semester, the other passed the course.
+        term.setCreditLimit(4);
+        f.enroll(over, f.section(f.course("MA"), "A"), "ACTIVE");
+        CourseSection done = f.section(a.getCourse(), "Z");
+        done.setGradesSubmittedAt(java.time.LocalDateTime.now(clock));
+        done.setSemester(f.persist(new com.educationalproject.studentlms.entity.Semester(), s -> {
+            s.setAcademicYear(f.year);
+            s.setName("Past " + f.tag);
+            s.setStartDate(java.time.LocalDate.of(2025, 9, 1));
+            s.setEndDate(java.time.LocalDate.of(2026, 1, 15));
+        }));
+        var e1 = f.enroll(passed, done, "ACTIVE");
+        e1.setFinalGrade(new BigDecimal("85"));
+        e1.setLetterGrade("B");
+        em.flush();
+
+        DbFixture.loginAs(ali.getUser());
+        studentEnrollments.drop(ali.getUser().getEmail(), a.getId());
+
+        String course = a.getCourse().getCourseCode() + " Course CS, section A";
+        assertThat(queuedFor(over.getUser(), EmailKind.WAITLIST_LOST)).singleElement().satisfies(e -> {
+            assertThat(e.getSubject()).isEqualTo("Вы потеряли место в листе ожидания: " + course);
+            assertThat(e.getBody()).contains("Причина:").contains("лимит — 4").contains("https://lms.example.test/enroll")
+                    .contains("потому что были в листе ожидания").doesNotContain("limit");
+        });
+        // Emails never contain a grade.
+        assertThat(queuedFor(passed.getUser(), EmailKind.WAITLIST_LOST)).singleElement().satisfies(e ->
+                assertThat(e.getBody()).contains("You have already passed this course").doesNotContain("grade"));
+        assertThat(waitlist.queueOf(a.getId())).isEmpty();
+        assertThat(queuedFor(over.getUser(), EmailKind.WAITLIST_ENROLLED)).isEmpty();
+    }
+
+    @Test
     void eachStudentGetsTheEmailInTheirOwnLanguage() {
         em.find(User.class, ali.getUser().getId()).setLanguage("ru");
         em.find(User.class, leyla.getUser().getId()).setLanguage("az");
@@ -512,7 +555,7 @@ class EmailDbTest {
         var s = settings.update(ali.getUser().getEmail(), new UpdateEmailSettings(List.of("absent", "NEW_MESSAGE")));
         assertThat(s.emailEnabled()).isTrue();
         assertThat(s.kinds()).extracting(EmailSettingsService.KindSetting::kind)
-                .containsExactly("ACCOUNT_CODE", "GRADES_AVAILABLE", "EXAM_RETAKE", "WORK_GRADED", "NEW_ASSESSMENT", "ANNOUNCEMENT", "DUE_SOON", "ABSENT", "ATTENDANCE_WARNING", "WAITLIST_ENROLLED", "NEW_MESSAGE");
+                .containsExactly("ACCOUNT_CODE", "GRADES_AVAILABLE", "EXAM_RETAKE", "WORK_GRADED", "NEW_ASSESSMENT", "ANNOUNCEMENT", "DUE_SOON", "ABSENT", "ATTENDANCE_WARNING", "WAITLIST_ENROLLED", "WAITLIST_LOST", "NEW_MESSAGE");
         assertThat(s.kinds()).filteredOn(k -> !k.on()).extracting(EmailSettingsService.KindSetting::kind)
                 .containsExactlyInAnyOrder("ABSENT", "NEW_MESSAGE");
         // Turning one back on.

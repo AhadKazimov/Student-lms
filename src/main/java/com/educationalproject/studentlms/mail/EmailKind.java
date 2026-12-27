@@ -14,6 +14,7 @@ public enum EmailKind {
     ABSENT(User.Role.STUDENT, true, "You were marked absent"),
     ATTENDANCE_WARNING(User.Role.STUDENT, true, "Your absences in a course passed the limit"),
     WAITLIST_ENROLLED(User.Role.STUDENT, false, "A seat opened and you were enrolled from the waitlist"),
+    WAITLIST_LOST(User.Role.STUDENT, false, "A seat opened, but you could no longer be enrolled and lost your waitlist place"),
     GRADES_REOPENED(User.Role.TEACHER, true, "Final grades of your section were reopened"),
     EXAM_REVIEWED(User.Role.TEACHER, true, "Your exam paper was approved or rejected"),
     EXAM_RETAKE_TO_GRADE(User.Role.TEACHER, true, "A student will retake an exam in your section"),

@@ -140,6 +140,7 @@ public class Notifications {
                 ? "You get this email because of your notification settings. To turn it off: " + settings.link("/account")
                 : kind == EmailKind.ACCOUNT_CODE
                 ? "You get this email because an administrator issued a login code for your account."
+                : kind == EmailKind.WAITLIST_LOST ? "You get this email because you were on a waitlist."
                 : "You get this email because it changes which courses you are enrolled in.", lang);
         String hello = ServerMessages.translate("Hello " + to.getFirstName() + ",", lang);
         return hello + "\n\n" + text + "\n\n" + settings.link(path) + "\n\n-- \nStudent LMS. " + why + "\n";

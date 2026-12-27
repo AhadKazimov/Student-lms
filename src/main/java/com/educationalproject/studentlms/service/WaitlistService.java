@@ -30,7 +30,7 @@ import static com.educationalproject.studentlms.service.AuditService.values;
  * Waiting lists for full sections. A student joins the queue of a full, open section they could otherwise enroll
  * in. Whenever a seat opens (a drop, or more capacity), the first in line who still fits is enrolled at once, in
  * the same transaction, and emailed; anyone who no longer fits (another section of the course, a time clash, the credit limit, a
- * deactivated account) is taken off the queue. First come, first served.
+ * deactivated account) is taken off the queue, and told why. First come, first served.
  */
 @Service
 public class WaitlistService {
@@ -199,6 +199,7 @@ public class WaitlistService {
             } catch (IllegalStateException noLongerFits) {
                 log.info("Waitlist of section {}: student {} skipped and taken off: {}", section.getId(),
                         student.getId(), noLongerFits.getMessage());
+                tellLost(student, section, noLongerFits.getMessage());
                 continue;
             }
             Enrollment e = new Enrollment();
@@ -235,6 +236,19 @@ public class WaitlistService {
                         + "If you no longer want it, ask an admin to take you out.";
         notifications.send(student.getUser(), EmailKind.WAITLIST_ENROLLED, "You are enrolled: " + course, text,
                 "/courses/" + section.getId());
+    }
+
+    private void tellLost(Student student, CourseSection section, String problem) {
+        if (!notifications.on()) {
+            return;
+        }
+        String course = GradeSubmissionService.courseName(section);
+        // Emails never contain a grade, and the rule against repeating a passed course names it.
+        String reason = problem.contains("already passed with grade") ? "You have already passed this course" : problem;
+        notifications.send(student.getUser(), EmailKind.WAITLIST_LOST, "You lost your waitlist place: " + course,
+                "A seat opened in " + course + " and you were next on the waitlist, but you could not be enrolled. Reason:\n\n    "
+                        + reason + "\n\nYou are no longer on the waitlist. If this changes, you can enroll or join the waitlist again.",
+                "/enroll");
     }
 
     private long freeSeats(CourseSection section) {

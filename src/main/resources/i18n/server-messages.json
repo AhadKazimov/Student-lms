@@ -1480,6 +1480,26 @@
    "en": "Someone else is changing the same records right now. Try again.",
    "az": "Hazırda başqa biri eyni məlumatları dəyişir. Yenidən cəhd edin.",
    "ru": "Кто-то другой сейчас изменяет те же данные. Попробуйте ещё раз."
+  },
+  {
+   "en": "You lost your waitlist place: {0}",
+   "az": "Gözləmə siyahısındakı yerinizi itirdiniz: {0}",
+   "ru": "Вы потеряли место в листе ожидания: {0}"
+  },
+  {
+   "en": "A seat opened in {0} and you were next on the waitlist, but you could not be enrolled. Reason:\n\n    {1}\n\nYou are no longer on the waitlist. If this changes, you can enroll or join the waitlist again.",
+   "az": "{0} kursunda yer boşaldı və gözləmə siyahısında növbəti siz idiniz, amma sizi yazmaq mümkün olmadı. Səbəb:\n\n    {1}\n\nArtıq gözləmə siyahısında deyilsiniz. Vəziyyət dəyişsə, yenidən yazıla və ya gözləmə siyahısına qoşula bilərsiniz.",
+   "ru": "В курсе {0} освободилось место, и вы были следующим в листе ожидания, но записать вас не удалось. Причина:\n\n    {1}\n\nВы больше не в листе ожидания. Если ситуация изменится, вы можете снова записаться или встать в лист ожидания."
+  },
+  {
+   "en": "You have already passed this course",
+   "az": "Siz bu kursu artıq keçmisiniz",
+   "ru": "Вы уже сдали этот курс"
+  },
+  {
+   "en": "You get this email because you were on a waitlist.",
+   "az": "Bu məktubu ona görə alırsınız ki, gözləmə siyahısında idiniz.",
+   "ru": "Вы получили это письмо, потому что были в листе ожидания."
   }
  ],
  "words": [
