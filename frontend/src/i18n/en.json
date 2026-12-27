@@ -915,6 +915,7 @@
   "enroll.takenBefore": "Your grade in {course} so far is {grade}. If you take it again, the better grade counts.",
   "enroll.overLimitShort": "Over the credit limit",
   "enroll.overLimit": "This course would take you over the credit limit of {semester}.",
+  "asp.reinstateAnyway": "Reinstate anyway",
   "asp.enrollAnyway": "Enroll anyway",
   "enum.STUDY_PLAN_CHANGED": "Study plan changed",
   "enum.FALL": "Fall",

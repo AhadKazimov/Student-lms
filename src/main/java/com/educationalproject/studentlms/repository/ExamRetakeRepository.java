@@ -16,6 +16,10 @@ public interface ExamRetakeRepository extends JpaRepository<ExamRetake, Integer>
 
     boolean existsByAssessmentId(Integer assessmentId);
 
+    /** Null when no retake of this exam has a score. */
+    @Query("select max(r.score) from ExamRetake r where r.assessment.id = :assessmentId")
+    java.math.BigDecimal findHighestScore(@Param("assessmentId") Integer assessmentId);
+
     /** A section's retakes, those still to be graded first, then by student name. */
     @Query("""
             select r from ExamRetake r join fetch r.assessment

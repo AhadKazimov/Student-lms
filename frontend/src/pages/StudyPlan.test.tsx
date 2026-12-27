@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { PlanCourse, PlanProgress, StudyPlan } from '../api/types'
 import { adminBackend, section as adminSection } from '../test/admin'
-import { ok, type Reply } from '../test/fakeServer'
+import { ok, paged, type Reply } from '../test/fakeServer'
 import { renderApp } from '../test/renderApp'
 import { section, studentBackend } from '../test/student'
 
@@ -195,5 +195,29 @@ describe('staff', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent('CS101 Section A')
     expect(server.calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([{ studentId: 1 }, { studentId: 1, anyway: true }])
+  })
+
+  it('are warned when they reinstate a student over the limit, and can go ahead', async () => {
+    let status = 'DROPPED'
+    const server = adminBackend({
+      'GET /api/admin/course-sections/7': () => ok(adminSection(7)),
+      'GET /api/admin/course-sections/7/enrollments': () => paged([{ id: 5, studentId: 1, userId: 3, studentName: 'Ali Valiyev', email: 'ali@uni.edu', status, enrollmentDate: '2026-09-01', finalGrade: null, letterGrade: null }]),
+      'GET /api/admin/course-sections/7/exam-retakes': () => ok([]),
+      'GET /api/admin/course-sections/7/waitlist': () => ok([]),
+      'GET /api/admin/class-schedules?courseSectionId=7': () => ok([]),
+      'POST /api/admin/enrollments/5/reinstate': () => conflict('This would make 21 credits in Fall 2026; the limit is 19', 'ENROLLMENT_LIMIT'),
+      'POST /api/admin/enrollments/5/reinstate?anyway=true': () => { status = 'ACTIVE'; return ok({ message: 'done' }) },
+    })
+    renderApp('/admin/sections/7')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: /^Reinstate/ }))
+    await user.click(within(screen.getByRole('group', { name: /Ali Valiyev/ })).getByRole('button', { name: 'Reinstate' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('21 credits in Fall 2026; the limit is 19')
+    await user.click(screen.getByRole('button', { name: 'Reinstate anyway' }))
+
+    expect(await screen.findByRole('button', { name: /^Drop/ })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(server.calls.filter((c) => c.method === 'POST')).toHaveLength(2)
   })
 })

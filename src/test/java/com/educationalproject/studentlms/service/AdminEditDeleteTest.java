@@ -62,6 +62,7 @@ class AdminEditDeleteTest {
     @Mock WaitlistService waitlist;
     @Mock TranscriptService transcripts;
     @Mock StudyPlanService studyPlans;
+    @Mock com.educationalproject.studentlms.repository.StudentRepository students;
     @InjectMocks AdminAcademicService service;
 
     Course course;
@@ -387,7 +388,7 @@ class AdminEditDeleteTest {
             enrollment.setStatus("DROPPED");
             when(enrollmentRepository.countByCourseSectionIdAndStatus(5, "ACTIVE")).thenReturn(29L);
 
-            service.reinstateEnrollment(300);
+            service.reinstateEnrollment(300, false);
 
             assertThat(enrollment.getStatus()).isEqualTo("ACTIVE");
         }
@@ -397,14 +398,14 @@ class AdminEditDeleteTest {
             enrollment.setStatus("DROPPED");
             when(enrollmentRepository.countByCourseSectionIdAndStatus(5, "ACTIVE")).thenReturn(30L);
 
-            assertThatThrownBy(() -> service.reinstateEnrollment(300))
+            assertThatThrownBy(() -> service.reinstateEnrollment(300, false))
                     .isInstanceOf(IllegalStateException.class).hasMessage("Section A is full");
             assertThat(enrollment.getStatus()).isEqualTo("DROPPED");
         }
 
         @Test
         void activeEnrollmentCannotBeReinstated() {
-            assertThatThrownBy(() -> service.reinstateEnrollment(300))
+            assertThatThrownBy(() -> service.reinstateEnrollment(300, false))
                     .hasMessage("Only a DROPPED enrollment can be reinstated; this one is ACTIVE");
         }
     }

@@ -248,7 +248,7 @@ class EnrollmentRulesDbTest {
         f.flushAndClear();
         DbFixture.loginAs(f.user("Admin", User.Role.ADMIN));
 
-        assertThatThrownBy(() -> admin.reinstateEnrollment(a.getId()))
+        assertThatThrownBy(() -> admin.reinstateEnrollment(a.getId(), false))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageStartingWith("Already enrolled in " + calculus.getCourseCode() + " section B");
         assertThat(activeIn(calculusA)).isZero();

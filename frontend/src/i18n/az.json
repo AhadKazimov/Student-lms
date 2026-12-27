@@ -915,6 +915,7 @@
   "enroll.takenBefore": "{course} üzrə indiyədək qiymətiniz: {grade}. Təkrar götürsəniz, daha yaxşı qiymət sayılır.",
   "enroll.overLimitShort": "Kredit limitini keçir",
   "enroll.overLimit": "Bu kursla {semester} üçün kredit limitini keçərdiniz.",
+  "asp.reinstateAnyway": "Yenə də geri qaytar",
   "asp.enrollAnyway": "Yenə də yaz",
   "enum.STUDY_PLAN_CHANGED": "Tədris planı dəyişdirildi",
   "enum.FALL": "Payız",

@@ -185,7 +185,7 @@ class AuditDbTest {
         loginAs(adminUser);
 
         admin.dropEnrollment(aliInA.getId());
-        admin.reinstateEnrollment(aliInA.getId());
+        admin.reinstateEnrollment(aliInA.getId(), false);
 
         List<AuditView> items = query.search(a.getId(), null, null, null, null, null, null).items();
         assertThat(items).extracting(AuditView::action).containsExactly("ENROLLMENT_REINSTATED", "ENROLLMENT_DROPPED");

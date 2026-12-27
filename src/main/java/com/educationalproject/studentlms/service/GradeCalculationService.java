@@ -140,6 +140,11 @@ public class GradeCalculationService {
                 .orElseGet(() -> calculate(courseSectionId, studentId, null, null, false));
     }
 
+    /** The final grade as if there had been no exam retake. */
+    FinalGradeResponse withoutRetake(Integer courseSectionId, Integer studentId) {
+        return calculate(courseSectionId, studentId, null, null, false);
+    }
+
     /** What the final grade would be with this score in the exam, whatever they got in it. */
     FinalGradeResponse withExamScore(Integer courseSectionId, Integer studentId, Assessment exam, BigDecimal score) {
         return calculate(courseSectionId, studentId, exam.getId(), score, false);

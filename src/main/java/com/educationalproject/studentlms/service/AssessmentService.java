@@ -119,7 +119,9 @@ public class AssessmentService {
         Assessment.AssessmentType type = RequestParsing.parseEnum(Assessment.AssessmentType.class, request.getType(), "type");
         checkPointsAndWeight(request.getMaxPoints(), request.getWeight());
         checkWeightFits(assessment.getCourseSection().getId(), assessment.getId(), request.getWeight());
-        BigDecimal highest = submissionRepository.findHighestScore(assessment.getId());
+        BigDecimal highest = java.util.stream.Stream.of(submissionRepository.findHighestScore(assessment.getId()),
+                        examRetakes.findHighestScore(assessment.getId()))
+                .filter(java.util.Objects::nonNull).max(java.util.Comparator.naturalOrder()).orElse(null);
         if (highest != null && request.getMaxPoints().compareTo(highest) < 0) {
             throw new IllegalStateException("maxPoints cannot be below a score already given ("
                     + highest.stripTrailingZeros().toPlainString() + ")");

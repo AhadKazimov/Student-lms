@@ -67,6 +67,12 @@ public class GlobalExceptionHandler {
                 "code", com.educationalproject.studentlms.util.StaleVersionException.CODE));
     }
 
+    /** Two requests waited for each other's records, or one waited too long; trying again works. */
+    @ExceptionHandler(org.springframework.dao.PessimisticLockingFailureException.class)
+    public ResponseEntity<Map<String, String>> handleLocked(Exception e) {
+        return build(HttpStatus.CONFLICT, "Someone else is changing the same records right now. Try again.");
+    }
+
     /** A warning the admin may override. */
     @ExceptionHandler(com.educationalproject.studentlms.util.StudentClashException.class)
     public ResponseEntity<Map<String, String>> handleStudentClash(com.educationalproject.studentlms.util.StudentClashException e) {

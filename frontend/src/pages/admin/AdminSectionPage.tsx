@@ -4,6 +4,7 @@ import { admin, optNum, useEnrollments, useExamRetakes, useSchedules, useSection
 import type { Section } from '../../api/adminTypes'
 import { BackLink } from '../../components/BackLink'
 import { ConfirmButton } from '../../components/ConfirmButton'
+import { FormError } from '../../components/FormError'
 import { Pager } from '../../components/Pager'
 import { QueryState } from '../../components/QueryState'
 import { SimpleForm } from '../../components/SimpleForm'
@@ -171,12 +172,17 @@ function Enrollments({ sectionId, open, submitted }: { sectionId: number; open: 
   const [allowing, setAllowing] = useState<number | null>(null)
   const [page, setPage] = useState(0)
   const list = useEnrollments(sectionId, page)
-  const change = useWrite((v: { id: number; action: 'drop' | 'reinstate' }) => ({ method: 'POST', path: admin(`/enrollments/${v.id}/${v.action}`) }))
+  const change = useWrite((v: { id: number; action: 'drop' | 'reinstate'; name: string; anyway?: boolean }) => ({ method: 'POST', path: admin(`/enrollments/${v.id}/${v.action}${v.anyway ? '?anyway=true' : ''}`) }))
   return (
     <>
       <h2>{t('asp.enrollments')}</h2>
       {open && <EnrollForm sectionId={sectionId} />}
-      {change.isError && <p className="error" role="alert">{change.error.message}</p>}
+      {change.isError && change.variables && (
+        <div>
+          <strong>{change.variables.name}</strong>
+          <FormError error={change.error} anywayLabel={t('asp.reinstateAnyway')} onAnyway={() => change.mutate({ ...change.variables!, anyway: true })} />
+        </div>
+      )}
       <QueryState query={list} empty={(d) => d.total === 0} emptyText={t('asp.nobody')}>
         {({ items: rows, total, size }) => (
           <>
@@ -198,10 +204,10 @@ function Enrollments({ sectionId, open, submitted }: { sectionId: number; open: 
                       && allowing !== e.id && <button type="button" className="link" aria-label={`${t('retake.allow')}: ${e.studentName}`} onClick={() => setAllowing(e.id)}>{t('retake.allow')}</button>}
                     {e.status === 'ACTIVE' ? !submitted && (
                       <ConfirmButton label={t('asp.drop')} about={e.studentName} danger question={t('asp.dropQ', { name: e.studentName })} confirmLabel={t('asp.drop')} busy={change.isPending}
-                                     onConfirm={() => change.mutate({ id: e.id, action: 'drop' })} />
-                    ) : e.status === 'DROPPED' ? (
+                                     onConfirm={() => change.mutate({ id: e.id, action: 'drop', name: e.studentName })} />
+                    ) : e.status === 'DROPPED' && !submitted ? (
                       <ConfirmButton label={t('asp.reinstate')} about={e.studentName} question={t('asp.reinstateQ', { name: e.studentName })} confirmLabel={t('asp.reinstate')}
-                                     busy={change.isPending} onConfirm={() => change.mutate({ id: e.id, action: 'reinstate' })} />
+                                     busy={change.isPending} onConfirm={() => change.mutate({ id: e.id, action: 'reinstate', name: e.studentName })} />
                     ) : null}
                   </td>
                 </tr>

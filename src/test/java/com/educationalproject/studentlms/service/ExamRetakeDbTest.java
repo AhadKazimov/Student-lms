@@ -112,6 +112,44 @@ class ExamRetakeDbTest {
     }
 
     @Test
+    void correctedGradesUpdateTheRetake() {
+        submit();
+        retakes.allow(enrollment.getId(), at(LocalDateTime.now().minusHours(1)));
+        retakes.score(teacher, enrollment.getId(), new BigDecimal("9"));
+        gradeSubmissions.reopen(section.getId(), "check");
+        // The retake's 9 points count as given, too.
+        var smaller = new com.educationalproject.studentlms.dto.UpdateAssessmentRequest();
+        smaller.setTitle("Final exam");
+        smaller.setType("FINAL");
+        smaller.setMaxPoints(new BigDecimal("8"));
+        smaller.setWeight(new BigDecimal("40"));
+        smaller.setVersion(em.find(Assessment.class, exam.getId()).getVersion());
+        assertThatThrownBy(() -> assessmentService.updateAssessment(teacher, exam.getId(), smaller))
+                .hasMessage("maxPoints cannot be below a score already given (9)");
+        rescore(homework, "8");
+        submit();
+
+        assertThat(retakes.ofSection(section.getId())).singleElement().satisfies(r -> {
+            assertThat(r.previousGrade()).isEqualByComparingTo("56"); // 48 + 8
+            assertThat(r.finalGrade()).isEqualByComparingTo("84");    // 48 + 36
+        });
+    }
+
+    @Test
+    void aStudentWhoTurnsOutToHavePassedNeedsNoRetake() {
+        submit();
+        retakes.allow(enrollment.getId(), at(LocalDateTime.now().plusDays(1)));
+        gradeSubmissions.reopen(section.getId(), "check");
+        gradeSubmissions.submit(teacher, section.getId());
+        assertThat(retakes.ofSection(section.getId())).hasSize(1); // still an F
+        gradeSubmissions.reopen(section.getId(), "check");
+        rescore(homework, "10");
+        submit();
+        assertThat(retakes.ofSection(section.getId())).isEmpty();
+        assertThat(retakes.mine(ali.getUser().getEmail())).isEmpty();
+    }
+
+    @Test
     void anExamTheyNeverSatCanBeRetaken() {
         em.createQuery("delete from Submission s where s.assessment = :a").setParameter("a", exam).executeUpdate();
         submit();
@@ -179,6 +217,13 @@ class ExamRetakeDbTest {
 
     private static AllowRetakeRequest at(LocalDateTime when) {
         return new AllowRetakeRequest(when, "Room 101");
+    }
+
+    private void rescore(Assessment a, String points) {
+        em.flush();
+        em.createQuery("update Submission s set s.score = :p where s.assessment = :a").setParameter("p", new BigDecimal(points))
+                .setParameter("a", a).executeUpdate();
+        em.clear();
     }
 
     private void score(Assessment a, String points) {

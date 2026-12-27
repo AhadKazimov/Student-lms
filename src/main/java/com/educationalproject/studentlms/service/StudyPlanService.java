@@ -142,27 +142,41 @@ public class StudyPlanService {
 
     /**
      * Which of the student's courses fills which choice, by plan line. Each course fills one: passed ones first, then
-     * those being taken, then failed ones. A course the plan has as a fixed one never fills a choice.
+     * those being taken, then failed ones. A course on several lists moves to another one when that makes room.
+     * A course the plan has as a fixed one never fills a choice.
      */
     private static Map<Integer, Standing> chosen(List<StudyPlanItem> plan, List<ElectiveList> lists,
                                                  Map<Integer, Standing> standings) {
         Set<Integer> fixed = fixedCourses(plan);
         Map<Integer, Set<Integer>> options = lists.stream().collect(Collectors.toMap(ElectiveList::getId,
                 l -> l.getCourses().stream().map(Course::getId).collect(Collectors.toSet())));
-        List<StudyPlanItem> open = new ArrayList<>(plan.stream().filter(i -> i.getElectiveList() != null)
-                .sorted(Comparator.comparing(StudyPlanItem::term).thenComparing(StudyPlanItem::getId)).toList());
+        List<StudyPlanItem> lines = plan.stream().filter(i -> i.getElectiveList() != null)
+                .sorted(Comparator.comparing(StudyPlanItem::term).thenComparing(StudyPlanItem::getId)).toList();
         Map<Integer, Standing> chosen = new HashMap<>();
         standings.values().stream()
                 .filter(s -> !fixed.contains(s.course().getId()))
                 .sorted(Comparator.comparing(Standing::progress).thenComparing(s -> s.course().getCourseCode()))
-                .forEach(s -> open.stream()
-                        .filter(i -> options.get(i.getElectiveList().getId()).contains(s.course().getId()))
-                        .findFirst()
-                        .ifPresent(i -> {
-                            chosen.put(i.getId(), s);
-                            open.remove(i);
-                        }));
+                .forEach(s -> place(s, lines, options, chosen, new HashSet<>()));
         return chosen;
+    }
+
+    /** Puts the course on the first free line it fits, or on one whose course can move elsewhere. */
+    private static boolean place(Standing s, List<StudyPlanItem> lines, Map<Integer, Set<Integer>> options,
+                                 Map<Integer, Standing> chosen, Set<Integer> tried) {
+        List<StudyPlanItem> fitting = lines.stream()
+                .filter(i -> options.get(i.getElectiveList().getId()).contains(s.course().getId())).toList();
+        for (StudyPlanItem i : fitting) {
+            if (chosen.putIfAbsent(i.getId(), s) == null) {
+                return true;
+            }
+        }
+        for (StudyPlanItem i : fitting) {
+            if (tried.add(i.getId()) && place(chosen.get(i.getId()), lines, options, chosen, tried)) {
+                chosen.put(i.getId(), s);
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Set<Integer> fixedCourses(List<StudyPlanItem> plan) {

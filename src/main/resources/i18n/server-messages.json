@@ -1475,6 +1475,11 @@
    "en": "This student was in this section before: reinstate them in its enrollment list instead",
    "az": "Bu tələbə əvvəllər bu qrupda olub: əvəzində onu qrupun qeydiyyat siyahısından bərpa edin",
    "ru": "Этот студент уже был в этой группе: восстановите его в списке записей группы"
+  },
+  {
+   "en": "Someone else is changing the same records right now. Try again.",
+   "az": "Hazırda başqa biri eyni məlumatları dəyişir. Yenidən cəhd edin.",
+   "ru": "Кто-то другой сейчас изменяет те же данные. Попробуйте ещё раз."
   }
  ],
  "words": [

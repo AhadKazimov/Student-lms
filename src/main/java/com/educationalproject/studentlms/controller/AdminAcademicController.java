@@ -123,8 +123,9 @@ public class AdminAcademicController {
     }
 
     @PostMapping("/enrollments/{id}/reinstate")
-    public ResponseEntity<Map<String, String>> reinstateEnrollment(@PathVariable Integer id) {
-        service.reinstateEnrollment(id);
+    public ResponseEntity<Map<String, String>> reinstateEnrollment(@PathVariable Integer id,
+                                                                   @RequestParam(defaultValue = "false") boolean anyway) {
+        service.reinstateEnrollment(id, anyway);
         return done("Enrollment " + id + " reinstated");
     }
 

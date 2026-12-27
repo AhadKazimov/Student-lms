@@ -183,6 +183,7 @@ public class WaitlistService {
             Student student = next.getStudent();
             waitlist.delete(next);
             waitlist.flush();
+            students.findByIdForUpdate(student.getId());
             if (enrollments.existsByStudentIdAndCourseSectionId(student.getId(), section.getId())) {
                 continue;
             }

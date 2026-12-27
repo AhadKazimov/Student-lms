@@ -69,7 +69,9 @@ public class AdminAcademicService {
                                 DropNotice dropNotice,
                                 WaitlistService waitlist,
                                 TranscriptService transcripts,
-                                StudyPlanService studyPlans) {
+                                StudyPlanService studyPlans,
+                                com.educationalproject.studentlms.repository.StudentRepository students) {
+        this.students = students;
         this.studyPlans = studyPlans;
         this.transcripts = transcripts;
         this.dropNotice = dropNotice;
@@ -92,6 +94,8 @@ public class AdminAcademicService {
         this.teacherFeedbackRepository = teacherFeedbackRepository;
         this.attendanceRepository = attendanceRepository;
     }
+
+    private final com.educationalproject.studentlms.repository.StudentRepository students;
 
     @Transactional
     public Integer createCourse(CourseRequest request) {
@@ -576,10 +580,13 @@ public class AdminAcademicService {
         waitlist.fillFreeSeats(e.getCourseSection().getId());
     }
 
-    /** Puts a dropped student back, if the section still has room. */
+    /**
+     * Puts a dropped student back, if the section still has room. The credit limit, prerequisites and the rule against
+     * repeating a passed course are a warning, as when staff enroll someone: anyway reinstates regardless.
+     */
     // READ COMMITTED: the capacity check after the section lock must see enrollments committed meanwhile.
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public void reinstateEnrollment(Integer enrollmentId) {
+    public void reinstateEnrollment(Integer enrollmentId, boolean anyway) {
         Enrollment e = enrollmentRepository.findById(enrollmentId)
                 .orElseThrow(() -> new IllegalArgumentException("Enrollment not found: " + enrollmentId));
         if (!"DROPPED".equals(e.getStatus())) {
@@ -592,8 +599,16 @@ public class AdminAcademicService {
                 && enrollmentRepository.countByCourseSectionIdAndStatus(section.getId(), "ACTIVE") >= section.getCapacity()) {
             throw new IllegalStateException("Section " + section.getSectionCode() + " is full");
         }
+        students.findByIdForUpdate(e.getStudent().getId());
         // Since the drop, they may have joined another section of the course, or a class at the same time.
         EnrollmentRules.requireFits(enrollmentRepository, classScheduleRepository, e.getStudent(), section);
+        String problem = anyway ? null : EnrollmentRules.limitProblem(enrollmentRepository, e.getStudent(), section);
+        if (problem != null) {
+            throw new com.educationalproject.studentlms.util.EnrollmentLimitException(problem);
+        }
+        if (anyway && !EnrollmentRules.missingPrerequisites(enrollmentRepository, e.getStudent(), section).isEmpty()) {
+            e.setPrerequisitesWaived(true);
+        }
         e.setStatus("ACTIVE");
         enrollmentRepository.save(e);
         audit.record(event("ENROLLMENT_REINSTATED", "enrollment", e.getId()).section(section.getId())

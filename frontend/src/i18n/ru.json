@@ -951,6 +951,7 @@
   "enroll.takenBefore": "Ваша оценка за {course}: {grade}. Если пройти курс заново, засчитается лучшая оценка.",
   "enroll.overLimitShort": "Превышен лимит кредитов",
   "enroll.overLimit": "С этим курсом вы превысите лимит кредитов за {semester}.",
+  "asp.reinstateAnyway": "Всё равно восстановить",
   "asp.enrollAnyway": "Всё равно записать",
   "enum.STUDY_PLAN_CHANGED": "Учебный план изменён",
   "enum.FALL": "Осень",

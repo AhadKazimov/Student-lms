@@ -48,12 +48,14 @@ public class GradeSubmissionService {
     private final AuditService audit;
     private final Clock clock;
     private final Notifications notifications;
+    private final ExamRetakeService examRetakes;
 
     public GradeSubmissionService(TeacherAccess teacherAccess, CourseSectionRepository courseSectionRepository,
                                   AssessmentRepository assessmentRepository, SubmissionRepository submissionRepository,
                                   EnrollmentRepository enrollmentRepository, UserRepository userRepository,
                                   GradeCalculationService grades, TranscriptService transcripts, AuditService audit,
-                                  Clock clock, Notifications notifications) {
+                                  Clock clock, Notifications notifications, ExamRetakeService examRetakes) {
+        this.examRetakes = examRetakes;
         this.notifications = notifications;
         this.teacherAccess = teacherAccess;
         this.courseSectionRepository = courseSectionRepository;
@@ -103,6 +105,7 @@ public class GradeSubmissionService {
         section.setGradesSubmittedAt(now);
         section.setGradesSubmittedBy(teacher.getId());
         courseSectionRepository.save(section);
+        examRetakes.gradesSubmitted(courseSectionId);
         saveGpas(courseSectionId);
 
         audit.record(event("GRADES_SUBMITTED", "section", courseSectionId).section(courseSectionId)

@@ -271,6 +271,40 @@ class StudyPlanDbTest {
     }
 
     @Test
+    void aCourseOnTwoListsMakesRoomForAnother() {
+        Course both = f.course("A"), onlyFirst = f.course("B");
+        Integer first = list("First", both, onlyFirst), second = list("Second", both);
+        admin.addItem(program, new AddItem(1, "FALL", null, first, 4));
+        admin.addItem(program, new AddItem(1, "SPRING", null, second, 4));
+        graded(both, "90", "A");
+        graded(onlyFirst, "90", "A");
+        f.flushAndClear();
+
+        var plan = plans.ofStudent(ali.getId());
+
+        assertThat(plan.earnedCredits()).isEqualTo(8);
+        assertThat(plan.others()).isEmpty();
+    }
+
+    @Test
+    void reinstatingWarnsLikeEnrolling() {
+        Course needed = f.course("A"), wanted = f.course("B");
+        prerequisites.add(wanted.getId(), needed.getId());
+        graded(needed, "40", "F");
+        Enrollment left = f.enroll(ali, f.section(wanted, "A"), "DROPPED");
+        f.flushAndClear();
+
+        assertThatThrownBy(() -> academic.reinstateEnrollment(left.getId(), false)).isInstanceOf(EnrollmentLimitException.class)
+                .hasMessage(wanted.getCourseCode() + " has prerequisites not passed yet: " + needed.getCourseCode());
+        academic.reinstateEnrollment(left.getId(), true);
+        f.flushAndClear();
+
+        Enrollment back = em.find(Enrollment.class, left.getId());
+        assertThat(back.getStatus()).isEqualTo("ACTIVE");
+        assertThat(back.isPrerequisitesWaived()).isTrue();
+    }
+
+    @Test
     void waitlistKeepsToPrerequisites() {
         Course needed = f.course("A"), wanted = f.course("B");
         prerequisites.add(wanted.getId(), needed.getId());

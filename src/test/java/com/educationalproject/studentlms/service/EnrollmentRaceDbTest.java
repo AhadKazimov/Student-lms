@@ -37,6 +37,7 @@ class EnrollmentRaceDbTest {
 
     TransactionTemplate tx;
     Integer sectionId;
+    Integer otherSectionId;
     Integer firstStudentId;
     String secondEmail;
     String tag;
@@ -47,8 +48,10 @@ class EnrollmentRaceDbTest {
             return;
         }
         tx.executeWithoutResult(s -> {
-            em.createQuery("delete from Enrollment e where e.courseSection.id = :s").setParameter("s", sectionId).executeUpdate();
-            em.createQuery("delete from CourseSection c where c.id = :s").setParameter("s", sectionId).executeUpdate();
+            for (Integer id : java.util.Arrays.asList(sectionId, otherSectionId)) {
+                em.createQuery("delete from Enrollment e where e.courseSection.id = :s").setParameter("s", id).executeUpdate();
+                em.createQuery("delete from CourseSection c where c.id = :s").setParameter("s", id).executeUpdate();
+            }
             em.createQuery("delete from Course c where c.courseCode like :t").setParameter("t", "T" + tag + "%").executeUpdate();
             em.createQuery("delete from Student s where s.user.email like :t").setParameter("t", "%-" + tag + "@test.invalid").executeUpdate();
             em.createQuery("delete from User u where u.email like :t").setParameter("t", "%-" + tag + "@test.invalid").executeUpdate();
@@ -102,6 +105,40 @@ class EnrollmentRaceDbTest {
                         "select count(e) from Enrollment e where e.courseSection.id = :s and e.status = 'ACTIVE'", Long.class)
                 .setParameter("s", sectionId).getSingleResult());
         assertThat(active).isEqualTo(1);
+    }
+
+    /** One student, two sections, one credit limit: the second enrollment waits for the first and counts its credits. */
+    @Test
+    void twoEnrollmentsOfOneStudentKeepToTheCreditLimit() throws Exception {
+        tx = new TransactionTemplate(transactions);
+        tx.executeWithoutResult(s -> {
+            DbFixture f = new DbFixture(em);
+            tag = f.tag;
+            f.fall.setCreditLimit(4); // one course
+            sectionId = f.section(f.course("R"), "A").getId();
+            otherSectionId = f.section(f.course("Q"), "A").getId();
+            secondEmail = f.student("Second").getUser().getEmail();
+        });
+
+        CountDownLatch enrolled = new CountDownLatch(1);
+        CompletableFuture<Void> first = CompletableFuture.runAsync(() -> tx.executeWithoutResult(s -> {
+            enrollments.enroll(secondEmail, request(sectionId));
+            em.flush();
+            enrolled.countDown();
+            sleep(1500);
+        }));
+        assertThat(enrolled.await(10, TimeUnit.SECONDS)).isTrue();
+
+        assertThatThrownBy(() -> enrollments.enroll(secondEmail, request(otherSectionId)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("the limit is 4");
+        first.get(10, TimeUnit.SECONDS);
+    }
+
+    private static EnrollRequest request(Integer sectionId) {
+        EnrollRequest r = new EnrollRequest();
+        r.setCourseSectionId(sectionId);
+        return r;
     }
 
     private static void sleep(long ms) {

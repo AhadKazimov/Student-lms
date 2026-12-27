@@ -180,7 +180,7 @@ class GradeSubmissionDbTest {
         assertLocked(() -> assessments.deleteAssessment(teacherEmail, hw.getId()));
         assertLocked(() -> grades.teacherCalculateAll(teacherEmail, a.getId()));
         assertLocked(() -> admin.dropEnrollment(aliInA.getId()));
-        assertLocked(() -> admin.reinstateEnrollment(bobInA.getId()));
+        assertLocked(() -> admin.reinstateEnrollment(bobInA.getId(), false));
         loginAs(bob.getUser());
         assertLocked(() -> submissions.submit(bob.getUser().getEmail(), handIn(assessment(a, "Late one", "0.01"))));
 

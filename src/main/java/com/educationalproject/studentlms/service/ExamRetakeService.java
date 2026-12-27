@@ -158,8 +158,32 @@ public class ExamRetakeService {
         if (r.getScore() != null) {
             throw new IllegalStateException("This exam retake already has a score");
         }
+        cancel(e, r);
+    }
+
+    /**
+     * After a reopened section's grades are submitted again: a student who no longer failed needs no retake, and the
+     * grade before a graded retake may have changed.
+     */
+    void gradesSubmitted(Integer sectionId) {
+        for (ExamRetake r : retakes.findBySection(sectionId)) {
+            Enrollment e = r.getEnrollment();
+            boolean active = "ACTIVE".equals(e.getStatus());
+            if (r.getScore() == null) {
+                if (!active || !"F".equals(e.getLetterGrade())) {
+                    cancel(e, r);
+                }
+            } else if (active) {
+                FinalGradeResponse before = grades.withoutRetake(sectionId, e.getStudent().getId());
+                r.setPreviousGrade(before.getFinalGrade());
+                r.setPreviousLetter(before.getLetterGrade());
+            }
+        }
+    }
+
+    private void cancel(Enrollment e, ExamRetake r) {
         retakes.delete(r);
-        audit.record(event("EXAM_RETAKE_CANCELLED", "enrollment", enrollmentId).section(e.getCourseSection().getId())
+        audit.record(event("EXAM_RETAKE_CANCELLED", "enrollment", e.getId()).section(e.getCourseSection().getId())
                 .student(e.getStudent()).before(values("examAt", r.getExamAt().toString(), "place", r.getPlace())));
         if (notifications.on()) {
             String course = GradeSubmissionService.courseName(e.getCourseSection());
