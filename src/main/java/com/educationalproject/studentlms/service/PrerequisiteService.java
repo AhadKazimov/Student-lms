@@ -12,10 +12,14 @@ import com.educationalproject.studentlms.repository.CourseRepository;
 import com.educationalproject.studentlms.repository.EnrollmentRepository;
 import com.educationalproject.studentlms.util.InputValidation;
 import com.educationalproject.studentlms.util.Paging;
+import com.educationalproject.studentlms.mail.EmailKind;
+import com.educationalproject.studentlms.mail.Notifications;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.util.ArrayDeque;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashSet;
@@ -32,8 +36,11 @@ public class PrerequisiteService {
     private final CourseRepository courses;
     private final EnrollmentRepository enrollments;
     private final AuditService audit;
+    private final Notifications notifications;
 
-    public PrerequisiteService(CourseRepository courses, EnrollmentRepository enrollments, AuditService audit) {
+    public PrerequisiteService(CourseRepository courses, EnrollmentRepository enrollments, AuditService audit,
+                               Notifications notifications) {
+        this.notifications = notifications;
         this.courses = courses;
         this.enrollments = enrollments;
         this.audit = audit;
@@ -92,6 +99,36 @@ public class PrerequisiteService {
                                 .map(p -> new MissingView(p.getCourseCode(), p.getCourseName(), failedGrade(mine, p))).toList());
             }).toList();
         });
+    }
+
+    /**
+     * These students just got their final grades in this section, or left it: tells the admins and registrars when
+     * that puts any of them on the list above. Submitting the same grades again the same day tells nobody twice.
+     */
+    public void tellStaff(CourseSection section, Collection<Integer> studentIds) {
+        if (studentIds.isEmpty()) {
+            return;
+        }
+        Course required = section.getCourse();
+        List<Enrollment> found = enrollments.findFailedPrerequisite(required.getId(), studentIds);
+        if (found.isEmpty()) {
+            return;
+        }
+        Map<Integer, List<Enrollment>> taken = enrollments
+                .findByStudentIdIn(found.stream().map(e -> e.getStudent().getId()).distinct().toList()).stream()
+                .collect(Collectors.groupingBy(e -> e.getStudent().getId()));
+        // They may be on the list because of another course, and have passed this one.
+        List<Integer> students = found.stream()
+                .filter(e -> EnrollmentRules.missingPrerequisites(taken.get(e.getStudent().getId()), e.getCourseSection()).stream()
+                        .anyMatch(p -> p.getId().equals(required.getId())))
+                .map(e -> e.getStudent().getId()).distinct().sorted().toList();
+        if (!students.isEmpty()) {
+            String course = required.getCourseCode() + " " + required.getCourseName();
+            notifications.sendToStaff(EmailKind.PREREQUISITE_FAILED, "Required course not passed: " + course,
+                    "Students in a course that requires " + course + " who did not pass it: " + students.size()
+                            + ". Drop them or let them stay.",
+                    "/admin/failed-prerequisites", "failed:" + section.getId() + ":" + students.hashCode(), Duration.ofDays(1));
+        }
     }
 
     /** The student stays in the course without its prerequisites. */

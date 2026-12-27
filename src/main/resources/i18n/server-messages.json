@@ -1500,6 +1500,36 @@
    "en": "You get this email because you were on a waitlist.",
    "az": "Bu məktubu ona görə alırsınız ki, gözləmə siyahısında idiniz.",
    "ru": "Вы получили это письмо, потому что были в листе ожидания."
+  },
+  {
+   "en": "Exam paper to review: {0}",
+   "az": "Yoxlanılacaq imtahan vərəqi: {0}",
+   "ru": "Экзаменационный билет на проверку: {0}"
+  },
+  {
+   "en": "{0} sent a {1} exam paper for {2}. Please approve or reject it.",
+   "az": "{0} {2} üçün imtahan vərəqi ({1}) göndərdi. Zəhmət olmasa, təsdiq və ya rədd edin.",
+   "ru": "{0} прислал(а) экзаменационный билет ({1}) по курсу {2}. Пожалуйста, одобрите или отклоните его."
+  },
+  {
+   "en": "A message was reported",
+   "az": "Mesajdan şikayət edildi",
+   "ru": "Поступила жалоба на сообщение"
+  },
+  {
+   "en": "Someone reported a message. Please read it and decide what to do.",
+   "az": "Kimsə bir mesajdan şikayət etdi. Zəhmət olmasa, oxuyun və qərar verin.",
+   "ru": "Кто-то пожаловался на сообщение. Пожалуйста, прочитайте его и примите решение."
+  },
+  {
+   "en": "Required course not passed: {0}",
+   "az": "Tələb olunan kurs keçilməyib: {0}",
+   "ru": "Не сдан обязательный курс: {0}"
+  },
+  {
+   "en": "Students in a course that requires {0} who did not pass it: {1}. Drop them or let them stay.",
+   "az": "{0} tələb edən kursda olub onu keçməyən tələbələrin sayı: {1}. Onları kursdan çıxarın və ya qalmasına icazə verin.",
+   "ru": "Студентов на курсе, для которого нужен {0}, но не сдавших его: {1}. Отчислите их с курса или разрешите остаться."
   }
  ],
  "words": [

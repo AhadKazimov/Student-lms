@@ -63,6 +63,7 @@ class ExamSubmissionServiceTest {
         user.setId(1);
         teacher = new Teacher();
         teacher.setId(100);
+        teacher.setUser(user);
         lenient().when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         lenient().when(teacherRepository.findByUserId(1)).thenReturn(Optional.of(teacher));
 

@@ -553,6 +553,8 @@ How it works:
 - **What is sent:**
   - students: final grades available (when grades are submitted), their work graded (the first time only, not when a grade is corrected), a new assessment, a new announcement, an assessment due within 24 hours that they have not handed in (once per assessment), marked absent, too many absences in a course (see below), enrolled from a waitlist, or next in line but no longer able to enroll (with the reason);
   - teachers: final grades reopened (with the admin's reason), exam paper approved or rejected, a student left a section (dropped it, or taken out by an admin), a student's absences passed the limit;
+  - admins: an exam paper waiting for approval, a reported message (once per message, without its text);
+  - admins and registrars: students who failed or left a course that another of their courses requires (when final grades are submitted, or on a drop);
   - everyone: a new message, at most one email per conversation per hour;
   - login codes, only when the admin chooses to email them (Users page, new accounts, CSV import). The code is still shown on screen too.
 - **Privacy:** emails say *that* something happened and link to it; they never contain a grade, a message's or announcement's text, or an admin's comment. Login-code emails lose their text once sent or given up, so the code is not kept readable.

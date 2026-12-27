@@ -985,5 +985,8 @@
   "notif.markAll": "Mark all as read",
   "notif.none": "No notifications yet. New grades, announcements and changes in your courses will show here.",
   "notif.new": "New",
-  "account.listStays": "What you turn off here still shows in your notifications (the bell)."
+  "account.listStays": "What you turn off here still shows in your notifications (the bell).",
+  "emailKind.EXAM_TO_REVIEW": "An exam paper is waiting for approval",
+  "emailKind.MESSAGE_REPORTED": "Someone reported a message",
+  "emailKind.PREREQUISITE_FAILED": "Students failed or left a course that another of their courses requires"
 }

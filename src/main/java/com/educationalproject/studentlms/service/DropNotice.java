@@ -9,14 +9,16 @@ import org.springframework.stereotype.Component;
 
 /**
  * Tells the teachers of a section that a student left it: by dropping it themselves, or taken out by an admin or
- * registrar. Email kind STUDENT_DROPPED, which teachers can turn off; each is written in the teacher's language.
+ * registrar; and the office, when another course of the student requires this one. Email kind STUDENT_DROPPED, which teachers can turn off; each is written in the teacher's language.
  */
 @Component
 public class DropNotice {
 
     private final Notifications notifications;
+    private final PrerequisiteService prerequisites;
 
-    public DropNotice(Notifications notifications) {
+    public DropNotice(Notifications notifications, PrerequisiteService prerequisites) {
+        this.prerequisites = prerequisites;
         this.notifications = notifications;
     }
 
@@ -33,5 +35,6 @@ public class DropNotice {
                         + " by an administrator. Their work, grades and attendance so far are kept.";
         notifications.sendToTeachersOf(section.getId(), EmailKind.STUDENT_DROPPED, "Student left " + course, text,
                 "/sections/" + section.getId());
+        prerequisites.tellStaff(section, java.util.List.of(enrollment.getStudent().getId()));
     }
 }

@@ -67,6 +67,17 @@ public class Notifications {
         return (int) teachers.stream().filter(u -> send(u, kind, subject, text, path)).count();
     }
 
+    /**
+     * To every admin, and registrar if the kind is for them too; not again within `window` for the same thread
+     * (null window: never again).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void sendToStaff(EmailKind kind, String subject, String text, String path, String threadKey, Duration window) {
+        em.createQuery("select u from User u where u.role in :roles and u.isActive = true", User.class)
+                .setParameter("roles", List.of(User.Role.ADMIN, User.Role.REGISTRAR)).getResultList()
+                .forEach(u -> sendOncePer(u, kind, subject, text, path, threadKey, window));
+    }
+
     /** Whether email is on at all: only for kinds that are not in the notifications list. */
     public boolean emailOn() {
         return settings.enabled();

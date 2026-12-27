@@ -1,10 +1,17 @@
 package com.educationalproject.studentlms.service;
 
 import com.educationalproject.studentlms.dto.CreateAssessmentRequest;
+import com.educationalproject.studentlms.dto.SendMessageRequest;
+import com.educationalproject.studentlms.dto.StartConversationRequest;
+import com.educationalproject.studentlms.dto.SubmitExamRequest;
 import com.educationalproject.studentlms.entity.Assessment;
+import com.educationalproject.studentlms.entity.Course;
 import com.educationalproject.studentlms.entity.CourseSection;
 import com.educationalproject.studentlms.entity.EmailOptOut;
+import com.educationalproject.studentlms.entity.Enrollment;
+import com.educationalproject.studentlms.entity.Semester;
 import com.educationalproject.studentlms.entity.Student;
+import com.educationalproject.studentlms.entity.Submission;
 import com.educationalproject.studentlms.entity.Teacher;
 import com.educationalproject.studentlms.entity.User;
 import com.educationalproject.studentlms.entity.UserNotification;
@@ -42,6 +49,11 @@ class NotificationListDbTest {
     @Autowired Notifications notifications;
     @Autowired AssessmentService assessments;
     @Autowired DueSoonReminders reminders;
+    @Autowired ExamSubmissionService exams;
+    @Autowired MessagingService messaging;
+    @Autowired GradeSubmissionService gradeSubmissions;
+    @Autowired PrerequisiteService prerequisites;
+    @Autowired AdminAcademicService academic;
 
     DbFixture f;
     Teacher nigar;
@@ -144,6 +156,112 @@ class NotificationListDbTest {
         reminders.remind();
         reminders.remind();
         assertThat(of(ali, "en")).singleElement().satisfies(n -> assertThat(n.title()).startsWith("Due soon: Essay"));
+    }
+
+    // ---------- the office ----------
+
+    private List<NotificationView> of(User u, String lang) {
+        em.flush();
+        em.clear();
+        return list.list(u.getEmail(), lang, null, null).items();
+    }
+
+    @Test
+    void aNewExamPaperIsToldToAdminsOnly() {
+        User admin = f.user("Admin", User.Role.ADMIN), registrar = f.user("Office", User.Role.REGISTRAR);
+        SubmitExamRequest r = new SubmitExamRequest();
+        r.setCourseSectionId(a.getId());
+        r.setExamType("midterm");
+        r.setFileUrl("https://files.example.test/midterm.pdf");
+        exams.submit(nigar.getUser().getEmail(), r);
+
+        String code = a.getCourse().getCourseCode();
+        assertThat(of(admin, "en")).singleElement().satisfies(n -> {
+            assertThat(n.title()).isEqualTo("Exam paper to review: " + code);
+            assertThat(n.text()).startsWith("Test Huseynova sent a MIDTERM exam paper for " + code);
+            assertThat(n.path()).isEqualTo("/admin/exams");
+        });
+        assertThat(of(admin, "az")).singleElement().satisfies(n -> {
+            assertThat(n.title()).isEqualTo("Yoxlanılacaq imtahan vərəqi: " + code);
+            assertThat(n.text()).contains("(aralıq)");
+        });
+        assertThat(of(registrar, "en")).isEmpty();
+        assertThat(of(nigar.getUser(), "en")).isEmpty();
+    }
+
+    @Test
+    void aReportedMessageIsToldOnceWithoutItsText() {
+        User admin = f.user("Admin", User.Role.ADMIN);
+        StartConversationRequest start = new StartConversationRequest();
+        start.setRecipientId(nigar.getUser().getId());
+        Integer conversation = messaging.startConversation(email(ali), start).getConversationId();
+        SendMessageRequest m = new SendMessageRequest();
+        m.setMessageText("Something rude");
+        Integer message = messaging.sendMessage(email(ali), conversation, m).getMessageId();
+        messaging.reportMessage(nigar.getUser().getEmail(), message, "It is rude");
+        messaging.reportMessage(nigar.getUser().getEmail(), message, "It is rude");
+
+        assertThat(of(admin, "en")).singleElement().satisfies(n -> {
+            assertThat(n.title()).isEqualTo("A message was reported");
+            assertThat(n.text()).doesNotContain("rude").doesNotContain("Aliyev").doesNotContain("Huseynova");
+            assertThat(n.path()).isEqualTo("/admin/messages");
+        });
+    }
+
+    @Test
+    void failingOrLeavingARequiredCourseIsToldToTheOffice() {
+        User admin = f.user("Admin", User.Role.ADMIN), registrar = f.user("Office", User.Role.REGISTRAR);
+        Course next = f.course("NEXT");
+        prerequisites.add(next.getId(), a.getCourse().getId());
+        CourseSection later = f.section(next, "B");
+        later.setSemester(f.persist(new Semester(), s -> {
+            s.setAcademicYear(f.year);
+            s.setName("Next " + f.tag);
+            s.setStartDate(f.fall.getStartDate().plusMonths(5));
+            s.setEndDate(f.fall.getStartDate().plusMonths(9));
+        }));
+        Student passes = f.student("Passes"), leaves = f.student("Leaves");
+        f.enroll(passes, a, "ACTIVE");
+        Enrollment left = f.enroll(leaves, a, "ACTIVE");
+        // Leyla fails too, but is in no later course: she is not counted.
+        f.enroll(ali, later, "ACTIVE");
+        f.enroll(passes, later, "ACTIVE");
+        f.enroll(leaves, later, "ACTIVE");
+        Assessment exam = f.assessment(a, "Final", "100");
+        for (Student s : List.of(ali, leyla, passes)) {
+            f.persist(new Submission(), x -> {
+                x.setStudent(s);
+                x.setAssessment(exam);
+                x.setTextAnswer("answer");
+                x.setSubmittedAt(LocalDateTime.of(2026, 9, 19, 10, 0));
+                x.setScore(s == passes ? exam.getMaxPoints() : BigDecimal.ONE);
+                x.setStatus("GRADED");
+            });
+        }
+        em.flush();
+        em.clear();
+        assertThat(of(registrar, "en")).isEmpty();
+
+        academic.dropEnrollment(left.getId());
+        String course = a.getCourse().getCourseCode() + " " + a.getCourse().getCourseName();
+        assertThat(of(registrar, "en")).singleElement().satisfies(n -> {
+            assertThat(n.title()).isEqualTo("Required course not passed: " + course);
+            assertThat(n.text()).contains("who did not pass it: 1.").doesNotContain("Leaves");
+            assertThat(n.path()).isEqualTo("/admin/failed-prerequisites");
+        });
+
+        gradeSubmissions.submit(nigar.getUser().getEmail(), a.getId());
+        assertThat(of(registrar, "en")).as("Ali only").hasSize(2)
+                .allSatisfy(n -> assertThat(n.text()).contains("who did not pass it: 1."));
+        assertThat(of(admin, "en")).hasSize(2);
+
+        // Submitted again with the same result: not told twice.
+        DbFixture.loginAs(admin);
+        gradeSubmissions.reopen(a.getId(), "A typo");
+        DbFixture.loginAs(nigar.getUser());
+        gradeSubmissions.submit(nigar.getUser().getEmail(), a.getId());
+        assertThat(of(registrar, "ru")).hasSize(2)
+                .allSatisfy(n -> assertThat(n.title()).isEqualTo("Не сдан обязательный курс: " + course));
     }
 
     @Test

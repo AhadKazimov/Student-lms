@@ -87,6 +87,10 @@ public class ExamSubmissionService {
         exam.setStatus(ExamSubmission.ExamStatus.PENDING);
         ExamSubmission saved = examRepository.save(exam);
         files.store(checked, f -> f.setExam(saved));
+        notifications.sendToStaff(EmailKind.EXAM_TO_REVIEW, "Exam paper to review: " + section.getCourse().getCourseCode(),
+                teacher.getUser().getFirstName() + " " + teacher.getUser().getLastName() + " sent a " + saved.getExamType()
+                        + " exam paper for " + GradeSubmissionService.courseName(section) + ". Please approve or reject it.",
+                "/admin/exams", "exam:" + saved.getId(), null);
         return withFiles(List.of(saved)).get(0);
     }
 

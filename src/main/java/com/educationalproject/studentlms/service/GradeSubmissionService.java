@@ -49,12 +49,15 @@ public class GradeSubmissionService {
     private final Clock clock;
     private final Notifications notifications;
     private final ExamRetakeService examRetakes;
+    private final PrerequisiteService prerequisites;
 
     public GradeSubmissionService(TeacherAccess teacherAccess, CourseSectionRepository courseSectionRepository,
                                   AssessmentRepository assessmentRepository, SubmissionRepository submissionRepository,
                                   EnrollmentRepository enrollmentRepository, UserRepository userRepository,
                                   GradeCalculationService grades, TranscriptService transcripts, AuditService audit,
-                                  Clock clock, Notifications notifications, ExamRetakeService examRetakes) {
+                                  Clock clock, Notifications notifications, ExamRetakeService examRetakes,
+                                  PrerequisiteService prerequisites) {
+        this.prerequisites = prerequisites;
         this.examRetakes = examRetakes;
         this.notifications = notifications;
         this.teacherAccess = teacherAccess;
@@ -114,6 +117,8 @@ public class GradeSubmissionService {
         notifications.sendToStudentsOf(courseSectionId, EmailKind.GRADES_AVAILABLE, "Final grades: " + course,
                 "Your teacher has submitted the final grades for " + course + ". You can see yours in your transcript.",
                 "/transcript");
+        prerequisites.tellStaff(section, enrollmentRepository.findWithStudentsBySectionId(courseSectionId).stream()
+                .filter(e -> "ACTIVE".equals(e.getStatus())).map(e -> e.getStudent().getId()).toList());
         return new GradesSubmitted(courseSectionId, now, classGrades);
     }
 

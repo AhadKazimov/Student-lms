@@ -985,5 +985,8 @@
   "notif.markAll": "Hamısını oxunmuş et",
   "notif.none": "Hələ bildiriş yoxdur. Yeni qiymətlər, elanlar və kurslarınızdakı dəyişikliklər burada görünəcək.",
   "notif.new": "Yeni",
-  "account.listStays": "Burada söndürdükləriniz bildirişlərinizdə (zəng işarəsi) yenə görünür."
+  "account.listStays": "Burada söndürdükləriniz bildirişlərinizdə (zəng işarəsi) yenə görünür.",
+  "emailKind.EXAM_TO_REVIEW": "İmtahan vərəqi təsdiq gözləyir",
+  "emailKind.MESSAGE_REPORTED": "Kimsə mesajdan şikayət etdi",
+  "emailKind.PREREQUISITE_FAILED": "Tələbələr başqa kurslarının tələb etdiyi kursdan kəsilib və ya onu tərk edib"
 }

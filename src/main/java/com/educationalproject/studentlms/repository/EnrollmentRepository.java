@@ -134,6 +134,16 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Integer>
             """ + FAILED_PREREQUISITE)
     Page<Enrollment> findFailedPrerequisites(Pageable pageable);
 
+    /** Of those, the enrollments of these students in courses that require this one. */
+    @Query("""
+            select e from Enrollment e join fetch e.student st
+            join fetch e.courseSection cs join fetch cs.course c join fetch cs.semester s
+            """ + FAILED_PREREQUISITE + """
+             and st.id in :studentIds
+             and exists (select 1 from Course rc join rc.prerequisites rp where rc = c and rp.id = :requiredId)
+            """)
+    List<Enrollment> findFailedPrerequisite(@Param("requiredId") Integer requiredId, @Param("studentIds") Collection<Integer> studentIds);
+
     @Query("""
             select count(e) from Enrollment e join e.student st join e.courseSection cs join cs.course c join cs.semester s
             """ + FAILED_PREREQUISITE)

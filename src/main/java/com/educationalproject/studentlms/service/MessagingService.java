@@ -273,6 +273,10 @@ public class MessagingService {
             r.setReportedText(m.getMessageText());
             r.setReportedLink(m.getFileUrl());
             reports.save(r);
+            // Not who or what: the admin reads that on the page. Once per message, however many people report it.
+            notifications.sendToStaff(EmailKind.MESSAGE_REPORTED, "A message was reported",
+                    "Someone reported a message. Please read it and decide what to do.", "/admin/messages",
+                    "report:" + messageId, null);
         }
         return toMessageResponse(m, me);
     }
