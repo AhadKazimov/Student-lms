@@ -16,6 +16,7 @@ import { MessagesPage } from './pages/MessagesPage'
 import { TimetablePage } from './pages/TimetablePage'
 import { StudyPlanPage } from './pages/StudyPlanPage'
 import { TranscriptPage } from './pages/TranscriptPage'
+import { MyTranscriptPrintPage, StudentTranscriptPrintPage } from './pages/TranscriptPrintPages'
 import { AdminDashboard } from './pages/admin/AdminDashboard'
 import { NotificationsPage } from './pages/NotificationsPage'
 import { AdminExamsPage } from './pages/admin/AdminExamsPage'
@@ -78,6 +79,7 @@ export default function App() {
         <Route path="study-plan" element={student(<StudyPlanPage />)} />
         <Route path="attendance" element={student(<AttendancePage />)} />
         <Route path="transcript" element={student(<TranscriptPage />)} />
+        <Route path="transcript/print" element={student(<MyTranscriptPrintPage />)} />
         {/* teacher */}
         <Route path="sections" element={teacher(<TeacherSectionsPage />)} />
         <Route path="sections/:sectionId" element={teacher(<TeacherSectionPage />)} />
@@ -87,6 +89,7 @@ export default function App() {
         {/* admin */}
         <Route path="admin/users" element={office(<UsersPage />)} />
         <Route path="admin/students/:studentId" element={office(<AdminStudentPage />)} />
+        <Route path="admin/students/:studentId/transcript" element={office(<StudentTranscriptPrintPage />)} />
         <Route path="admin/teachers/:teacherId" element={office(<AdminTeacherPage />)} />
         <Route path="admin/courses" element={office(<AdminCoursesPage />)} />
         <Route path="admin/failed-prerequisites" element={office(<FailedPrerequisitesPage />)} />

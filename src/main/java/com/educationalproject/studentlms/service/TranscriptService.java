@@ -27,23 +27,27 @@ public class TranscriptService {
     private final StudentRepository studentRepository;
     private final UserRepository userRepository;
     private final ExamRetakeRepository examRetakeRepository;
+    private final String universityName;
 
     public TranscriptService(EnrollmentRepository enrollmentRepository,
                              StudentRepository studentRepository,
                              UserRepository userRepository,
-                             ExamRetakeRepository examRetakeRepository) {
+                             ExamRetakeRepository examRetakeRepository,
+                             @org.springframework.beans.factory.annotation.Value("${app.university.name:}") String universityName) {
+        this.universityName = universityName;
         this.examRetakeRepository = examRetakeRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.studentRepository = studentRepository;
         this.userRepository = userRepository;
     }
 
+    @Transactional(readOnly = true)
     public TranscriptResponse getTranscriptByEmail(String studentEmail) {
         User user = userRepository.findByEmail(studentEmail)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + studentEmail));
         Student student = studentRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new IllegalArgumentException("No student profile for this user"));
-        return buildTranscript(student);
+        return withStudent(buildTranscript(student), student);
     }
 
     /** Reading a transcript never writes anything; the GPA is saved when grades are submitted or reopened. */
@@ -51,7 +55,24 @@ public class TranscriptService {
     public TranscriptResponse getTranscriptById(Integer studentId) {
         Student student = studentRepository.findById(studentId)
                 .orElseThrow(() -> new IllegalArgumentException("Student not found: " + studentId));
-        return buildTranscript(student);
+        return withStudent(buildTranscript(student), student);
+    }
+
+    private TranscriptResponse withStudent(TranscriptResponse t, Student student) {
+        User user = student.getUser();
+        if (user != null) {
+            t.setStudentName(user.getFirstName() + " " + user.getLastName());
+            t.setUniversityNumber(user.getUniversityNumber());
+        }
+        if (student.getSpecialization() != null) {
+            t.setSpecializationName(student.getSpecialization().getName());
+            t.setDepartmentName(student.getSpecialization().getDepartment().getName());
+        }
+        t.setAdmissionYear(student.getAdmissionYear());
+        t.setStatus(com.educationalproject.studentlms.entity.StudentStatus.of(student.getStatus()).name());
+        t.setGraduationYear(student.getGraduationYear());
+        t.setUniversityName(universityName == null || universityName.isBlank() ? null : universityName.trim());
+        return t;
     }
 
     /** Works out the student's GPA from their submitted grades and saves it on the student. */

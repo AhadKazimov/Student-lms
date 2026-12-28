@@ -57,6 +57,37 @@ class TranscriptServiceTest {
     }
 
     @Test
+    void saysWhoseItIsForThePrintedCopy() {
+        var department = new com.educationalproject.studentlms.entity.Department();
+        department.setName("Engineering");
+        var program = new com.educationalproject.studentlms.entity.Specialization();
+        program.setName("Computer Science");
+        program.setDepartment(department);
+        User user = new User();
+        user.setFirstName("Ali");
+        user.setLastName("Valiyev");
+        user.setUniversityNumber("2026-0001");
+        student.setUser(user);
+        student.setSpecialization(program);
+        student.setAdmissionYear(2022);
+        student.setStatus("GRADUATED");
+        student.setGraduationYear(2026);
+        givenEnrollments();
+
+        TranscriptResponse t = new TranscriptService(enrollmentRepository, studentRepository, userRepository,
+                examRetakeRepository, " Test University ").getTranscriptById(20);
+
+        assertThat(t.getStudentName()).isEqualTo("Ali Valiyev");
+        assertThat(t.getUniversityNumber()).isEqualTo("2026-0001");
+        assertThat(t.getSpecializationName()).isEqualTo("Computer Science");
+        assertThat(t.getDepartmentName()).isEqualTo("Engineering");
+        assertThat(t.getStatus()).isEqualTo("GRADUATED");
+        assertThat(t.getGraduationYear()).isEqualTo(2026);
+        assertThat(t.getUniversityName()).isEqualTo("Test University");
+        assertThat(service.getTranscriptById(20).getUniversityName()).as("not set").isNull();
+    }
+
+    @Test
     void gpaIsCreditWeighted() {
         // A (4.0) x 4 credits + C (2.0) x 2 credits = 20 / 6 = 3.33
         givenEnrollments(

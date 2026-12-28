@@ -61,7 +61,7 @@ export function AdminStudentPage() {
       <QueryState query={transcript}>
         {(tr) => (
           <>
-            <p>GPA <strong>{tr.courses.length === 0 ? '–' : num(tr.cumulativeGpa)}</strong> · {t('person.gradedCredits', { n: tr.totalCreditsCompleted ?? 0 })}</p>
+            <p>GPA <strong>{tr.courses.length === 0 ? '–' : num(tr.cumulativeGpa)}</strong> · {t('person.gradedCredits', { n: tr.totalCreditsCompleted ?? 0 })}{tr.courses.length > 0 && <> · <Link to={`/admin/students/${id}/transcript`}>{t('tprint.open')}</Link></>}</p>
             {tr.courses.length === 0 ? <p className="muted">{t('transcript.empty')}</p> : (
               <table className="wide" aria-label={t('menu.transcript')}>
                 <thead><tr><th>{t('col.course')}</th><th>{t('col.section')}</th><th>{t('field.semester')}</th><th>{t('col.credits')}</th><th>{t('col.grade')}</th><th>{t('col.letter')}</th></tr></thead>

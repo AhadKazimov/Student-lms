@@ -288,6 +288,15 @@ export interface ExamRetake {
 /** GET /api/student/transcript */
 export interface Transcript {
   studentId: number
+  /** Whose it is, for the printed transcript. universityName: null when the server has none set. */
+  studentName?: string | null
+  universityNumber?: string | null
+  specializationName?: string | null
+  departmentName?: string | null
+  admissionYear?: number | null
+  status?: string | null
+  graduationYear?: number | null
+  universityName?: string | null
   cumulativeGpa: number | null
   totalCreditsCompleted: number | null
   courses: {

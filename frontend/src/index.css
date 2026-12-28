@@ -524,3 +524,34 @@ button.link.tiny { min-width: 24px; min-height: 24px; padding: 0 0.25rem; font-s
 .plan-bar { display: flex; height: 0.6rem; border-radius: 999px; overflow: hidden; background: var(--accent-soft); }
 .plan-bar .done { background: var(--ok); }
 .plan-bar .now { background: var(--solid); }
+
+/* ---------- printed transcript ---------- */
+/* A sheet of paper on the screen too: black on white in both themes */
+.paper {
+  --bg: #fff; --surface: #fff; --text: #14161c; --muted: #4a5160; --border: #b9bfcc;
+  max-width: 52rem; margin-top: 1rem; padding: 2rem; background: #fff; color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius);
+}
+.paper h1 { font-size: 1.4rem; }
+.paper-name { margin: 0 0 0.25rem; font-size: 1.1rem; font-weight: 700; }
+.paper table { font-size: 0.875rem; border-radius: 0; box-shadow: none; }
+.paper th, .paper td { padding: 0.3rem 0.6rem; border-radius: 0; }
+.paper-term th { color: var(--text); padding-top: 0.7rem; }
+.paper-end { margin-top: 1rem; }
+.signatures { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin-top: 4rem; }
+.signatures span { flex: 1 1 9rem; border-top: 1px solid var(--text); padding-top: 0.3rem; font-size: 0.85rem; }
+@media (max-width: 700px) { .paper { padding: 1rem; } }
+.no-print button { flex: none; white-space: nowrap; }
+
+@media print {
+  @page { margin: 15mm; }
+  :root, :root[data-theme='dark'] { --bg: #fff; background: #fff; }
+  .topbar, .sidebar, .skip-link, .no-print { display: none !important; }
+  .shell { display: block; min-height: 0; }
+  .page { max-width: none; padding: 0; }
+  .paper { max-width: none; margin: 0; padding: 0; border: 0; }
+  /* Narrow screens turn tables into scrolling boxes; paper is narrow but cannot scroll. */
+  .paper table { display: table; }
+  .paper tr, .paper-end { break-inside: avoid; }
+  .paper-term { break-after: avoid; }
+}
