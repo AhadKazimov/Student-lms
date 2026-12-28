@@ -6,6 +6,7 @@ import { Pager } from '../../components/Pager'
 import { QueryState } from '../../components/QueryState'
 import { StudyPlanView } from '../../components/StudyPlanView'
 import { label, num } from '../../lib/format'
+import { studyYear } from '../../lib/termName'
 import { EnrollForm } from './EnrollForm'
 import { useIsAdmin } from '../../auth/useAuth'
 import { t } from '../../i18n'
@@ -28,7 +29,7 @@ export function AdminStudentPage() {
               <dt>{t('login.email')}</dt><dd><a href={`mailto:${s.email}`}>{s.email}</a></dd>
               <dt>{t('person.uniNumber')}</dt><dd>{s.universityNumber ?? '–'}</dd>
               <dt>{t('person.specialization')}</dt><dd>{s.specializationName ?? '–'}{s.departmentName && `, ${s.departmentName}`}</dd>
-              <dt>{t('person.admitted')}</dt><dd>{s.admissionYear ?? '–'}{s.yearLevel != null && ` · ${t('person.year', { n: s.yearLevel })}`}</dd>
+              <dt>{t('person.admitted')}</dt><dd>{s.admissionYear ?? '–'}{s.yearOfStudy != null && ` · ${studyYear(s.yearOfStudy)}`}</dd>
               <dt>{t('col.status')}</dt><dd>{label(s.status)}</dd>
             </dl>
           </>

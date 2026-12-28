@@ -146,7 +146,6 @@ public class RoleChangeService {
         student.setUser(user);
         student.setSpecialization(specialization);
         student.setAdmissionYear(admissionYear);
-        student.setYearLevel(1);
         student.setStatus("ACTIVE");
         return studentRepository.save(student);
     }

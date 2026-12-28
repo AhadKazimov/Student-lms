@@ -1,6 +1,6 @@
 import type { PlanCourse, PlanItem, PlanProgress, StudyPlan } from '../api/types'
 import { t, tn, type Key } from '../i18n'
-import { termName } from '../lib/termName'
+import { studyYear, termName } from '../lib/termName'
 
 const STATUS: Record<PlanProgress, { text: Key; look: string }> = {
   PASSED: { text: 'plan.passed', look: 'status-active' },
@@ -16,7 +16,7 @@ export function StudyPlanView({ plan }: { plan: StudyPlan }) {
   return (
     <>
       <div className="card">
-        <p><strong>{plan.programName}</strong></p>
+        <p><strong>{plan.programName}</strong>{plan.yearOfStudy != null && ` · ${studyYear(plan.yearOfStudy)}`}</p>
         <p>{t('plan.credits', { done: plan.earnedCredits, total: plan.totalCredits })}
           {plan.takingCredits > 0 && <span className="muted"> · {t('plan.takingCredits', { n: plan.takingCredits })}</span>}</p>
         <div className="plan-bar" aria-hidden="true">

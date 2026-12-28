@@ -37,10 +37,11 @@ public final class StudyPlanViews {
     public record CourseList(Integer id, String name, List<PlanCourse> courses) {
     }
 
-    /** others: the student's courses outside the plan; they do not count towards its credits. */
+    /** others: the student's courses outside the plan; they do not count towards its credits.
+     * yearOfStudy: the year the student is in now, or null (see StudyYear). */
     public record StudyPlan(Integer programId, String programCode, String programName, int totalCredits,
                             int earnedCredits, int takingCredits, List<PlanTerm> terms, List<CourseList> lists,
-                            List<PlanCourse> others) {
+                            List<PlanCourse> others, Integer yearOfStudy) {
     }
 
     /** Adds a line: courseId, or listId with the credits to choose from it. */

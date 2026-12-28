@@ -12,6 +12,7 @@ import { useNow } from '../lib/useNow'
 import { usePage } from '../lib/usePage'
 import { useSearch, useSetFilter } from '../lib/useSearch'
 import { named } from '../lib/named'
+import { studyYear } from '../lib/termName'
 import { t, tn, type Key } from '../i18n'
 
 const HEADINGS: Record<NonNullable<OpenSection['suggestion']>, Key> = {
@@ -55,8 +56,11 @@ export function EnrollPage() {
           {t('enroll.joinableOnly')}
         </label>
       </div>
-      {semesters.filter((s) => s.creditLimit != null && (semesterId === null || s.id === semesterId)).map((s) => (
-        <p key={s.id} className="small"><strong>{s.name}</strong>: {t('enroll.credits', { n: s.credits ?? 0, limit: s.creditLimit ?? 0 })}</p>
+      {semesters.filter((s) => (s.creditLimit != null || s.yearOfStudy != null) && (semesterId === null || s.id === semesterId)).map((s) => (
+        <p key={s.id} className="small"><strong>{s.name}</strong>: {[
+          s.yearOfStudy != null && studyYear(s.yearOfStudy),
+          s.creditLimit != null && t('enroll.credits', { n: s.credits ?? 0, limit: s.creditLimit }),
+        ].filter(Boolean).join(' · ')}</p>
       ))}
       {joinable && joined && <p className="ok-text" role="status">{t('asp.enrolledIn', { name: joined })}</p>}
       <QueryState query={sections} empty={(d) => d.total === 0}

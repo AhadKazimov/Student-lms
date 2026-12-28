@@ -122,6 +122,8 @@ class StudyPlanDbTest {
         assertThat(plan.totalCredits()).isEqualTo(4 * 4 + 2 * 3);
         assertThat(plan.earnedCredits()).isEqualTo(8);
         assertThat(plan.takingCredits()).isEqualTo(4);
+        assertThat(plan.yearOfStudy()).isEqualTo(
+                com.educationalproject.studentlms.util.StudyYear.on(LocalDate.now(), ali.getAdmissionYear()));
         assertThat(plan.terms()).extracting(t -> t.year() + " " + t.season())
                 .containsExactly("1 FALL", "1 SPRING", "2 FALL", "2 SPRING", "4 SPRING");
         assertThat(plan.terms().stream().flatMap(t -> t.items().stream()))
@@ -205,7 +207,7 @@ class StudyPlanDbTest {
         f.flushAndClear();
 
         assertThat(courses.openSemesters(ali.getUser().getEmail())).filteredOn(s -> s.id().equals(f.fall.getId()))
-                .extracting(s -> s.creditLimit(), s -> s.credits()).containsExactly(tuple(8, 8L));
+                .extracting(s -> s.creditLimit(), s -> s.credits(), s -> s.yearOfStudy()).containsExactly(tuple(8, 8L, 2));
         assertThat(open(true)).isEmpty();
         assertThat(open(false)).filteredOn(OpenSection::overCreditLimit).extracting(OpenSection::courseSectionId)
                 .containsExactlyInAnyOrder(c.getId(), full.getId());

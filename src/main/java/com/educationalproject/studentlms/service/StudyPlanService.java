@@ -84,7 +84,7 @@ public class StudyPlanService {
     /** The plan alone, without a student's progress. */
     StudyPlan ofProgram(Specialization program) {
         return view(program, items.findBySpecialization(program.getId()), lists.findBySpecialization(program.getId()),
-                null, Map.of(), null);
+                null, Map.of(), null, null);
     }
 
     private StudyPlan planOf(Student student) {
@@ -98,7 +98,8 @@ public class StudyPlanService {
                         && !today.isBefore(s.getStartDate()) && !today.isAfter(s.getEndDate()))
                 .map(s -> termIn(s, student.getAdmissionYear()))
                 .filter(java.util.Objects::nonNull).findFirst().orElse(null);
-        return view(program, plan, choices, standings, chosen(plan, choices, standings), now);
+        return view(program, plan, choices, standings, chosen(plan, choices, standings), now,
+                com.educationalproject.studentlms.util.StudyYear.on(today, student.getAdmissionYear()));
     }
 
     // ---------- where the student stands ----------
@@ -194,7 +195,7 @@ public class StudyPlanService {
         }
         int month = start.getMonthValue();
         Season season = month >= 8 ? Season.FALL : month >= 6 ? Season.SUMMER : Season.SPRING;
-        int year = start.getYear() - (season == Season.FALL ? 0 : 1) - admissionYear + 1;
+        int year = com.educationalproject.studentlms.util.StudyYear.academicYear(start) - admissionYear + 1;
         return StudyPlanItem.termOf(year, season);
     }
 
@@ -202,7 +203,8 @@ public class StudyPlanService {
 
     /** standings null: a plan without a student. */
     private static StudyPlan view(Specialization program, List<StudyPlanItem> plan, List<ElectiveList> lists,
-                                  Map<Integer, Standing> standings, Map<Integer, Standing> chosen, Integer now) {
+                                  Map<Integer, Standing> standings, Map<Integer, Standing> chosen, Integer now,
+                                  Integer yearOfStudy) {
         Map<Integer, List<StudyPlanItem>> byTerm = plan.stream()
                 .collect(Collectors.groupingBy(StudyPlanItem::term, TreeMap::new, Collectors.toList()));
         List<PlanTerm> terms = byTerm.entrySet().stream().map(t -> {
@@ -226,7 +228,7 @@ public class StudyPlanService {
         List<PlanItem> all = terms.stream().flatMap(t -> t.items().stream()).toList();
         return new StudyPlan(program.getId(), program.getCode(), program.getName(),
                 plan.stream().mapToInt(StudyPlanItem::planCredits).sum(), credits(all, Progress.PASSED),
-                credits(all, Progress.TAKING), terms, choices, others);
+                credits(all, Progress.TAKING), terms, choices, others, yearOfStudy);
     }
 
     private static int credits(List<PlanItem> all, Progress progress) {

@@ -120,8 +120,9 @@ export interface OpenSection {
   overCreditLimit?: boolean
 }
 
-/** creditLimit: the most credits a student may take in it (null: no limit); credits: what this one takes now. */
-export interface OpenSemester { id: number; name: string; creditLimit?: number | null; credits?: number }
+/** creditLimit: the most credits a student may take in it (null: no limit); credits: what this one takes now;
+ * yearOfStudy: the year this student will be in then. */
+export interface OpenSemester { id: number; name: string; creditLimit?: number | null; credits?: number; yearOfStudy?: number | null }
 
 export type Season = 'FALL' | 'SPRING' | 'SUMMER'
 export type PlanProgress = 'PASSED' | 'TAKING' | 'FAILED' | 'TODO'
@@ -158,6 +159,8 @@ export interface StudyPlan {
   terms: PlanTerm[]
   lists: CourseList[]
   others: PlanCourse[]
+  /** The year the student is in now; null when unknown or without a student. */
+  yearOfStudy?: number | null
 }
 
 /** A waitlist the student is in; position 1 is next. */

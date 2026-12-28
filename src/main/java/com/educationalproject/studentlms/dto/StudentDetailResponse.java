@@ -15,7 +15,8 @@ public class StudentDetailResponse {
     private String specializationName;
     private String departmentName;
     private Integer admissionYear;
-    private Integer yearLevel;
+    /** The year the student is in now, or null (see StudyYear). */
+    private Integer yearOfStudy;
     private BigDecimal currentGpa;
     private String status;
 }

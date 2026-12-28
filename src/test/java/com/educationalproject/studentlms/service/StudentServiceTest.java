@@ -100,13 +100,12 @@ class StudentServiceTest {
     }
 
     @Test
-    void studentProfileStartsInYearOneAndActive() {
+    void studentProfileStartsActive() {
         service.registerStudent(request());
 
         ArgumentCaptor<Student> captor = ArgumentCaptor.forClass(Student.class);
         verify(studentRepository).save(captor.capture());
         Student saved = captor.getValue();
-        assertThat(saved.getYearLevel()).isEqualTo(1);
         assertThat(saved.getStatus()).isEqualTo("ACTIVE");
         assertThat(saved.getAdmissionYear()).isEqualTo(2026);
         assertThat(saved.getUser().getId()).isEqualTo(50);

@@ -126,7 +126,7 @@ export interface StudentDetail {
   specializationName: string | null
   departmentName: string | null
   admissionYear: number | null
-  yearLevel: number | null
+  yearOfStudy: number | null
   currentGpa: number | null
   status: string | null
 }

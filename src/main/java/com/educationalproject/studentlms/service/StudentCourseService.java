@@ -143,12 +143,13 @@ public class StudentCourseService {
                 sections -> openSectionViews(student, sections, mine, plan));
     }
 
-    /** The semesters with open sections, newest first, with the student's credits in each. */
+    /** The semesters with open sections, newest first, with the student's credits in each and the year of study they will be in. */
     public List<OpenSemester> openSemesters(String email) {
-        Integer studentId = currentStudent(email).getId();
+        Student student = currentStudent(email);
         return courseSectionRepository.findOpenSemesters().stream()
                 .map(s -> new OpenSemester(s.getId(), s.getName(), s.getCreditLimit(),
-                        enrollmentRepository.sumCredits(studentId, s.getId())))
+                        enrollmentRepository.sumCredits(student.getId(), s.getId()),
+                        com.educationalproject.studentlms.util.StudyYear.on(s.getStartDate(), student.getAdmissionYear())))
                 .toList();
     }
 

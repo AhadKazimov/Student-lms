@@ -97,7 +97,6 @@ public class StudentService {
         student.setUser(user);
         student.setSpecialization(specialization);
         student.setAdmissionYear(request.getAdmissionYear());
-        student.setYearLevel(1);
         student.setStatus("ACTIVE");
         student = studentRepository.save(student);
         audit.record(event("ACCOUNT_CREATED", "user", user.getId()).subject(user)

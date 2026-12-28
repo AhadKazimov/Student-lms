@@ -23,8 +23,9 @@ const plan: StudyPlan = {
   ],
   lists: [{ id: 5, name: 'Humanity', courses: [course(3, 'PHIL 110', 'TODO')] }],
   others: [course(4, 'ART 1', 'PASSED', 'A')],
+  yearOfStudy: 2,
 }
-const bare: StudyPlan = { ...plan, others: [], earnedCredits: 0, takingCredits: 0,
+const bare: StudyPlan = { ...plan, others: [], yearOfStudy: null, earnedCredits: 0, takingCredits: 0,
   terms: plan.terms.map((x) => ({ ...x, current: false, items: x.items.map((i) => ({ ...i, status: null })) })) }
 
 const conflict = (error: string, code: string): Reply => ({ status: 409, body: { error, code } })
@@ -35,6 +36,7 @@ describe('my study plan', () => {
     renderApp('/study-plan')
 
     expect(await screen.findByText(/31 of 128 credits earned/)).toBeInTheDocument()
+    expect(screen.getByText('Computer Science').closest('p')).toHaveTextContent('Computer Science · year 2')
     const first = screen.getByRole('article', { name: 'Year 1 · Fall' })
     expect(within(first).getByText('Passed · C')).toBeInTheDocument()
     expect(within(first).getByText('Failed: take again · F')).toBeInTheDocument()
@@ -68,7 +70,7 @@ describe('enroll with a study plan', () => {
     expect(await screen.findByRole('heading', { name: 'Fall 2026 · In your study plan now' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Fall 2026 · To take again' })).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { name: 'Fall 2026 · Other courses' })).toHaveLength(1)
-    expect(screen.getByText(/3 of 19 credits/)).toBeInTheDocument()
+    expect(screen.getByText(/: year 2 · 3 of 19 credits/)).toBeInTheDocument()
 
     const button = (name: string) => within(screen.getByRole('article', { name: `${name} Section A` })).queryByRole('button')
     expect(button('CMS 215')).toBeInTheDocument()

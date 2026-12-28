@@ -72,6 +72,6 @@ public final class StudentViews {
     /** A semester that has sections open for enrollment. */
     public record OpenSemester(Integer id, String name,
                                // The most credits a student may take in it (null: no limit), and what this one takes now.
-                               Integer creditLimit, long credits) {
+                               Integer creditLimit, long credits, Integer yearOfStudy) {
     }
 }

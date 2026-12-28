@@ -36,9 +36,6 @@ public class Student {
     @Column(name = "current_gpa", precision = 3, scale = 2)
     private BigDecimal currentGpa;
 
-    @Column(name = "year_level")
-    private Integer yearLevel;
-
     @Column(length = 30)
     private String status;
 }

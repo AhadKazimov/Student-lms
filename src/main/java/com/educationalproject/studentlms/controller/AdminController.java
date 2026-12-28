@@ -24,11 +24,14 @@ public class AdminController {
     private final TeacherRepository teacherRepository;
     private final TranscriptService transcriptService;
     private final TeacherFeedbackService teacherFeedbackService;
+    private final java.time.Clock clock;
 
     public AdminController(StudentRepository studentRepository,
                            TeacherRepository teacherRepository,
                            TranscriptService transcriptService,
-                           TeacherFeedbackService teacherFeedbackService) {
+                           TeacherFeedbackService teacherFeedbackService,
+                           java.time.Clock clock) {
+        this.clock = clock;
         this.studentRepository = studentRepository;
         this.teacherRepository = teacherRepository;
         this.transcriptService = transcriptService;
@@ -91,7 +94,8 @@ public class AdminController {
         response.setSpecializationName(student.getSpecialization().getName());
         response.setDepartmentName(student.getSpecialization().getDepartment().getName());
         response.setAdmissionYear(student.getAdmissionYear());
-        response.setYearLevel(student.getYearLevel());
+        response.setYearOfStudy(com.educationalproject.studentlms.util.StudyYear.on(
+                java.time.LocalDate.now(clock), student.getAdmissionYear()));
         response.setCurrentGpa(student.getCurrentGpa());
         response.setStatus(student.getStatus());
         return response;
