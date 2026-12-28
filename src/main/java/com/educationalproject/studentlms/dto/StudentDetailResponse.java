@@ -22,4 +22,6 @@ public class StudentDetailResponse {
     private String status;
     /** Set when the student graduates. */
     private Integer graduationYear;
+    /** app.university.name, for the printed proof of study; null when it is not set. */
+    private String universityName;
 }

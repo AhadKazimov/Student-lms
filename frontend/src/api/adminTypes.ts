@@ -136,6 +136,8 @@ export interface StudentDetail {
   /** ACTIVE, ON_LEAVE, GRADUATED or WITHDRAWN. */
   status: string | null
   graduationYear?: number | null
+  /** For the proof of study; null when the server has none set. */
+  universityName?: string | null
 }
 export interface TeacherInfo {
   teacherId: number

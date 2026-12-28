@@ -1,8 +1,8 @@
-import { Printer } from 'lucide-react'
 import type { Transcript } from '../api/types'
 import { label, num, shortDate } from '../lib/format'
 import { useNow } from '../lib/useNow'
 import { t } from '../i18n'
+import { PrintButton, Signatures } from './Paper'
 
 type Course = Transcript['courses'][number]
 
@@ -26,10 +26,7 @@ export function PrintableTranscript({ transcript: tr, official }: { transcript: 
   const earned = tr.courses.filter((c) => c.counted && c.letterGrade !== 'F').reduce((sum, c) => sum + (c.credits ?? 0), 0)
   return (
     <>
-      <p className="no-print row">
-        <button type="button" onClick={() => window.print()}><Printer size={16} aria-hidden="true" /> {t('tprint.print')}</button>
-        <span className="muted small">{t('tprint.hint')}</span>
-      </p>
+      <PrintButton />
       <article className="paper">
         {tr.universityName && <p className="paper-name">{tr.universityName}</p>}
         <h1>{t('tprint.title', { name: tr.studentName ?? '' })}</h1>
@@ -65,11 +62,7 @@ export function PrintableTranscript({ transcript: tr, official }: { transcript: 
             {t('transcript.gpa')}: <strong>{tr.totalCreditsCompleted ? num(tr.cumulativeGpa) : '–'}</strong> / 4
           </p>
           <p className="muted small">{t('tprint.scale')}</p>
-          {official ? (
-            <div className="signatures">
-              <span>{t('tprint.registrar')}</span><span>{t('tprint.signature')}</span><span>{t('tprint.stamp')}</span>
-            </div>
-          ) : <p className="small"><strong>{t('tprint.unofficial')}</strong></p>}
+          {official ? <Signatures /> : <p className="small"><strong>{t('tprint.unofficial')}</strong></p>}
         </div>
       </article>
     </>

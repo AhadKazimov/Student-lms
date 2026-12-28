@@ -6,6 +6,7 @@ import { Pager } from '../../components/Pager'
 import { QueryState } from '../../components/QueryState'
 import { StudyPlanView } from '../../components/StudyPlanView'
 import { label, num } from '../../lib/format'
+import { isEnrolledStatus } from '../../lib/studentStatus'
 import { studyYear } from '../../lib/termName'
 import { EnrollForm } from './EnrollForm'
 import { StudentStatusForm } from './StudentStatusForm'
@@ -33,6 +34,7 @@ export function AdminStudentPage() {
               <dt>{t('person.admitted')}</dt><dd>{s.admissionYear ?? '–'}{s.yearOfStudy != null && ` · ${studyYear(s.yearOfStudy)}`}</dd>
               <dt>{t('col.status')}</dt><dd>{label(s.status)}{s.graduationYear != null && ` · ${s.graduationYear}`}</dd>
             </dl>
+            {isEnrolledStatus(s.status) && <p><Link to={`/admin/students/${id}/proof-of-study`}>{t('proof.open')}</Link></p>}
             <StudentStatusForm key={id} student={s} />
           </>
         )}

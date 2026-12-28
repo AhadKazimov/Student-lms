@@ -30,6 +30,7 @@ import { CoursesPage as AdminCoursesPage } from './pages/admin/CoursesPage'
 import { AdminStudentPage, AdminTeacherPage } from './pages/admin/PersonPages'
 import { FailedPrerequisitesPage } from './pages/admin/FailedPrerequisitesPage'
 import { ReadyToGraduatePage } from './pages/admin/ReadyToGraduatePage'
+import { ProofOfStudyPage } from './pages/admin/ProofOfStudyPage'
 import { DepartmentsPage } from './pages/admin/DepartmentsPage'
 import { RoomsPage } from './pages/admin/RoomsPage'
 import { SectionsPage } from './pages/admin/SectionsPage'
@@ -90,6 +91,7 @@ export default function App() {
         <Route path="admin/users" element={office(<UsersPage />)} />
         <Route path="admin/students/:studentId" element={office(<AdminStudentPage />)} />
         <Route path="admin/students/:studentId/transcript" element={office(<StudentTranscriptPrintPage />)} />
+        <Route path="admin/students/:studentId/proof-of-study" element={office(<ProofOfStudyPage />)} />
         <Route path="admin/teachers/:teacherId" element={office(<AdminTeacherPage />)} />
         <Route path="admin/courses" element={office(<AdminCoursesPage />)} />
         <Route path="admin/failed-prerequisites" element={office(<FailedPrerequisitesPage />)} />

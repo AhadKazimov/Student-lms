@@ -25,6 +25,7 @@ public class AdminController {
     private final TranscriptService transcriptService;
     private final TeacherFeedbackService teacherFeedbackService;
     private final java.time.Clock clock;
+    private final String universityName;
     private final com.educationalproject.studentlms.service.StudentStatusService statuses;
     private final com.educationalproject.studentlms.service.GraduationService graduation;
 
@@ -34,7 +35,9 @@ public class AdminController {
                            TeacherFeedbackService teacherFeedbackService,
                            java.time.Clock clock,
                            com.educationalproject.studentlms.service.StudentStatusService statuses,
-                           com.educationalproject.studentlms.service.GraduationService graduation) {
+                           com.educationalproject.studentlms.service.GraduationService graduation,
+                           @org.springframework.beans.factory.annotation.Value("${app.university.name:}") String universityName) {
+        this.universityName = universityName;
         this.graduation = graduation;
         this.statuses = statuses;
         this.clock = clock;
@@ -119,6 +122,7 @@ public class AdminController {
         response.setCurrentGpa(student.getCurrentGpa());
         response.setStatus(com.educationalproject.studentlms.entity.StudentStatus.of(student.getStatus()).name());
         response.setGraduationYear(student.getGraduationYear());
+        response.setUniversityName(universityName.isBlank() ? null : universityName.trim());
         return response;
     }
 

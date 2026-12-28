@@ -48,3 +48,26 @@ describe('the printable transcript', () => {
     expect(screen.getByRole('link', { name: '← Ali Valiyev' })).toHaveAttribute('href', '/admin/students/1')
   })
 })
+
+describe('the proof of study', () => {
+  const student = (status: string) => ({ studentId: 1, firstName: 'Ali', lastName: 'Valiyev', email: 'ali@uni.edu', universityNumber: '2026-0001',
+    specializationName: 'Computer Science', departmentName: 'Engineering', admissionYear: 2025, yearOfStudy: 2, currentGpa: null, status, universityName: 'Test University' })
+
+  it('confirms that a current student studies here, to sign and stamp', async () => {
+    adminBackend({ 'GET /api/admin/students/1': () => ok(student('ACTIVE')) })
+    renderApp('/admin/students/1/proof-of-study')
+    expect(await screen.findByRole('heading', { name: 'Proof of study: Ali Valiyev' })).toBeInTheDocument()
+    const paper = within(screen.getByRole('article'))
+    expect(paper.getByText('Test University')).toBeInTheDocument()
+    expect(paper.getByText('year 2')).toBeInTheDocument()
+    expect(paper.getByText('Stamp')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Print' })).toBeInTheDocument()
+  })
+
+  it('is not for someone who has graduated or left', async () => {
+    adminBackend({ 'GET /api/admin/students/1': () => ok(student('GRADUATED')) })
+    renderApp('/admin/students/1/proof-of-study')
+    expect(await screen.findByText(/Only current students.*Graduated/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Print' })).not.toBeInTheDocument()
+  })
+})
