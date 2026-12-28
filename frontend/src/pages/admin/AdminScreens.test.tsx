@@ -512,6 +512,43 @@ describe('timetable', () => {
   })
 })
 
+describe('departments', () => {
+  it('adds a specialization to a department and shows why a department cannot be deleted', async () => {
+    let specs = [{ id: 4, code: 'SE', name: 'Software Engineering', departmentId: 1, departmentCode: 'CE', version: 0 }]
+    const why = 'Department Computer Engineering has specializations; delete or move them first'
+    const server = adminBackend({
+      'GET /api/admin/departments': () => ok([{ id: 1, code: 'CE', name: 'Computer Engineering', version: 2 }, { id: 2, code: 'LAW', name: 'Law', version: 0 }]),
+      'GET /api/admin/specializations': () => ok(specs),
+      'POST /api/admin/specializations': () => { specs = [...specs, { ...specs[0], id: 5, code: 'IS', name: 'Information Security' }]; return ok({ id: 5 }) },
+      'PUT /api/admin/specializations/4': () => { specs = specs.map((s) => (s.id === 4 ? { ...s, departmentId: 2 } : s)); return ok({}) },
+      'DELETE /api/admin/departments/1': () => ({ status: 409, body: { error: why } }),
+    })
+    renderApp('/admin/departments')
+    const user = userEvent.setup()
+
+    const card = await screen.findByRole('article', { name: 'Computer Engineering' })
+    await user.click(within(card).getByRole('button', { name: /^Add specialization/ }))
+    const form = within(card).getByRole('form', { name: 'New specialization' })
+    await user.type(within(form).getByLabelText('Code'), 'IS')
+    await user.type(within(form).getByLabelText('Name'), 'Information Security')
+    await user.click(within(form).getByRole('button', { name: 'Create specialization' }))
+    expect(await within(card).findByText('Information Security')).toBeInTheDocument()
+    expect(server.calls.find((c) => c.method === 'POST')?.body).toEqual({ departmentId: 1, code: 'IS', name: 'Information Security' })
+
+    // Move one to another department.
+    await user.click(within(card).getByRole('button', { name: 'Edit: Software Engineering' }))
+    const edit = within(card).getByRole('form', { name: 'Edit Software Engineering' })
+    await user.selectOptions(within(edit).getByLabelText('Department'), 'Law')
+    await user.click(within(edit).getByRole('button', { name: 'Save changes' }))
+    expect(await within(screen.getByRole('article', { name: 'Law' })).findByText('Software Engineering')).toBeInTheDocument()
+    expect(server.calls.find((c) => c.method === 'PUT')?.body).toEqual({ departmentId: 2, code: 'SE', name: 'Software Engineering', version: 0 })
+
+    await user.click(within(card).getByRole('button', { name: 'Delete: Computer Engineering' }))
+    await user.click(within(card).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText(why)).toBeInTheDocument()
+  })
+})
+
 describe('rooms', () => {
   it('adds a room to a building', async () => {
     let rooms = [{ id: 1, buildingId: 1, building: 'Main', roomNumber: '101', capacity: 30, roomType: null }]

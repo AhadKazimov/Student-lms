@@ -275,7 +275,7 @@ a.button.sso {
 .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ellipsis { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ok-text { color: var(--ok); font-weight: 500; }
-.stack { display: grid; gap: 0.75rem; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
 .row { display: flex; gap: 0.5rem; align-items: center; }
 .row-between { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; }
 /* An open confirm question on a card: on its own line under the heading. */

@@ -15,4 +15,6 @@ public interface ElectiveListRepository extends JpaRepository<ElectiveList, Inte
     boolean existsBySpecializationIdAndNameIgnoreCase(Integer specializationId, String name);
 
     boolean existsByCoursesId(Integer courseId);
+
+    boolean existsBySpecializationId(Integer specializationId);
 }

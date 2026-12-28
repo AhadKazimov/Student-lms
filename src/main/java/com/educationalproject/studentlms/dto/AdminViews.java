@@ -10,10 +10,11 @@ public final class AdminViews {
     private AdminViews() {
     }
 
-    public record DepartmentView(Integer id, String code, String name) {
+    public record DepartmentView(Integer id, String code, String name, Integer version) {
     }
 
-    public record SpecializationView(Integer id, String code, String name, Integer departmentId, String departmentCode) {
+    public record SpecializationView(Integer id, String code, String name, Integer departmentId, String departmentCode,
+                                     Integer version) {
     }
 
     /** Every view of an editable record carries its version: send it back with an edit. */

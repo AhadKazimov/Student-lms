@@ -10,4 +10,8 @@ public interface TeacherRepository extends JpaRepository<Teacher, Integer> {
 
     @org.springframework.data.jpa.repository.Query("select t.user.id, t.id from Teacher t where t.user.id in :userIds")
     java.util.List<Object[]> findIdsByUserIds(@org.springframework.data.repository.query.Param("userIds") java.util.Collection<Integer> userIds);
+
+    boolean existsByDepartmentId(Integer departmentId);
+
+    boolean existsBySpecializationId(Integer specializationId);
 }

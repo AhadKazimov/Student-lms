@@ -28,6 +28,7 @@ import { MessageReportsPage } from './pages/admin/MessageReportsPage'
 import { CoursesPage as AdminCoursesPage } from './pages/admin/CoursesPage'
 import { AdminStudentPage, AdminTeacherPage } from './pages/admin/PersonPages'
 import { FailedPrerequisitesPage } from './pages/admin/FailedPrerequisitesPage'
+import { DepartmentsPage } from './pages/admin/DepartmentsPage'
 import { RoomsPage } from './pages/admin/RoomsPage'
 import { SectionsPage } from './pages/admin/SectionsPage'
 import { SemestersPage } from './pages/admin/SemestersPage'
@@ -92,6 +93,7 @@ export default function App() {
         <Route path="admin/sections" element={office(<SectionsPage />)} />
         <Route path="admin/sections/:sectionId" element={office(<AdminSectionPage />)} />
         <Route path="admin/timetable" element={office(<AdminTimetablePage />)} />
+        <Route path="admin/departments" element={office(<DepartmentsPage />)} />
         <Route path="admin/rooms" element={office(<RoomsPage />)} />
         <Route path="admin/semesters" element={adminOnly(<SemestersPage />)} />
         <Route path="admin/exams" element={adminOnly(<AdminExamsPage />)} />

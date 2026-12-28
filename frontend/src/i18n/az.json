@@ -988,5 +988,21 @@
   "account.listStays": "Burada söndürdükləriniz bildirişlərinizdə (zəng işarəsi) yenə görünür.",
   "emailKind.EXAM_TO_REVIEW": "İmtahan sualları təsdiq gözləyir",
   "emailKind.MESSAGE_REPORTED": "Kimsə mesajdan şikayət etdi",
-  "emailKind.PREREQUISITE_FAILED": "Tələbələr başqa kurslarının tələb etdiyi kursdan kəsilib və ya onu tərk edib"
+  "emailKind.PREREQUISITE_FAILED": "Tələbələr başqa kurslarının tələb etdiyi kursdan kəsilib və ya onu tərk edib",
+  "menu.departments": "Kafedralar",
+  "dept.about": "Kurslar, müəllimlər və tələbələr bunlara aiddir. Kafedranı və ya ixtisası yalnız heç nə ondan istifadə etmədikdə silmək olar.",
+  "dept.new": "Yeni kafedra",
+  "dept.create": "Kafedra yarat",
+  "dept.none": "Hələ kafedra yoxdur.",
+  "dept.addSpec": "İxtisas əlavə et",
+  "dept.newSpec": "Yeni ixtisas",
+  "dept.createSpec": "İxtisas yarat",
+  "dept.noSpecs": "Hələ ixtisas yoxdur.",
+  "dept.plan": "Tədris planı",
+  "enum.DEPARTMENT_CHANGED": "Kafedra dəyişdirildi",
+  "enum.DEPARTMENT_DELETED": "Kafedra silindi",
+  "enum.SPECIALIZATION_CHANGED": "İxtisas dəyişdirildi",
+  "enum.SPECIALIZATION_DELETED": "İxtisas silindi",
+  "audit.f.code": "Kod",
+  "audit.f.department": "Kafedra"
 }

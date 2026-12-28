@@ -58,7 +58,7 @@ export function RoomsPage() {
       {remove.isError && <p className="error" role="alert">{remove.error.message}</p>}
       {rooms.isError && <p className="error" role="alert">{rooms.error.message}</p>}
       <QueryState query={buildings} empty={(d) => d.length === 0} emptyText={t('rooms.noBuildings')}>
-        {(list) => list.map((b) => {
+        {(list) => <div className="stack">{list.map((b) => {
           const own = (rooms.data ?? []).filter((r) => r.buildingId === b.id)
           return (
             <article key={b.id} className="card" aria-label={b.name}>
@@ -91,7 +91,7 @@ export function RoomsPage() {
               )}
             </article>
           )
-        })}
+        })}</div>}
       </QueryState>
     </section>
   )

@@ -988,5 +988,21 @@
   "account.listStays": "What you turn off here still shows in your notifications (the bell).",
   "emailKind.EXAM_TO_REVIEW": "An exam paper is waiting for approval",
   "emailKind.MESSAGE_REPORTED": "Someone reported a message",
-  "emailKind.PREREQUISITE_FAILED": "Students failed or left a course that another of their courses requires"
+  "emailKind.PREREQUISITE_FAILED": "Students failed or left a course that another of their courses requires",
+  "menu.departments": "Departments",
+  "dept.about": "Courses, teachers and students belong to these. A department or specialization can be deleted only while nothing uses it.",
+  "dept.new": "New department",
+  "dept.create": "Create department",
+  "dept.none": "No departments yet.",
+  "dept.addSpec": "Add specialization",
+  "dept.newSpec": "New specialization",
+  "dept.createSpec": "Create specialization",
+  "dept.noSpecs": "No specializations yet.",
+  "dept.plan": "Study plan",
+  "enum.DEPARTMENT_CHANGED": "Department changed",
+  "enum.DEPARTMENT_DELETED": "Department deleted",
+  "enum.SPECIALIZATION_CHANGED": "Specialization changed",
+  "enum.SPECIALIZATION_DELETED": "Specialization deleted",
+  "audit.f.code": "Code",
+  "audit.f.department": "Department"
 }

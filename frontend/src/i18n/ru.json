@@ -1026,5 +1026,21 @@
   "account.listStays": "То, что вы отключите здесь, по-прежнему видно в уведомлениях (колокольчик).",
   "emailKind.EXAM_TO_REVIEW": "Экзаменационный билет ждёт одобрения",
   "emailKind.MESSAGE_REPORTED": "Кто-то пожаловался на сообщение",
-  "emailKind.PREREQUISITE_FAILED": "Студенты не сдали или покинули курс, который нужен для другого их курса"
+  "emailKind.PREREQUISITE_FAILED": "Студенты не сдали или покинули курс, который нужен для другого их курса",
+  "menu.departments": "Кафедры",
+  "dept.about": "К ним относятся курсы, преподаватели и студенты. Удалить кафедру или специальность можно, только пока она нигде не используется.",
+  "dept.new": "Новая кафедра",
+  "dept.create": "Создать кафедру",
+  "dept.none": "Кафедр пока нет.",
+  "dept.addSpec": "Добавить специальность",
+  "dept.newSpec": "Новая специальность",
+  "dept.createSpec": "Создать специальность",
+  "dept.noSpecs": "Специальностей пока нет.",
+  "dept.plan": "Учебный план",
+  "enum.DEPARTMENT_CHANGED": "Кафедра изменена",
+  "enum.DEPARTMENT_DELETED": "Кафедра удалена",
+  "enum.SPECIALIZATION_CHANGED": "Специальность изменена",
+  "enum.SPECIALIZATION_DELETED": "Специальность удалена",
+  "audit.f.code": "Код",
+  "audit.f.department": "Кафедра"
 }

@@ -99,14 +99,14 @@ public class AdminCatalogService {
 
     public List<DepartmentView> departments() {
         return departmentRepository.findAll(Sort.by("code")).stream()
-                .map(d -> new DepartmentView(d.getId(), d.getCode(), d.getName()))
+                .map(d -> new DepartmentView(d.getId(), d.getCode(), d.getName(), d.getVersion()))
                 .toList();
     }
 
     public List<SpecializationView> specializations() {
         return specializationRepository.findAll(Sort.by("name")).stream()
                 .map(s -> new SpecializationView(s.getId(), s.getCode(), s.getName(),
-                        s.getDepartment().getId(), s.getDepartment().getCode()))
+                        s.getDepartment().getId(), s.getDepartment().getCode(), s.getVersion()))
                 .toList();
     }
 

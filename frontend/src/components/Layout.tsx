@@ -1,6 +1,6 @@
 import {
   Bell, BookOpen, Building2, CalendarDays, CalendarRange, ChevronLeft, ChevronRight, CirclePlus, CircleUser, ClipboardCheck,
-  FileText, Flag, GraduationCap, History, Layers, LayoutDashboard, ListChecks, LogOut, Mail, Menu, MessageSquare,
+  FileText, Flag, GraduationCap, History, Landmark, Layers, LayoutDashboard, ListChecks, LogOut, Mail, Menu, MessageSquare,
   Moon, Star, Sun, Upload, Users, X,
 } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -40,6 +40,7 @@ const TEACHER_MENU = [
 const ADMIN_MENU = [
   { to: '/', icon: LayoutDashboard, label: 'menu.dashboard' as Key, end: true },
   { to: '/admin/users', icon: Users, label: 'menu.users' as Key },
+  { to: '/admin/departments', icon: Landmark, label: 'menu.departments' as Key },
   { to: '/admin/courses', icon: BookOpen, label: 'menu.courses' as Key },
   { to: '/admin/study-plans', icon: ListChecks, label: 'menu.studyPlans' as Key },
   { to: '/admin/sections', icon: Layers, label: 'menu.sections' as Key },
@@ -58,6 +59,7 @@ const ADMIN_MENU = [
 const REGISTRAR_MENU = [
   { to: '/', icon: LayoutDashboard, label: 'menu.dashboard' as Key, end: true },
   { to: '/admin/users', icon: Users, label: 'menu.users' as Key },
+  { to: '/admin/departments', icon: Landmark, label: 'menu.departments' as Key },
   { to: '/admin/courses', icon: BookOpen, label: 'menu.courses' as Key },
   { to: '/admin/study-plans', icon: ListChecks, label: 'menu.studyPlans' as Key },
   { to: '/admin/sections', icon: Layers, label: 'menu.sections' as Key },

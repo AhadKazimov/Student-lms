@@ -238,7 +238,7 @@ fields may hold commas and line breaks, up to 5 MB and 5,000 rows. Each import i
 
 ### Editing at the same time
 
-Every record people edit (courses, sections, buildings, rooms, class times, academic years, semesters,
+Every record people edit (departments, specializations, courses, sections, buildings, rooms, class times, academic years, semesters,
 assessments, materials, announcements, and submitted work when grading) carries a `version` in what the API returns. Every edit
 (the `PUT` endpoints and `POST /api/teacher/grade`) must send back the version it started from:
 
@@ -293,7 +293,7 @@ A registrar (`REGISTRAR`) may use these too, except the admin-only ones listed u
 | GET | `/api/admin/students/{id}/transcript` | | Read only: counts submitted sections only, oldest semester first |
 | GET | `/api/admin/teachers` | | All current teachers (accounts moved to another role are left out) |
 | GET | `/api/admin/teachers/{id}/feedback` | | Ratings and comments (student not shown) |
-| GET | `/api/admin/departments` | | Id, code, name |
+| GET | `/api/admin/departments` | | Id, code, name, version |
 | GET | `/api/admin/specializations` | | With their department |
 | GET | `/api/admin/users?role=&q=&page=&size=` | optional filters | Paged, by name. Role, active or not, and the student or teacher id. `q` matches name, email or university number |
 | GET | `/api/admin/academic-years` | | Newest first, with the number of semesters |
@@ -310,6 +310,12 @@ A registrar (`REGISTRAR`) may use these too, except the admin-only ones listed u
 | POST | `/api/admin/semesters` | `academicYearId`, `name`, `startDate`, `endDate`, optional `dropDeadline`, `creditLimit` | Inside its academic year; does not overlap another semester of that year; name unique within the year. `dropDeadline`: the last day students can drop a course themselves, between the start and end; empty for the default (`app.enrollment.drop-days` after the start). `creditLimit`: the most credits a student can take in it (1-100); empty for no limit |
 | PUT | `/api/admin/semesters/{id}` | same as create | Same rules |
 | DELETE | `/api/admin/semesters/{id}` | | Only a semester with no sections and no transcript rows |
+| POST | `/api/admin/departments` | `code`, `name` | Code stored uppercase and must be unique. Answers `{"id": n}` |
+| PUT | `/api/admin/departments/{id}` | same as create | Changes are in the audit log |
+| DELETE | `/api/admin/departments/{id}` | | Only a department with no specializations, courses or teachers |
+| POST | `/api/admin/specializations` | `departmentId`, `code`, `name` | Code stored uppercase and must be unique. Answers `{"id": n}` |
+| PUT | `/api/admin/specializations/{id}` | same as create | Can also move it to another department. Changes are in the audit log |
+| DELETE | `/api/admin/specializations/{id}` | | Only a specialization with no students, teachers, study plan or elective lists |
 | POST | `/api/admin/courses` | `departmentId`, `courseCode`, `courseName`, `description`, `credits` | Code stored uppercase and must be unique; credits 0–30 |
 | POST | `/api/admin/course-sections` | `courseId`, `semesterId`, `sectionCode`, optional `capacity` | New sections are `ACTIVE`; no capacity = no limit. The code must be new for that course and semester |
 | POST | `/api/admin/assign-teacher` | `teacherId`, `courseSectionId` | Rejected if the teacher already has a class at those times |
@@ -587,7 +593,7 @@ The login page then shows **Sign in with Microsoft**. How it works:
 ### Roles
 - **Student** and **teacher**: their own courses and sections.
 - **Admin**: everything.
-- **Registrar** (office staff): the admin screens for users, courses, study plans, sections, the timetable, rooms and CSV import. A registrar creates students and teachers, enrolls and drops students, assigns teachers, reads transcripts, and issues login codes to students and teachers.
+- **Registrar** (office staff): the admin screens for users, departments, courses, study plans, sections, the timetable, rooms and CSV import. A registrar creates students and teachers, enrolls and drops students, assigns teachers, reads transcripts, and issues login codes to students and teachers.
 - **Admin only:** the audit log, the email outbox, exam papers, message reports and blocked words, teacher ratings, reopening submitted grades, changing roles, creating or editing academic years and semesters, and deactivating or issuing codes for admin and registrar accounts. A registrar gets 403 for these, and the screens hide them.
 
 ### Changing a role

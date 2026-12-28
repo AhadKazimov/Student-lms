@@ -1530,6 +1530,46 @@
    "en": "Students in a course that requires {0} who did not pass it: {1}. Drop them or let them stay.",
    "az": "{0} tələb edən kursda olub onu keçməyən tələbələrin sayı: {1}. Onları kursdan çıxarın və ya qalmasına icazə verin.",
    "ru": "Студентов на курсе, для которого нужен {0}, но не сдавших его: {1}. Отчислите их с курса или разрешите остаться."
+  },
+  {
+   "en": "A department with code {0} already exists",
+   "az": "{0} kodlu kafedra artıq mövcuddur",
+   "ru": "Кафедра с кодом {0} уже существует"
+  },
+  {
+   "en": "A specialization with code {0} already exists",
+   "az": "{0} kodlu ixtisas artıq mövcuddur",
+   "ru": "Специальность с кодом {0} уже существует"
+  },
+  {
+   "en": "Department {0} has specializations; delete or move them first",
+   "az": "{0} kafedrasında ixtisaslar var; əvvəlcə onları silin və ya köçürün",
+   "ru": "На кафедре {0} есть специальности; сначала удалите или перенесите их"
+  },
+  {
+   "en": "Department {0} has courses; delete or move them first",
+   "az": "{0} kafedrasında kurslar var; əvvəlcə onları silin və ya köçürün",
+   "ru": "На кафедре {0} есть курсы; сначала удалите или перенесите их"
+  },
+  {
+   "en": "Department {0} has teachers, so it cannot be deleted",
+   "az": "{0} kafedrasında müəllimlər var, ona görə onu silmək olmaz",
+   "ru": "На кафедре {0} есть преподаватели, поэтому её нельзя удалить"
+  },
+  {
+   "en": "Specialization {0} has students, so it cannot be deleted",
+   "az": "{0} ixtisasında tələbələr var, ona görə onu silmək olmaz",
+   "ru": "На специальности {0} есть студенты, поэтому её нельзя удалить"
+  },
+  {
+   "en": "Specialization {0} has teachers, so it cannot be deleted",
+   "az": "{0} ixtisasında müəllimlər var, ona görə onu silmək olmaz",
+   "ru": "К специальности {0} относятся преподаватели, поэтому её нельзя удалить"
+  },
+  {
+   "en": "Specialization {0} has a study plan; empty the plan and its elective lists first",
+   "az": "{0} ixtisasının tədris planı var; əvvəlcə planı və seçmə fənn siyahılarını boşaldın",
+   "ru": "У специальности {0} есть учебный план; сначала очистите план и списки курсов по выбору"
   }
  ],
  "words": [

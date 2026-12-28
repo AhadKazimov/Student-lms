@@ -31,4 +31,6 @@ public interface CourseRepository extends JpaRepository<Course, Integer> {
     /** The codes of the courses that have this one as a prerequisite. */
     @Query("select c.courseCode from Course c join c.prerequisites p where p.id = :id order by c.courseCode")
     java.util.List<String> findCodesRequiring(@Param("id") Integer id);
+
+    boolean existsByDepartmentId(Integer departmentId);
 }

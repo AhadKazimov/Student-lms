@@ -23,4 +23,6 @@ public interface StudyPlanItemRepository extends JpaRepository<StudyPlanItem, In
     boolean existsByCourseId(Integer courseId);
 
     boolean existsByElectiveListId(Integer electiveListId);
+
+    boolean existsBySpecializationId(Integer specializationId);
 }

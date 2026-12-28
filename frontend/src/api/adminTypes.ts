@@ -32,8 +32,8 @@ export interface Semester {
 }
 /** A program and the credits of its study plan (0: none yet). */
 export interface Program { id: number; code: string | null; name: string; credits: number }
-export interface Department { id: number; code: string; name: string }
-export interface Specialization { id: number; code: string | null; name: string; departmentId: number; departmentCode: string }
+export interface Department { id: number; code: string | null; name: string; version: number }
+export interface Specialization { id: number; code: string | null; name: string; departmentId: number; departmentCode: string; version: number }
 export interface Course {
   id: number
   courseCode: string

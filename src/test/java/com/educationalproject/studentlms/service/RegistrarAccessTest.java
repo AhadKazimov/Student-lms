@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -67,6 +68,8 @@ class RegistrarAccessTest {
     void doesTheOfficeWork() throws Exception {
         assertThat(status(get("/api/admin/users"))).isEqualTo(200);
         assertThat(status(get("/api/admin/courses"))).isEqualTo(200);
+        assertThat(send(post("/api/admin/departments"), "{\"code\": \"L%s\", \"name\": \"Law\"}".formatted(f.tag))).isEqualTo(200);
+        assertThat(status(delete("/api/admin/specializations/" + f.spec.getId()))).as("it has students").isEqualTo(409);
         assertThat(status(get("/api/admin/course-sections"))).isEqualTo(200);
         assertThat(status(get("/api/admin/class-schedules"))).isEqualTo(200);
         assertThat(status(get("/api/admin/semesters"))).isEqualTo(200);

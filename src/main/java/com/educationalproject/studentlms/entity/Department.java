@@ -18,6 +18,10 @@ public class Department {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+    /** Raised on every change; an edit based on an older version is refused (see Versions). */
+    @jakarta.persistence.Version
+    private Integer version;
+
     @Column(nullable = false, length = 150)
     private String name;
 
