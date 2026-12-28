@@ -94,4 +94,12 @@ class CsvTableTest {
         }
         assertThatThrownBy(() -> read(big.toString())).hasMessageContaining("more than 5,000 rows");
     }
+
+    /** Downloads put a ' before text a spreadsheet would run; the same cases are in the frontend's download.test.ts. */
+    @Test
+    void takesOffTheMarkOfADownloadAndNothingElse() {
+        CsvTable t = read("a\n'=1+1\n'- check question 3\n''=typed with a mark\n'\t@x\n'quoted' word\n=not marked\n-5\n");
+        assertThat(t.rows()).extracting(r -> r.get("a")).containsExactly(
+                "=1+1", "- check question 3", "'=typed with a mark", "@x", "'quoted' word", "=not marked", "-5");
+    }
 }

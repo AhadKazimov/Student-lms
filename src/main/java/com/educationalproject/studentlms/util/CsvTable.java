@@ -21,11 +21,14 @@ import java.util.Map;
 /**
  * A CSV file with a header row, as spreadsheets save it: UTF-8 with or without Excel's byte-order mark, comma or
  * semicolon as separator, and quoted fields that may hold separators or line breaks. Rows that are entirely blank
- * are skipped. Each row keeps its number as a spreadsheet shows it (the header is row 1).
+ * are skipped. The mark that keeps our own downloads from running as formulas is taken off. Each row keeps its number as a spreadsheet shows it (the header is row 1).
  */
 public record CsvTable(List<String> header, List<Row> rows) {
 
     public static final int MAX_ROWS = 5_000;
+
+    /** A cell our downloads marked with a ' in front, so a spreadsheet does not run it (frontend, lib/download.ts). */
+    private static final java.util.regex.Pattern MARKED = java.util.regex.Pattern.compile("^'+[ \\t\\r\\n]*[=+\\-@]");
 
     /** One data row; values are trimmed, and empty cells read as null. */
     public record Row(long number, Map<String, String> values) {
@@ -73,7 +76,7 @@ public record CsvTable(List<String> header, List<Row> rows) {
                 }
                 Map<String, String> values = new LinkedHashMap<>();
                 for (int i = 0; i < header.size(); i++) {
-                    String value = i < record.size() ? record.get(i) : "";
+                    String value = i < record.size() ? unmarked(record.get(i)) : "";
                     values.put(key(header.get(i)), value.isEmpty() ? null : value);
                 }
                 rows.add(new Row(record.getRecordNumber(), Collections.unmodifiableMap(values)));
@@ -85,6 +88,10 @@ public record CsvTable(List<String> header, List<Row> rows) {
             throw new IllegalArgumentException("The file is not valid CSV: " + e.getCause().getMessage());
         }
         return new CsvTable(List.copyOf(header), List.copyOf(rows));
+    }
+
+    private static String unmarked(String value) {
+        return MARKED.matcher(value).find() ? value.substring(1).strip() : value;
     }
 
     /** Strict UTF-8, so a file saved in another encoding is refused rather than read with broken letters. */

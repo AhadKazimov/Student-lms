@@ -489,7 +489,7 @@ The grading page sums up each assessment once someone is graded: average, median
 ### Scores from a spreadsheet
 On an assessment's grading page, a teacher can upload the scores of the whole class:
 
-- **The file** is a CSV (UTF-8, comma or semicolon, up to 5 MB) with the columns `universityNumber` and `score`, and optionally `feedback`. Other columns are ignored. `8.5` and `8,5` are both read. The page offers the class list as a file to fill in.
+- **The file** is a CSV (UTF-8, comma or semicolon, up to 5 MB) with the columns `universityNumber` and `score`, and optionally `feedback`. Other columns are ignored. `8.5` and `8,5` are both read. In a downloaded file, text that a spreadsheet would run as a formula (starting with `=`, `+`, `-` or `@`) has a `'` in front; an upload takes it off again. The page offers the class list as a file to fill in.
 - **It is checked first.** The preview lists new grades, changed ones (old → new) and rows with a problem: an unknown student, a student twice, a score that is not a number or is out of range. Nothing can be saved until the problems are fixed.
 - **Skipped rows:** an empty score, a grade that is already the same, and students who left the section without handing anything in. An empty feedback cell keeps the feedback already there.
 - **Students who handed nothing in** are graded too, as for an exam on paper. The preview says how many, because they can then no longer hand work in.

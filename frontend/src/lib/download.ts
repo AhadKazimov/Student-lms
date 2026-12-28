@@ -10,10 +10,17 @@ export function downloadText(fileName: string, text: string, type = 'text/csv;ch
   URL.revokeObjectURL(url)
 }
 
-/** One CSV line: fields with a separator, quote or line break are quoted. */
+/**
+ * A spreadsheet runs a cell that starts with = + - or @ as a formula, and people type that text themselves. A ' in
+ * front makes it plain text. A cell that already looks marked gets one more, so taking one off again (CsvTable on the
+ * server, when the file is uploaded) always gives back what was typed.
+ */
+const FORMULA = /^'*[ \t\r\n]*[=+\-@]/
+
+/** One CSV line: fields with a separator, quote or line break are quoted, and none can run as a formula. */
 export function csvLine(fields: (string | null | undefined)[], separator: ',' | ';' = ','): string {
   return fields.map((f) => {
-    const v = f ?? ''
+    const v = f && FORMULA.test(f) ? `'${f}` : f ?? ''
     return /[",;\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
   }).join(separator)
 }
