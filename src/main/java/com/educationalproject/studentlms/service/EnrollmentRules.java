@@ -25,6 +25,14 @@ final class EnrollmentRules {
     private EnrollmentRules() {
     }
 
+    /** Nobody on leave, graduated or withdrawn joins a section or its waitlist. Call with the student locked. */
+    static void requireActive(com.educationalproject.studentlms.repository.StudentRepository students, Student student) {
+        var status = com.educationalproject.studentlms.entity.StudentStatus.of(students.findStatus(student.getId()));
+        if (status != com.educationalproject.studentlms.entity.StudentStatus.ACTIVE) {
+            throw new IllegalStateException("Only active students can enroll. Current status: " + status.text());
+        }
+    }
+
     static void requireFits(EnrollmentRepository enrollments, ClassScheduleRepository schedules,
                             Student student, CourseSection section) {
         List<Enrollment> sameCourse = enrollments.findActiveInOtherSectionsOfCourse(

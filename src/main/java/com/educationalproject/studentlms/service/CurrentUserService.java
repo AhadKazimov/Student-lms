@@ -27,12 +27,12 @@ public class CurrentUserService {
     public MeResponse me(String email) {
         User u = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + email));
-        Integer studentId = u.getRole() == User.Role.STUDENT
-                ? studentRepository.findByUserId(u.getId()).map(s -> s.getId()).orElse(null) : null;
+        var student = u.getRole() == User.Role.STUDENT ? studentRepository.findByUserId(u.getId()).orElse(null) : null;
         Integer teacherId = u.getRole() == User.Role.TEACHER
                 ? teacherRepository.findByUserId(u.getId()).map(t -> t.getId()).orElse(null) : null;
         return new MeResponse(u.getId(), u.getFirstName(), u.getLastName(), u.getEmail(),
-                u.getRole() == null ? null : u.getRole().name(), studentId, teacherId, u.isMustChangePassword(),
-                u.getLanguage());
+                u.getRole() == null ? null : u.getRole().name(), student == null ? null : student.getId(), teacherId, u.isMustChangePassword(),
+                u.getLanguage(), student == null ? null
+                        : com.educationalproject.studentlms.entity.StudentStatus.of(student.getStatus()).name());
     }
 }

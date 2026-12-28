@@ -149,7 +149,7 @@ public class StudentCourseService {
         return courseSectionRepository.findOpenSemesters().stream()
                 .map(s -> new OpenSemester(s.getId(), s.getName(), s.getCreditLimit(),
                         enrollmentRepository.sumCredits(student.getId(), s.getId()),
-                        com.educationalproject.studentlms.util.StudyYear.on(s.getStartDate(), student.getAdmissionYear())))
+                        student.yearOfStudy(s.getStartDate())))
                 .toList();
     }
 

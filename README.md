@@ -273,7 +273,7 @@ Dates use `2026-12-31`, times `09:30`, date-times `2026-12-31T23:59`. Values suc
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| GET | `/api/account/me` | | Name, email, role, the student or teacher id, and `language` (of their emails) |
+| GET | `/api/account/me` | | Name, email, role, the student or teacher id, a student's `studentStatus`, and `language` (of their emails) |
 | PUT | `/api/account/language` | `language`: `en`, `az` or `ru` | The language of this user's emails. The web app saves the language picked on screen here |
 | POST | `/api/account/password` | `currentPassword` (not needed after a one-time code), `newPassword` | See **Logins and passwords**. Ends every other session and returns a new `token` for this one |
 | GET | `/api/account/email-settings` | | `emailEnabled` (whether the LMS sends email at all) and the kinds of email this user can get, each with `on` and `canTurnOff` |
@@ -343,6 +343,7 @@ A registrar (`REGISTRAR`) may use these too, except the admin-only ones listed u
 | DELETE | `/api/admin/elective-lists/{id}` | | Only while the plan does not use it |
 | POST | `/api/admin/elective-lists/{id}/courses` | `courseId` | Adds a course to the list; `DELETE .../courses/{courseId}` takes it off |
 | GET | `/api/admin/students/{id}/study-plan` | | The student's progress, as they see it |
+| POST | `/api/admin/students/{id}/status` | `status` (`ACTIVE`, `ON_LEAVE`, `GRADUATED`, `WITHDRAWN`) | Changes where the student stands (see Student status) |
 | POST | `/api/admin/course-sections/{id}/enrollments` | `studentId`, optional `anyway` | An admin or registrar enrolls a student, under the same rules as when students enroll themselves (open section, free seat, one section per course, no time clash). Going over the credit limit, missing a prerequisite, or repeating a course passed with C or better, answers 409 with `"code": "ENROLLMENT_LIMIT"`; `"anyway": true` enrolls regardless. A student who dropped it is reinstated instead (409). Audit log: `ENROLLED_BY_STAFF` |
 | POST | `/api/admin/enrollments/{id}/drop` | | Status becomes `DROPPED`; grades, submissions and attendance are kept. The freed seat goes to the first on the waitlist |
 | POST | `/api/admin/enrollments/{id}/reinstate` | | Back to `ACTIVE`, if the section has room |
@@ -603,6 +604,13 @@ The login page then shows **Sign in with Microsoft**. How it works:
 - Admins cannot change their own role, so another admin is always left to undo a mistake.
 - Every session of the account ends, so the new menu and rights apply at its next login. The change is recorded in the audit log (`ROLE_CHANGED`).
 - A former teacher is no longer listed or assignable as a teacher.
+
+### Student status
+- An admin or registrar sets a student **active**, **on leave**, **graduated** or **withdrawn** on the student's page.
+- **Only active students can enroll,** whoever does it: joining a section or its waitlist and being reinstated are refused (409) for the others. They can still log in and see their grades and transcript.
+- **Unfinished courses come first.** Leaving *active* is refused (409) while the student is enrolled in a section whose grades are not submitted. Their waitlist places are given up.
+- Graduating sets the graduation year. Graduated and withdrawn students have no year of study, and only active students count as such on the dashboard.
+- Any status can be changed back. Changes are in the audit log (`STUDENT_STATUS_CHANGED`).
 
 ### Languages
 

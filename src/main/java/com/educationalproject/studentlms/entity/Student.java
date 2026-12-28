@@ -36,6 +36,14 @@ public class Student {
     @Column(name = "current_gpa", precision = 3, scale = 2)
     private BigDecimal currentGpa;
 
+    /** A StudentStatus by name. */
     @Column(length = 30)
     private String status;
+
+    /** The year of study on that date, or null when it is not known or the student no longer studies. */
+    public Integer yearOfStudy(java.time.LocalDate date) {
+        StudentStatus now = StudentStatus.of(status);
+        return now == StudentStatus.GRADUATED || now == StudentStatus.WITHDRAWN ? null
+                : com.educationalproject.studentlms.util.StudyYear.on(date, admissionYear);
+    }
 }

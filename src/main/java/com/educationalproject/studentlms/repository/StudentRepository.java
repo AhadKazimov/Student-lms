@@ -19,5 +19,9 @@ public interface StudentRepository extends JpaRepository<Student, Integer> {
     @org.springframework.data.jpa.repository.Query("select s.user.id, s.id from Student s where s.user.id in :userIds")
     java.util.List<Object[]> findIdsByUserIds(@org.springframework.data.repository.query.Param("userIds") java.util.Collection<Integer> userIds);
 
+    /** The status as it is in the database now, whatever an entity loaded before the lock says. */
+    @org.springframework.data.jpa.repository.Query("select s.status from Student s where s.id = :id")
+    String findStatus(@org.springframework.data.repository.query.Param("id") Integer id);
+
     boolean existsBySpecializationId(Integer specializationId);
 }

@@ -19,6 +19,8 @@ export interface Me {
   role: Role
   studentId: number | null
   teacherId: number | null
+  /** For students: only ACTIVE ones can enroll. */
+  studentStatus?: string | null
   /** Until a new password is chosen, nothing else can be used. */
   mustChangePassword: boolean
   /** en, az or ru: the language they last used here, which their emails are written in. */

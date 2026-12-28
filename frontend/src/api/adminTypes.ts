@@ -128,7 +128,9 @@ export interface StudentDetail {
   admissionYear: number | null
   yearOfStudy: number | null
   currentGpa: number | null
+  /** ACTIVE, ON_LEAVE, GRADUATED or WITHDRAWN. */
   status: string | null
+  graduationYear?: number | null
 }
 export interface TeacherInfo {
   teacherId: number

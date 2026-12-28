@@ -1570,9 +1570,29 @@
    "en": "Specialization {0} has a study plan; empty the plan and its elective lists first",
    "az": "{0} ixtisasının tədris planı var; əvvəlcə planı və seçmə fənn siyahılarını boşaldın",
    "ru": "У специальности {0} есть учебный план; сначала очистите план и списки курсов по выбору"
+  },
+  {
+   "en": "Only active students can enroll. Current status: {0}",
+   "az": "Yalnız aktiv tələbələr kurslara yazıla bilər. Hazırkı status: {0}",
+   "ru": "Записываться на курсы могут только активные студенты. Текущий статус: {0}"
   }
  ],
  "words": [
+  {
+   "en": "on leave",
+   "az": "akademik məzuniyyətdə",
+   "ru": "в академическом отпуске"
+  },
+  {
+   "en": "graduated",
+   "az": "məzun",
+   "ru": "выпускник"
+  },
+  {
+   "en": "withdrawn",
+   "az": "xaric olunub",
+   "ru": "отчислен"
+  },
   {
    "en": "MIDTERM",
    "az": "aralıq",

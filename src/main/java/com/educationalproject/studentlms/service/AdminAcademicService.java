@@ -600,6 +600,7 @@ public class AdminAcademicService {
             throw new IllegalStateException("Section " + section.getSectionCode() + " is full");
         }
         students.findByIdForUpdate(e.getStudent().getId());
+        EnrollmentRules.requireActive(students, e.getStudent());
         // Since the drop, they may have joined another section of the course, or a class at the same time.
         EnrollmentRules.requireFits(enrollmentRepository, classScheduleRepository, e.getStudent(), section);
         String problem = anyway ? null : EnrollmentRules.limitProblem(enrollmentRepository, e.getStudent(), section);

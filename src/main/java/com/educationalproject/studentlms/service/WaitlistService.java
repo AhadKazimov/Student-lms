@@ -101,6 +101,8 @@ public class WaitlistService {
         if (freeSeats(section) > 0) {
             throw new IllegalStateException("This section has free seats: enroll instead");
         }
+        students.findByIdForUpdate(student.getId());
+        EnrollmentRules.requireActive(students, student);
         EnrollmentRules.requireFits(enrollments, schedules, student, section);
         EnrollmentRules.requireWithinLimits(enrollments, student, section);
 
@@ -194,6 +196,7 @@ public class WaitlistService {
                 continue;
             }
             try {
+                EnrollmentRules.requireActive(students, student);
                 EnrollmentRules.requireFits(enrollments, schedules, student, section);
                 EnrollmentRules.requireWithinLimits(enrollments, student, section);
             } catch (IllegalStateException noLongerFits) {

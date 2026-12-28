@@ -5,7 +5,7 @@ import type { PlanCourse, PlanProgress, StudyPlan } from '../api/types'
 import { adminBackend, section as adminSection } from '../test/admin'
 import { ok, paged, type Reply } from '../test/fakeServer'
 import { renderApp } from '../test/renderApp'
-import { section, studentBackend } from '../test/student'
+import { ali, section, studentBackend } from '../test/student'
 
 const course = (id: number, code: string, status: PlanProgress | null, letterGrade: string | null = null): PlanCourse =>
   ({ courseId: id, courseCode: code, courseName: `${code} course`, credits: 3, status, letterGrade, semester: letterGrade ? 'Fall 2025' : null })
@@ -222,4 +222,11 @@ describe('staff', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(server.calls.filter((c) => c.method === 'POST')).toHaveLength(2)
   })
+})
+
+it('tells a student on leave that they cannot enroll', async () => {
+  const server = studentBackend({ 'GET /api/account/me': () => ok({ ...ali, studentStatus: 'ON_LEAVE' }) })
+  renderApp('/enroll')
+  expect(await screen.findByText(/You can't enroll in courses now. Your status: On leave/)).toBeInTheDocument()
+  expect(server.calls.some((c) => c.path.startsWith('/api/student/sections/open?'))).toBe(false)
 })

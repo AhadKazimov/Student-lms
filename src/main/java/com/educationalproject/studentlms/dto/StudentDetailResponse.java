@@ -18,5 +18,8 @@ public class StudentDetailResponse {
     /** The year the student is in now, or null (see StudyYear). */
     private Integer yearOfStudy;
     private BigDecimal currentGpa;
+    /** ACTIVE, ON_LEAVE, GRADUATED or WITHDRAWN. */
     private String status;
+    /** Set when the student graduates. */
+    private Integer graduationYear;
 }

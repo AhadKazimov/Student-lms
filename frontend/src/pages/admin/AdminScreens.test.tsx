@@ -271,6 +271,36 @@ describe('person pages', () => {
     expect(await screen.findByText('26.1')).toBeInTheDocument()
   })
 
+  it('changes a student\'s status, and shows why it is refused', async () => {
+    const user = userEvent.setup()
+    let status = 'ACTIVE'
+    let refuse = true
+    const server = adminBackend({
+      'GET /api/admin/students/1': () => ok({ studentId: 1, firstName: 'Ali', lastName: 'Valiyev', email: 'ali@uni.edu',
+        universityNumber: null, specializationName: 'Software Engineering', departmentName: null, admissionYear: 2022,
+        yearOfStudy: null, currentGpa: null, status, graduationYear: status === 'GRADUATED' ? 2026 : null }),
+      'POST /api/admin/students/1/status': () => {
+        if (refuse) { refuse = false; return fail(409, 'Ali Valiyev is enrolled in 1 section') }
+        status = 'GRADUATED'
+        return ok({})
+      },
+    })
+    renderApp('/admin/students/1')
+
+    const select = await screen.findByLabelText('Change status')
+    expect(screen.getByLabelText('Enroll in a section')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+    await user.selectOptions(select, 'GRADUATED')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Ali Valiyev is enrolled in 1 section')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Graduated · 2026')).toBeInTheDocument()
+    expect(server.calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([{ status: 'GRADUATED' }, { status: 'GRADUATED' }])
+    // No enrolling a graduate.
+    expect(screen.queryByLabelText('Enroll in a section')).not.toBeInTheDocument()
+  })
+
   it('shows a teacher with sections taught and ratings', async () => {
     adminBackend({
       'GET /api/admin/teachers': () => ok([{ teacherId: 1, firstName: 'Nigar', lastName: 'Huseynova', email: 'nigar@uni.edu',

@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { enroll, joinWaitlist, leaveWaitlist } from '../api/endpoints'
 import { keys, useOpenSections, useOpenSemesters, useSchedule } from '../api/queries'
 import type { OpenSection, TimetableEntry } from '../api/types'
+import { useAuth } from '../auth/useAuth'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { Pager } from '../components/Pager'
 import { QueryState } from '../components/QueryState'
@@ -20,6 +21,18 @@ const HEADINGS: Record<NonNullable<OpenSection['suggestion']>, Key> = {
 }
 
 export function EnrollPage() {
+  const status = useAuth().user?.studentStatus ?? 'ACTIVE'
+  if (status === 'ACTIVE') return <OpenSections />
+  // The server refuses anyone on leave, graduated or withdrawn: say so instead of offering sections.
+  return (
+    <section>
+      <h1>{t('menu.enroll')}</h1>
+      <p className="notice">{t('enroll.notActive', { status: label(status) })}</p>
+    </section>
+  )
+}
+
+function OpenSections() {
   const [params] = useSearchParams()
   const setFilter = useSetFilter()
   const { search, setSearch, q } = useSearch()

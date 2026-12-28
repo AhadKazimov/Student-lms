@@ -8,6 +8,7 @@ import { StudyPlanView } from '../../components/StudyPlanView'
 import { label, num } from '../../lib/format'
 import { studyYear } from '../../lib/termName'
 import { EnrollForm } from './EnrollForm'
+import { StudentStatusForm } from './StudentStatusForm'
 import { useIsAdmin } from '../../auth/useAuth'
 import { t } from '../../i18n'
 import { Rich } from '../../i18n/rich'
@@ -30,13 +31,14 @@ export function AdminStudentPage() {
               <dt>{t('person.uniNumber')}</dt><dd>{s.universityNumber ?? '–'}</dd>
               <dt>{t('person.specialization')}</dt><dd>{s.specializationName ?? '–'}{s.departmentName && `, ${s.departmentName}`}</dd>
               <dt>{t('person.admitted')}</dt><dd>{s.admissionYear ?? '–'}{s.yearOfStudy != null && ` · ${studyYear(s.yearOfStudy)}`}</dd>
-              <dt>{t('col.status')}</dt><dd>{label(s.status)}</dd>
+              <dt>{t('col.status')}</dt><dd>{label(s.status)}{s.graduationYear != null && ` · ${s.graduationYear}`}</dd>
             </dl>
+            <StudentStatusForm key={id} student={s} />
           </>
         )}
       </QueryState>
       <h2>{t('menu.courses')}</h2>
-      <EnrollForm key={id} studentId={id} />
+      {(student.data?.status ?? 'ACTIVE') === 'ACTIVE' && <EnrollForm key={id} studentId={id} />}
       <QueryState query={enrollments} empty={(d) => d.length === 0} emptyText={t('person.noCourses')}>
         {(list) => (
           <table className="wide" aria-label={t('menu.courses')}>

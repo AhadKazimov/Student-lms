@@ -194,7 +194,7 @@ public class AdminCatalogService {
         List<SectionView> full = live.stream()
                 .filter(s -> s.capacity() != null && s.enrolled() >= s.capacity() * 0.9)
                 .toList();
-        return new DashboardView(userRepository.countActiveByRole(User.Role.STUDENT),
+        return new DashboardView(userRepository.countActiveStudents(),
                 userRepository.countActiveByRole(User.Role.TEACHER), live.size(),
                 noTeacher.stream().limit(DASHBOARD_LIST).toList(), noTeacher.size(),
                 full.stream().limit(DASHBOARD_LIST).toList(), full.size(),

@@ -53,4 +53,11 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     /** Accounts of one role that can log in (a missing active flag counts as active). */
     @Query("select count(u) from User u where u.role = :role and (u.isActive is null or u.isActive = true)")
     long countActiveByRole(@Param("role") User.Role role);
+
+    /** Students who are studying: not on leave, graduated or withdrawn, and not deactivated. */
+    @Query("""
+            select count(s) from Student s join s.user u where u.role = com.educationalproject.studentlms.entity.User.Role.STUDENT
+              and (u.isActive is null or u.isActive = true) and (s.status is null or s.status = 'ACTIVE')
+            """)
+    long countActiveStudents();
 }

@@ -99,7 +99,7 @@ public class StudyPlanService {
                 .map(s -> termIn(s, student.getAdmissionYear()))
                 .filter(java.util.Objects::nonNull).findFirst().orElse(null);
         return view(program, plan, choices, standings, chosen(plan, choices, standings), now,
-                com.educationalproject.studentlms.util.StudyYear.on(today, student.getAdmissionYear()));
+                student.yearOfStudy(today));
     }
 
     // ---------- where the student stands ----------

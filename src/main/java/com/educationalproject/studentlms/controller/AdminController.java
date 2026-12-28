@@ -25,12 +25,15 @@ public class AdminController {
     private final TranscriptService transcriptService;
     private final TeacherFeedbackService teacherFeedbackService;
     private final java.time.Clock clock;
+    private final com.educationalproject.studentlms.service.StudentStatusService statuses;
 
     public AdminController(StudentRepository studentRepository,
                            TeacherRepository teacherRepository,
                            TranscriptService transcriptService,
                            TeacherFeedbackService teacherFeedbackService,
-                           java.time.Clock clock) {
+                           java.time.Clock clock,
+                           com.educationalproject.studentlms.service.StudentStatusService statuses) {
+        this.statuses = statuses;
         this.clock = clock;
         this.studentRepository = studentRepository;
         this.teacherRepository = teacherRepository;
@@ -51,6 +54,14 @@ public class AdminController {
         Student student = studentRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Student not found: " + id));
         return ResponseEntity.ok(toStudentDetailResponse(student));
+    }
+
+    /** On leave, graduated, withdrawn or active again: see StudentStatusService. */
+    @PostMapping("/students/{id}/status")
+    public ResponseEntity<StudentDetailResponse> changeStatus(@PathVariable Integer id,
+            @RequestBody com.educationalproject.studentlms.dto.StudentStatusRequest request) {
+        statuses.change(id, request.status());
+        return getStudentById(id);
     }
 
     @GetMapping("/students/{id}/transcript")
@@ -94,10 +105,10 @@ public class AdminController {
         response.setSpecializationName(student.getSpecialization().getName());
         response.setDepartmentName(student.getSpecialization().getDepartment().getName());
         response.setAdmissionYear(student.getAdmissionYear());
-        response.setYearOfStudy(com.educationalproject.studentlms.util.StudyYear.on(
-                java.time.LocalDate.now(clock), student.getAdmissionYear()));
+        response.setYearOfStudy(student.yearOfStudy(java.time.LocalDate.now(clock)));
         response.setCurrentGpa(student.getCurrentGpa());
-        response.setStatus(student.getStatus());
+        response.setStatus(com.educationalproject.studentlms.entity.StudentStatus.of(student.getStatus()).name());
+        response.setGraduationYear(student.getGraduationYear());
         return response;
     }
 
