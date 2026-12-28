@@ -103,6 +103,13 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Integer>
             """)
     List<Enrollment> findWithStudentsBySectionId(@Param("sectionId") Integer sectionId);
 
+    /** Enrollments with submitted grades, with what the study plan needs of their sections. */
+    @Query("""
+            select e from Enrollment e join fetch e.courseSection s join fetch s.course join fetch s.semester
+            where e.student.id in :studentIds and s.gradesSubmittedAt is not null
+            """)
+    List<Enrollment> findGradedByStudents(@Param("studentIds") Collection<Integer> studentIds);
+
     List<Enrollment> findByStudentIdIn(Collection<Integer> studentIds);
 
     /**

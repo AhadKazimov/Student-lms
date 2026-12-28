@@ -58,7 +58,14 @@ public final class AdminViews {
                                 List<SectionView> withoutTeacher, long withoutTeacherCount,
                                 List<SectionView> nearlyFull, long nearlyFullCount,
                                 // Students in a course who failed or left one it requires, in any semester.
-                                long failedPrerequisiteCount) {
+                                long failedPrerequisiteCount,
+                                // Active students who have passed everything in their study plan.
+                                long readyToGraduateCount) {
+    }
+
+    /** A student who has finished their study plan; unfinished: courses they are still in, to settle first. */
+    public record GraduateView(Integer studentId, String studentName, String email, String specializationName,
+                               Integer admissionYear, int credits, long unfinished) {
     }
 
     public record SectionView(Integer id, Integer courseId, String courseCode, String courseName,

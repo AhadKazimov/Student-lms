@@ -23,5 +23,28 @@ public interface StudentRepository extends JpaRepository<Student, Integer> {
     @org.springframework.data.jpa.repository.Query("select s.status from Student s where s.id = :id")
     String findStatus(@org.springframework.data.repository.query.Param("id") Integer id);
 
+    /**
+     * Active students who passed every fixed course of their study plan and at least as many courses as it has lines,
+     * by name. Whether the others fill its choices is for GraduationService to tell.
+     */
+    @org.springframework.data.jpa.repository.Query("""
+            select s from Student s join fetch s.user u join fetch s.specialization p
+            where u.role = com.educationalproject.studentlms.entity.User.Role.STUDENT
+              and (s.status is null or s.status = 'ACTIVE')
+              and exists (select i.id from StudyPlanItem i where i.specialization.id = p.id)
+              and not exists (
+                    select i.id from StudyPlanItem i where i.specialization.id = p.id and i.course.id is not null
+                      and not exists (
+                      select e.id from Enrollment e where e.student.id = s.id and e.courseSection.course.id = i.course.id
+                      and (e.status is null or e.status <> 'DROPPED') and e.courseSection.gradesSubmittedAt is not null
+                      and e.finalGrade is not null and e.letterGrade <> 'F'))
+              and (select count(distinct e.courseSection.course.id) from Enrollment e where e.student.id = s.id
+                      and (e.status is null or e.status <> 'DROPPED') and e.courseSection.gradesSubmittedAt is not null
+                      and e.finalGrade is not null and e.letterGrade <> 'F')
+                  >= (select count(i.id) from StudyPlanItem i where i.specialization.id = p.id)
+            order by u.lastName, u.firstName, s.id
+            """)
+    java.util.List<Student> findLikelyGraduates();
+
     boolean existsBySpecializationId(Integer specializationId);
 }

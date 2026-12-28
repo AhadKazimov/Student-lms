@@ -343,6 +343,7 @@ A registrar (`REGISTRAR`) may use these too, except the admin-only ones listed u
 | DELETE | `/api/admin/elective-lists/{id}` | | Only while the plan does not use it |
 | POST | `/api/admin/elective-lists/{id}/courses` | `courseId` | Adds a course to the list; `DELETE .../courses/{courseId}` takes it off |
 | GET | `/api/admin/students/{id}/study-plan` | | The student's progress, as they see it |
+| GET | `/api/admin/students/ready-to-graduate?page=&size=` | | Active students who have passed everything in their study plan, with their credits and how many courses they still have open |
 | POST | `/api/admin/students/{id}/status` | `status` (`ACTIVE`, `ON_LEAVE`, `GRADUATED`, `WITHDRAWN`) | Changes where the student stands (see Student status) |
 | POST | `/api/admin/course-sections/{id}/enrollments` | `studentId`, optional `anyway` | An admin or registrar enrolls a student, under the same rules as when students enroll themselves (open section, free seat, one section per course, no time clash). Going over the credit limit, missing a prerequisite, or repeating a course passed with C or better, answers 409 with `"code": "ENROLLMENT_LIMIT"`; `"anyway": true` enrolls regardless. A student who dropped it is reinstated instead (409). Audit log: `ENROLLED_BY_STAFF` |
 | POST | `/api/admin/enrollments/{id}/drop` | | Status becomes `DROPPED`; grades, submissions and attendance are kept. The freed seat goes to the first on the waitlist |
@@ -610,6 +611,7 @@ The login page then shows **Sign in with Microsoft**. How it works:
 - **Only active students can enroll,** whoever does it: joining a section or its waitlist and being reinstated are refused (409) for the others. They can still log in and see their grades and transcript.
 - **Unfinished courses come first.** Leaving *active* is refused (409) while the student is enrolled in a section whose grades are not submitted. Their waitlist places are given up.
 - Graduating sets the graduation year. Graduated and withdrawn students have no year of study, and only active students count as such on the dashboard.
+- **Ready to graduate** (linked from the dashboard when there is anyone) lists the active students who have passed every line of their program's study plan, so staff can mark them as graduated. A program without a plan lists nobody.
 - Any status can be changed back. Changes are in the audit log (`STUDENT_STATUS_CHANGED`).
 
 ### Languages

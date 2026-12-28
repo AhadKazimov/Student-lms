@@ -44,6 +44,9 @@ class StudyPlanDbTest {
     @Autowired WaitlistService waitlist;
     @Autowired AdminAcademicService academic;
     @Autowired PrerequisiteService prerequisites;
+    @Autowired GraduationService graduation;
+    @Autowired StudentStatusService statuses;
+    @Autowired AdminCatalogService catalog;
     @Autowired com.educationalproject.studentlms.repository.EnrollmentRepository enrollmentRepository;
     @Autowired EntityManager em;
 
@@ -96,6 +99,56 @@ class StudyPlanDbTest {
 
     private List<OpenSection> open(boolean joinable) {
         return courses.openSections(ali.getUser().getEmail(), f.fall.getId(), null, joinable, null, null).items();
+    }
+
+    /** Ali's row on the "ready to graduate" list, or null. */
+    private com.educationalproject.studentlms.dto.AdminViews.GraduateView readyRow() {
+        f.flushAndClear();
+        return graduation.ready(0, 200).items().stream().filter(g -> g.studentId().equals(ali.getId())).findFirst().orElse(null);
+    }
+
+    @Test
+    void readyToGraduateOnceEveryLineOfThePlanIsPassed() {
+        Course fixed = f.course("A"), wide = f.course("B"), narrow = f.course("C"), outside = f.course("D");
+        assertThat(readyRow()).as("no plan, nothing to finish").isNull();
+        fixed(1, "FALL", fixed);
+        Integer both = list("Both", wide, narrow);
+        Integer one = list("One", wide);
+        admin.addItem(program, new AddItem(1, "SPRING", null, both, 4));
+        admin.addItem(program, new AddItem(2, "SPRING", null, one, 4));
+        graded(wide, "80", "B");
+        graded(outside, "95", "A");
+        graded(fixed, "40", "F");
+        graded(narrow, "70", "C");
+        assertThat(readyRow()).as("a fixed course is failed").isNull();
+
+        // Passed the second time. "wide" has to give up the first choice for "narrow".
+        long before = catalog.dashboard(f.fall.getId()).readyToGraduateCount();
+        graded(fixed, "65", "D");
+        assertThat(readyRow()).satisfies(g -> {
+            assertThat(g.credits()).isEqualTo(12);
+            assertThat(g.unfinished()).isZero();
+            assertThat(g.admissionYear()).isEqualTo(2025);
+        });
+        assertThat(catalog.dashboard(f.fall.getId()).readyToGraduateCount()).isEqualTo(before + 1);
+
+        Enrollment extra = f.enroll(ali, f.section(f.course("E"), "A"), "ACTIVE");
+        assertThat(readyRow().unfinished()).isEqualTo(1);
+        em.find(Enrollment.class, extra.getId()).setStatus("DROPPED");
+        f.flushAndClear();
+        statuses.change(ali.getId(), "GRADUATED");
+        assertThat(readyRow()).isNull();
+    }
+
+    @Test
+    void enoughCoursesAreNotReadyWhenTheyDoNotFillTheChoices() {
+        Course a = f.course("A"), outside = f.course("D");
+        Integer one = list("One", a);
+        admin.addItem(program, new AddItem(1, "FALL", null, one, 4));
+        admin.addItem(program, new AddItem(1, "SPRING", null, one, 4));
+        graded(a, "90", "A");
+        graded(outside, "90", "A");
+        assertThat(readyRow()).isNull();
     }
 
     @Test

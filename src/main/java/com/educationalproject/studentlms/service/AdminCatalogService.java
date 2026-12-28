@@ -65,6 +65,8 @@ public class AdminCatalogService {
     private final TeacherRepository teacherRepository;
     private final DropDeadline dropDeadline;
 
+    private final GraduationService graduation;
+
     public AdminCatalogService(DepartmentRepository departmentRepository,
                                SpecializationRepository specializationRepository,
                                SemesterRepository semesterRepository,
@@ -79,7 +81,9 @@ public class AdminCatalogService {
                                UserRepository userRepository,
                                StudentRepository studentRepository,
                                TeacherRepository teacherRepository,
-                               DropDeadline dropDeadline) {
+                               DropDeadline dropDeadline,
+                               GraduationService graduation) {
+        this.graduation = graduation;
         this.departmentRepository = departmentRepository;
         this.specializationRepository = specializationRepository;
         this.semesterRepository = semesterRepository;
@@ -198,7 +202,7 @@ public class AdminCatalogService {
                 userRepository.countActiveByRole(User.Role.TEACHER), live.size(),
                 noTeacher.stream().limit(DASHBOARD_LIST).toList(), noTeacher.size(),
                 full.stream().limit(DASHBOARD_LIST).toList(), full.size(),
-                enrollmentRepository.countFailedPrerequisites());
+                enrollmentRepository.countFailedPrerequisites(), graduation.countReady());
     }
 
     static final int DASHBOARD_LIST = 10;

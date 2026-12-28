@@ -53,6 +53,11 @@ export interface FailedPrerequisite {
   /** letterGrade null: they left it without a final grade. */
   missing: { courseCode: string; courseName: string; letterGrade: string | null }[]
 }
+export interface Graduate {
+  studentId: number; studentName: string; email: string; specializationName: string; admissionYear: number | null; credits: number
+  /** Courses they are still in, whose grades are not submitted. */
+  unfinished: number
+}
 export interface Prerequisite { courseId: number; courseCode: string; courseName: string }
 export interface Section {
   id: number
@@ -174,6 +179,8 @@ export interface Dashboard {
   nearlyFullCount: number
   /** Students in a course who failed or left one it requires. */
   failedPrerequisiteCount?: number
+  /** Active students who have passed everything in their study plan. */
+  readyToGraduateCount?: number
 }
 
 /** GET /api/admin/users/{id} */

@@ -26,13 +26,16 @@ public class AdminController {
     private final TeacherFeedbackService teacherFeedbackService;
     private final java.time.Clock clock;
     private final com.educationalproject.studentlms.service.StudentStatusService statuses;
+    private final com.educationalproject.studentlms.service.GraduationService graduation;
 
     public AdminController(StudentRepository studentRepository,
                            TeacherRepository teacherRepository,
                            TranscriptService transcriptService,
                            TeacherFeedbackService teacherFeedbackService,
                            java.time.Clock clock,
-                           com.educationalproject.studentlms.service.StudentStatusService statuses) {
+                           com.educationalproject.studentlms.service.StudentStatusService statuses,
+                           com.educationalproject.studentlms.service.GraduationService graduation) {
+        this.graduation = graduation;
         this.statuses = statuses;
         this.clock = clock;
         this.studentRepository = studentRepository;
@@ -47,6 +50,13 @@ public class AdminController {
                 .map(this::toStudentResponse)
                 .toList();
         return ResponseEntity.ok(students);
+    }
+
+    /** Students who have passed everything in their study plan and are still active. */
+    @GetMapping("/students/ready-to-graduate")
+    public com.educationalproject.studentlms.dto.PageView<com.educationalproject.studentlms.dto.AdminViews.GraduateView>
+            readyToGraduate(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
+        return graduation.ready(page, size);
     }
 
     @GetMapping("/students/{id}")

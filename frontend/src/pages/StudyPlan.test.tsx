@@ -149,6 +149,33 @@ describe('staff', () => {
     expect(await screen.findByText(/^Nobody\./)).toBeInTheDocument()
   })
 
+  it('see who finished their study plan, and mark them as graduated', async () => {
+    const row = (id: number, name: string, unfinished: number) => ({ studentId: id, studentName: name, email: `${id}@uni.edu`,
+      specializationName: 'Computer Science', admissionYear: 2022, credits: 128, unfinished })
+    let rows = [row(1, 'Ali Valiyev', 0), row(2, 'Leyla Aliyeva', 1)]
+    const server = adminBackend({
+      'GET /api/admin/exams': () => ok([]),
+      'GET /api/admin/dashboard?semesterId=1': () => ok({ activeStudents: 1, activeTeachers: 1, sections: 1, withoutTeacher: [], withoutTeacherCount: 0,
+        nearlyFull: [], nearlyFullCount: 0, readyToGraduateCount: rows.length }),
+      'GET /api/admin/students/ready-to-graduate': () => ok({ page: 0, size: 50, total: rows.length, items: rows }),
+      'POST /api/admin/students/1/status': () => { rows = rows.slice(1); return ok({}) },
+    })
+    renderApp('/')
+    const user = userEvent.setup()
+
+    expect(await screen.findByText(/2 students have passed everything/)).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'See the list' }))
+    const ali = within((await screen.findByText('Ali Valiyev')).closest('tr')!)
+    const leyla = within(screen.getByText('Leyla Aliyeva').closest('tr')!)
+    expect(leyla.getByText('Courses not finished yet: 1')).toBeInTheDocument()
+    expect(leyla.queryByRole('button')).not.toBeInTheDocument()
+
+    await user.click(ali.getByRole('button', { name: /^Mark as graduated/ }))
+    await user.click(within(ali.getByRole('group')).getByRole('button', { name: 'Mark as graduated' }))
+    await waitFor(() => expect(screen.queryByText('Ali Valiyev')).not.toBeInTheDocument())
+    expect(server.calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([{ status: 'GRADUATED' }])
+  })
+
   it('set the prerequisites of a course', async () => {
     const calculus = { id: 9, courseCode: 'MATH 310', courseName: 'Equations', description: null, credits: 3, departmentId: 1, departmentCode: 'MATH', version: 0 }
     let needs = [{ courseId: 5, courseCode: 'MATH 105', courseName: 'Calculus 2' }]

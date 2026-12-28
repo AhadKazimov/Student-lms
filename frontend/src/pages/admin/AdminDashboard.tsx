@@ -29,6 +29,9 @@ export function AdminDashboard() {
       {!!d?.failedPrerequisiteCount && (
         <p className="notice">{tn('failed.notice', d.failedPrerequisiteCount)} <Link to="/admin/failed-prerequisites">{t('failed.review')}</Link></p>
       )}
+      {!!d?.readyToGraduateCount && (
+        <p className="notice">{tn('grad.notice', d.readyToGraduateCount)} <Link to="/admin/ready-to-graduate">{t('grad.review')}</Link></p>
+      )}
       <div className="stats">
         <div className="card stat"><span className="muted">{t('tab.students')}</span><span className="big">{d ? d.activeStudents.toLocaleString(locale()) : '…'}</span></div>
         <div className="card stat"><span className="muted">{t('tab.teachers')}</span><span className="big">{d ? d.activeTeachers.toLocaleString(locale()) : '…'}</span></div>

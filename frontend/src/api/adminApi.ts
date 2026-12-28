@@ -3,7 +3,7 @@ import { api } from './client'
 import { t } from '../i18n'
 import { label } from '../lib/format'
 import type {
-  AcademicYear, AdminUser, AuditFilter, AuditPage, Building, Classroom, Course, Dashboard, Department, Enrollment, FailedPrerequisite, Prerequisite, Program, Schedule, Section,
+  AcademicYear, AdminUser, AuditFilter, AuditPage, Building, Classroom, Course, Dashboard, Department, Enrollment, FailedPrerequisite, Graduate, Prerequisite, Program, Schedule, Section,
   Semester, Specialization, StudentDetail, TeacherInfo, TeacherRating, UserAccount,
 } from './adminTypes'
 import type { Waiting } from './adminTypes'
@@ -41,6 +41,8 @@ export const useCourses = (q = '', page = 0) =>
 
 export const useExamRetakes = (sectionId: number) =>
   useRead<ExamRetake[]>(['exam-retakes', sectionId], `${A}/course-sections/${sectionId}/exam-retakes`)
+export const useReadyToGraduate = (page = 0) =>
+  useRead<Page<Graduate>>(['ready-to-graduate', page], `${A}/students/ready-to-graduate${query({ page: pageParam(page) })}`)
 export const useFailedPrerequisites = (page = 0) =>
   useRead<Page<FailedPrerequisite>>(['failed-prerequisites', page], `${A}/enrollments/failed-prerequisites${query({ page: pageParam(page) })}`)
 export const usePrerequisites = (courseId: number) =>

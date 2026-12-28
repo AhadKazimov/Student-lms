@@ -146,7 +146,7 @@ public class StudyPlanService {
      * those being taken, then failed ones. A course on several lists moves to another one when that makes room.
      * A course the plan has as a fixed one never fills a choice.
      */
-    private static Map<Integer, Standing> chosen(List<StudyPlanItem> plan, List<ElectiveList> lists,
+    static Map<Integer, Standing> chosen(List<StudyPlanItem> plan, List<ElectiveList> lists,
                                                  Map<Integer, Standing> standings) {
         Set<Integer> fixed = fixedCourses(plan);
         Map<Integer, Set<Integer>> options = lists.stream().collect(Collectors.toMap(ElectiveList::getId,
