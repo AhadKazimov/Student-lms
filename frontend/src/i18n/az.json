@@ -568,6 +568,7 @@
   "person.admitted": "Qəbul ili",
   "person.year": "{n} kurs",
   "person.changeStatus": "Statusu dəyiş",
+  "person.notStudent": "Bu hesab artıq tələbəyə aid deyil. Tələbə qeydləri kurslar və qiymətlər üçün saxlanılır.",
   "person.statusHint": "Kurslara yazıla bilməyəcək, amma sistemə daxil olub qiymətlərini görə biləcək.",
   "enroll.notActive": "Hazırda kurslara yazıla bilməzsiniz. Statusunuz: {status}. Səhv varsa, qeydiyyat şöbəsinə müraciət edin.",
   "person.teacherNotFound": "Müəllim tapılmadı.",

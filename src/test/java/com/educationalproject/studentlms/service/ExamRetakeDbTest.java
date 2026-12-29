@@ -25,6 +25,8 @@ class ExamRetakeDbTest {
     @Autowired ExamRetakeService retakes;
     @Autowired GradeSubmissionService gradeSubmissions;
     @Autowired TranscriptService transcripts;
+    @Autowired StudentStatusService statuses;
+    @Autowired RoleChangeService roles;
     @Autowired GradeCalculationService grades;
     @Autowired AssessmentService assessmentService;
     @Autowired EntityManager em;
@@ -91,6 +93,30 @@ class ExamRetakeDbTest {
         gradeSubmissions.reopen(section.getId(), "check");
         gradeSubmissions.submit(teacher, section.getId());
         assertThat(em.find(Enrollment.class, enrollment.getId()).getFinalGrade()).isEqualByComparingTo("60");
+    }
+
+    @Test
+    void onlyActiveStudentsRetakeAndAWaitingRetakeComesFirst() {
+        submit();
+        statuses.change(ali.getId(), "WITHDRAWN");
+        f.flushAndClear();
+        assertThatThrownBy(() -> retakes.allow(enrollment.getId(), at(LocalDateTime.now().minusHours(1))))
+                .hasMessage("Only active students can retake an exam. Current status: withdrawn");
+        statuses.change(ali.getId(), "ACTIVE");
+        f.flushAndClear();
+        retakes.allow(enrollment.getId(), at(LocalDateTime.now().minusHours(1)));
+
+        assertThatThrownBy(() -> statuses.change(ali.getId(), "GRADUATED"))
+                .hasMessageEndingWith("has an exam retake without a score. Cancel it first, or wait until it is graded.");
+        var toRegistrar = new com.educationalproject.studentlms.dto.ChangeRoleRequest();
+        toRegistrar.setRole("REGISTRAR");
+        assertThatThrownBy(() -> roles.changeRole("someone@else.edu", ali.getUser().getId(), toRegistrar))
+                .hasMessageContaining("has an exam retake without a score");
+
+        retakes.score(teacher, enrollment.getId(), BigDecimal.TEN);
+        statuses.change(ali.getId(), "GRADUATED");
+        assertThat(com.educationalproject.studentlms.util.ServerMessages.translate("Ali Valiyev has an exam retake without a score."
+                + " Cancel it first, or wait until it is graded.", "az")).startsWith("Ali Valiyev üçün");
     }
 
     @Test

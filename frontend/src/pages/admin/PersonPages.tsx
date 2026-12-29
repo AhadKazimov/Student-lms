@@ -34,13 +34,14 @@ export function AdminStudentPage() {
               <dt>{t('person.admitted')}</dt><dd>{s.admissionYear ?? '–'}{s.yearOfStudy != null && ` · ${studyYear(s.yearOfStudy)}`}</dd>
               <dt>{t('col.status')}</dt><dd>{label(s.status)}{s.graduationYear != null && ` · ${s.graduationYear}`}</dd>
             </dl>
-            {isEnrolledStatus(s.status) && <p><Link to={`/admin/students/${id}/proof-of-study`}>{t('proof.open')}</Link></p>}
-            <StudentStatusForm key={id} student={s} />
+            {s.studentAccount === false && <p className="notice">{t('person.notStudent')}</p>}
+            {s.studentAccount !== false && isEnrolledStatus(s.status) && <p><Link to={`/admin/students/${id}/proof-of-study`}>{t('proof.open')}</Link></p>}
+            {s.studentAccount !== false && <StudentStatusForm key={id} student={s} />}
           </>
         )}
       </QueryState>
       <h2>{t('menu.courses')}</h2>
-      {(student.data?.status ?? 'ACTIVE') === 'ACTIVE' && <EnrollForm key={id} studentId={id} />}
+      {student.data?.studentAccount !== false && (student.data?.status ?? 'ACTIVE') === 'ACTIVE' && <EnrollForm key={id} studentId={id} />}
       <QueryState query={enrollments} empty={(d) => d.length === 0} emptyText={t('person.noCourses')}>
         {(list) => (
           <table className="wide" aria-label={t('menu.courses')}>

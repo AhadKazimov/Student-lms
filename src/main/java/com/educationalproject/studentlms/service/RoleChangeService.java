@@ -9,6 +9,7 @@ import com.educationalproject.studentlms.entity.Teacher;
 import com.educationalproject.studentlms.entity.User;
 import com.educationalproject.studentlms.repository.DepartmentRepository;
 import com.educationalproject.studentlms.repository.EnrollmentRepository;
+import com.educationalproject.studentlms.repository.ExamRetakeRepository;
 import com.educationalproject.studentlms.repository.SpecializationRepository;
 import com.educationalproject.studentlms.repository.StudentRepository;
 import com.educationalproject.studentlms.repository.TeacherCourseSectionRepository;
@@ -44,6 +45,7 @@ public class RoleChangeService {
     private final StudentRepository studentRepository;
     private final TeacherRepository teacherRepository;
     private final EnrollmentRepository enrollmentRepository;
+    private final ExamRetakeRepository examRetakeRepository;
     private final TeacherCourseSectionRepository teacherSectionRepository;
     private final SpecializationRepository specializationRepository;
     private final DepartmentRepository departmentRepository;
@@ -55,7 +57,8 @@ public class RoleChangeService {
                              TeacherCourseSectionRepository teacherSectionRepository,
                              SpecializationRepository specializationRepository,
                              DepartmentRepository departmentRepository, AccountService accountService,
-                             AuditService audit) {
+                             AuditService audit, ExamRetakeRepository examRetakeRepository) {
+        this.examRetakeRepository = examRetakeRepository;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.teacherRepository = teacherRepository;
@@ -110,6 +113,7 @@ public class RoleChangeService {
                         + " whose grades are not submitted yet. Drop them from those sections first,"
                         + " or wait until the grades are submitted.");
             }
+            student.ifPresent(s -> ExamRetakeService.requireNoneWaiting(examRetakeRepository, s));
         } else if (current == User.Role.TEACHER) {
             Optional<Teacher> teacher = teacherRepository.findByUserId(user.getId());
             long open = teacher.map(t -> teacherSectionRepository.countUnfinishedByTeacherId(t.getId())).orElse(0L);

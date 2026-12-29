@@ -64,6 +64,13 @@ describe('the proof of study', () => {
     expect(screen.getByRole('button', { name: 'Print' })).toBeInTheDocument()
   })
 
+  it('is not for someone whose account is no longer a student account', async () => {
+    adminBackend({ 'GET /api/admin/students/1': () => ok({ ...student('ACTIVE'), studentAccount: false }) })
+    renderApp('/admin/students/1/proof-of-study')
+    expect(await screen.findByText(/no longer belongs to a student/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Print' })).not.toBeInTheDocument()
+  })
+
   it('is not for someone who has graduated or left', async () => {
     adminBackend({ 'GET /api/admin/students/1': () => ok(student('GRADUATED')) })
     renderApp('/admin/students/1/proof-of-study')

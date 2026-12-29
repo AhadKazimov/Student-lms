@@ -122,6 +122,7 @@ public class AdminController {
         response.setCurrentGpa(student.getCurrentGpa());
         response.setStatus(com.educationalproject.studentlms.entity.StudentStatus.of(student.getStatus()).name());
         response.setGraduationYear(student.getGraduationYear());
+        response.setStudentAccount(student.getUser().getRole() == com.educationalproject.studentlms.entity.User.Role.STUDENT);
         response.setUniversityName(universityName.isBlank() ? null : universityName.trim());
         return response;
     }

@@ -87,6 +87,10 @@ public class TranscriptService {
             .comparing((Enrollment e) -> e.getCourseSection().getSemester() == null ? null
                             : e.getCourseSection().getSemester().getStartDate(),
                     java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder()))
+            // Two semesters may start on the same day: keep each one's courses together.
+            .thenComparing(e -> e.getCourseSection().getSemester() == null ? null
+                            : e.getCourseSection().getSemester().getId(),
+                    java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder()))
             .thenComparing(e -> e.getCourseSection().getCourse().getCourseCode());
 
     private TranscriptResponse buildTranscript(Student student) {

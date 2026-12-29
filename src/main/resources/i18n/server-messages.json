@@ -1575,6 +1575,16 @@
    "en": "Only active students can enroll. Current status: {0}",
    "az": "Yalnız aktiv tələbələr kurslara yazıla bilər. Hazırkı status: {0}",
    "ru": "Записываться на курсы могут только активные студенты. Текущий статус: {0}"
+  },
+  {
+   "en": "Only active students can retake an exam. Current status: {0}",
+   "az": "Yalnız aktiv tələbələr imtahanı təkrar verə bilər. Hazırkı status: {0}",
+   "ru": "Пересдавать экзамен могут только активные студенты. Текущий статус: {0}"
+  },
+  {
+   "en": "{0} has an exam retake without a score. Cancel it first, or wait until it is graded.",
+   "az": "{0} üçün hələ qiymətləndirilməmiş təkrar imtahan var. Əvvəlcə onu ləğv edin və ya qiymətləndirilənə qədər gözləyin.",
+   "ru": "У студента {0} есть пересдача без оценки. Сначала отмените её или дождитесь оценки."
   }
  ],
  "words": [

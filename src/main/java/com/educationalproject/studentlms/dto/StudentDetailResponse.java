@@ -22,6 +22,8 @@ public class StudentDetailResponse {
     private String status;
     /** Set when the student graduates. */
     private Integer graduationYear;
+    /** False once the account has moved to another role; the student record stays for its grades. */
+    private boolean studentAccount;
     /** app.university.name, for the printed proof of study; null when it is not set. */
     private String universityName;
 }

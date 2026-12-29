@@ -4,6 +4,7 @@ import com.educationalproject.studentlms.entity.Student;
 import com.educationalproject.studentlms.entity.StudentStatus;
 import com.educationalproject.studentlms.entity.User;
 import com.educationalproject.studentlms.repository.EnrollmentRepository;
+import com.educationalproject.studentlms.repository.ExamRetakeRepository;
 import com.educationalproject.studentlms.repository.StudentRepository;
 import com.educationalproject.studentlms.repository.WaitlistRepository;
 import com.educationalproject.studentlms.util.RequestParsing;
@@ -27,11 +28,14 @@ public class StudentStatusService {
     private final StudentRepository students;
     private final EnrollmentRepository enrollments;
     private final WaitlistRepository waitlist;
+    private final ExamRetakeRepository retakes;
     private final AuditService audit;
     private final Clock clock;
 
     public StudentStatusService(StudentRepository students, EnrollmentRepository enrollments,
-                                WaitlistRepository waitlist, AuditService audit, Clock clock) {
+                                WaitlistRepository waitlist, ExamRetakeRepository retakes, AuditService audit,
+                                Clock clock) {
+        this.retakes = retakes;
         this.students = students;
         this.enrollments = enrollments;
         this.waitlist = waitlist;
@@ -40,7 +44,7 @@ public class StudentStatusService {
     }
 
     /**
-     * Refused while the student is in a section whose grades are not submitted: somebody has to decide about those
+     * Refused while the student is in a section whose grades are not submitted, or an exam retake has no score: somebody has to decide about those
      * courses first. Their places on waitlists are given up. Graduating sets the graduation year.
      */
     // READ COMMITTED: once the student is locked, an enrollment committed meanwhile must be counted.
@@ -63,6 +67,7 @@ public class StudentStatusService {
                         + " whose grades are not submitted yet. Drop them from those sections first,"
                         + " or wait until the grades are submitted.");
             }
+            ExamRetakeService.requireNoneWaiting(retakes, student);
             waitlist.deleteAll(waitlist.findByStudentId(studentId));
         }
         student.setStatus(status.name());

@@ -136,6 +136,8 @@ export interface StudentDetail {
   /** ACTIVE, ON_LEAVE, GRADUATED or WITHDRAWN. */
   status: string | null
   graduationYear?: number | null
+  /** False once the account has moved to another role. */
+  studentAccount?: boolean
   /** For the proof of study; null when the server has none set. */
   universityName?: string | null
 }

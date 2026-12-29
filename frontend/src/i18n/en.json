@@ -568,6 +568,7 @@
   "person.admitted": "Admitted",
   "person.year": "year {n}",
   "person.changeStatus": "Change status",
+  "person.notStudent": "This account no longer belongs to a student. The student record is kept for its courses and grades.",
   "person.statusHint": "They can't enroll in courses, but can still log in and see their grades.",
   "enroll.notActive": "You can't enroll in courses now. Your status: {status}. If this is wrong, ask the registrar's office.",
   "person.teacherNotFound": "Teacher not found.",

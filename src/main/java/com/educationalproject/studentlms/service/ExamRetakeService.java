@@ -8,6 +8,7 @@ import com.educationalproject.studentlms.entity.CourseSection;
 import com.educationalproject.studentlms.entity.Enrollment;
 import com.educationalproject.studentlms.entity.ExamRetake;
 import com.educationalproject.studentlms.entity.Student;
+import com.educationalproject.studentlms.entity.StudentStatus;
 import com.educationalproject.studentlms.entity.User;
 import com.educationalproject.studentlms.mail.EmailKind;
 import com.educationalproject.studentlms.mail.Notifications;
@@ -104,6 +105,11 @@ public class ExamRetakeService {
         Enrollment e = lockedEnrollment(enrollmentId);
         CourseSection section = e.getCourseSection();
         requireFailed(e);
+        students.findByIdForUpdate(e.getStudent().getId());
+        StudentStatus status = StudentStatus.of(students.findStatus(e.getStudent().getId()));
+        if (status != StudentStatus.ACTIVE) {
+            throw new IllegalStateException("Only active students can retake an exam. Current status: " + status.text());
+        }
         if (retakes.findByEnrollmentId(enrollmentId).isPresent()) {
             throw new IllegalStateException("This student already has an exam retake in this course");
         }
@@ -146,6 +152,15 @@ public class ExamRetakeService {
                 name(e) + " will take the final exam of " + course + " again: " + when + ", " + place
                         + ". Please enter the score afterwards.", "/sections/" + section.getId());
         return view(r);
+    }
+
+    /** An exam still to be graded is unfinished work: refuses to change the student's status or role before it is. */
+    static void requireNoneWaiting(ExamRetakeRepository retakes, Student student) {
+        if (retakes.countWaitingByStudent(student.getId()) > 0) {
+            User u = student.getUser();
+            throw new IllegalStateException(u.getFirstName() + " " + u.getLastName()
+                    + " has an exam retake without a score. Cancel it first, or wait until it is graded.");
+        }
     }
 
     /** Only while there is no score yet. */

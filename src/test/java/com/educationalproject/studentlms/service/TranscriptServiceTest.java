@@ -88,6 +88,26 @@ class TranscriptServiceTest {
     }
 
     @Test
+    void semestersThatStartOnTheSameDayStayApart() {
+        Enrollment a = enrollment("AA101", 3, "90", "A"), b = enrollment("BB101", 3, "90", "A"), c = enrollment("CC101", 3, "90", "A");
+        a.getCourseSection().setSemester(semester(1, "Fall"));
+        b.getCourseSection().setSemester(semester(2, "Evening fall"));
+        c.getCourseSection().setSemester(semester(1, "Fall"));
+        givenEnrollments(a, b, c);
+
+        assertThat(service.getTranscriptByEmail(EMAIL).getCourses()).extracting(CourseGradeDetail::getCourseCode)
+                .containsExactly("AA101", "CC101", "BB101");
+    }
+
+    private static com.educationalproject.studentlms.entity.Semester semester(int id, String name) {
+        var semester = new com.educationalproject.studentlms.entity.Semester();
+        semester.setId(id);
+        semester.setName(name);
+        semester.setStartDate(java.time.LocalDate.of(2026, 9, 15));
+        return semester;
+    }
+
+    @Test
     void gpaIsCreditWeighted() {
         // A (4.0) x 4 credits + C (2.0) x 2 credits = 20 / 6 = 3.33
         givenEnrollments(

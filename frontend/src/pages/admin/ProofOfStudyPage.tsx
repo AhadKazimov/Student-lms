@@ -22,6 +22,9 @@ export function ProofOfStudyPage() {
       <QueryState query={student}>
         {(s) => {
           const name = `${s.firstName} ${s.lastName}`
+          if (s.studentAccount === false) {
+            return <><h1>{t('proof.open')}</h1><p className="notice">{t('person.notStudent')}</p></>
+          }
           if (!isEnrolledStatus(s.status)) {
             return <><h1>{t('proof.open')}</h1><p className="notice">{t('proof.notStudying', { status: label(s.status ?? '') })}</p></>
           }
