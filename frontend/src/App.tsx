@@ -15,7 +15,7 @@ import { SsoReturnPage } from './pages/SsoReturnPage'
 import { MessagesPage } from './pages/MessagesPage'
 import { TimetablePage } from './pages/TimetablePage'
 import { StudyPlanPage } from './pages/StudyPlanPage'
-import { AssistantPage } from './pages/AssistantPage'
+import { RulesPage } from './pages/RulesPage'
 import { TranscriptPage } from './pages/TranscriptPage'
 import { MyTranscriptPrintPage, StudentTranscriptPrintPage } from './pages/TranscriptPrintPages'
 import { AdminDashboard } from './pages/admin/AdminDashboard'
@@ -82,7 +82,7 @@ export default function App() {
         <Route path="study-plan" element={student(<StudyPlanPage />)} />
         <Route path="attendance" element={student(<AttendancePage />)} />
         <Route path="transcript" element={student(<TranscriptPage />)} />
-        <Route path="assistant" element={student(<AssistantPage />)} />
+        <Route path="rules" element={student(<RulesPage />)} />
         <Route path="transcript/print" element={student(<MyTranscriptPrintPage />)} />
         {/* teacher */}
         <Route path="sections" element={teacher(<TeacherSectionsPage />)} />

@@ -76,8 +76,8 @@ public class AssistantService {
         try {
             count(email, 1);
             try {
-                String answer = model.answer(instructions(), facts.of(email), earlier, question);
-                return new Answer(answer, left(email));
+                AssistantModel.Reply reply = model.answer(instructions(), facts.of(email), earlier, question);
+                return new Answer(reply.answer(), reply.page(), reply.open(), left(email));
             } catch (RuntimeException e) {
                 count(email, -1); // no answer, not counted
                 throw e;
@@ -123,6 +123,16 @@ public class AssistantService {
                 Don't do homework.
                 - Reply in the language of the question. Be brief and plain: a few short sentences, or lines that \
                 start with "- ". No headings, tables, bold or other Markdown.
+
+                Pages: with each answer you can name one page of the LMS, or "none".
+                - dashboard: today's classes, deadlines and news. timetable: the week's classes. courses: my courses, their \
+                assessments, materials and handing in work. enroll: join or drop a course. study_plan: the courses of the \
+                degree and which are passed. attendance: absences per course. transcript: final grades and GPA, to print. \
+                messages: write to a teacher. notifications: news about my courses. account: password, email and language. \
+                rules: the full text of the university rules.
+                - Name a page when it helps with the question. The student then gets a button to it, so don't describe the way there.
+                - Set open to true only if the student asks to go to, open or see a page. It then opens by itself: say so \
+                in a few words, such as "Here is your timetable."
 
                 LMS RULES (enforced by the system)
                 - A course's final grade is the sum of score / most points x weight over its assessments. Work not handed in counts 0.

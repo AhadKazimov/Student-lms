@@ -12,6 +12,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -47,8 +48,10 @@ class ClaudeAssistantModelTest {
         server.stop(0);
     }
 
+    private String modelId = "claude-opus-5-6";
+
     private ClaudeAssistantModel model() {
-        return new ClaudeAssistantModel("test-key", false, "claude-opus-5-6", "http://127.0.0.1:" + server.getAddress().getPort());
+        return new ClaudeAssistantModel("test-key", false, modelId, "http://127.0.0.1:" + server.getAddress().getPort());
     }
 
     private static String message(String content, String stopReason) {
@@ -57,15 +60,22 @@ class ClaudeAssistantModelTest {
                  "stop_reason":"%s","stop_sequence":null,"usage":{"input_tokens":10,"output_tokens":5}}""".formatted(content, stopReason);
     }
 
-    private String ask() {
+    private static String text(String text) {
+        return JsonMapper.builder().build().writeValueAsString(List.of(Map.of("type", "text", "text", text)));
+    }
+
+    private AssistantModel.Reply ask() {
         return model().answer("RULES", "STUDENT", List.of(new Exchange("Salam", "Salam!")), "Keçid balı neçədir?");
     }
 
     @Test
     void sendsTheRulesTheStudentAndTheConversationAndReadsTheAnswer() {
-        reply = message("[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"x\"},{\"type\":\"text\",\"text\":\"60 bal.\"}]", "end_turn");
+        reply = message("[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"x\"}," + text(
+                "{\"answer\":\"60 bal.\",\"page\":\"attendance\",\"open\":true}").substring(1), "end_turn");
 
-        assertThat(ask()).isEqualTo("60 bal.");
+        assertThat(ask()).isEqualTo(new AssistantModel.Reply("60 bal.", "attendance", true));
+        assertThat(sent.get("output_config").get("format").get("type").asString()).isEqualTo("json_schema");
+        assertThat(sent.get("output_config").get("format").get("schema").get("required").size()).isEqualTo(3);
         assertThat(key).isEqualTo("Bearer test-key");
         assertThat(beta).contains("server-side-fallback");
         assertThat(sent.get("model").asString()).isEqualTo("claude-opus-5-6");
@@ -88,9 +98,32 @@ class ClaudeAssistantModelTest {
     }
 
     @Test
-    void anAnswerCutShortSaysSo() {
-        reply = message("[{\"type\":\"text\",\"text\":\"First\"}]", "max_tokens");
-        assertThat(ask()).isEqualTo("First …");
+    void anAnswerCutShortOrOutOfFormIsNoAnswer() {
+        reply = message(text("{\"answer\":\"First"), "max_tokens");
+        assertThatThrownBy(this::ask).isInstanceOf(AssistantUnavailableException.class);
+        reply = message(text("{\"answer\":\"First"), "end_turn");
+        assertThatThrownBy(this::ask).isInstanceOf(AssistantUnavailableException.class);
+        reply = message(text("{\"answer\":\"A\",\"page\":\"none\",\"open\":true}"), "schema_enforcement_failed");
+        assertThatThrownBy(this::ask).isInstanceOf(AssistantUnavailableException.class);
+    }
+
+    @Test
+    void onlyKnownPagesAreOpened() {
+        reply = message(text("{\"answer\":\"A\",\"page\":\"none\",\"open\":true}"), "end_turn");
+        assertThat(ask()).isEqualTo(new AssistantModel.Reply("A", null, false));
+        reply = message(text("{\"answer\":\"A\",\"page\":\"https://evil.example\",\"open\":true}"), "end_turn");
+        assertThat(ask()).isEqualTo(new AssistantModel.Reply("A", null, false));
+    }
+
+    @Test
+    void asksForAStandInModelOnlyWhereThereIsOne() {
+        reply = message(text("{\"answer\":\"A\",\"page\":\"none\",\"open\":false}"), "end_turn");
+        ask();
+        assertThat(sent.has("fallbacks")).isTrue();
+        modelId = "claude-haiku-5-5";
+        ask();
+        assertThat(sent.has("fallbacks")).isFalse();
+        assertThat(beta).doesNotContain("fallback");
     }
 
     @Test

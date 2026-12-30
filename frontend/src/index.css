@@ -556,12 +556,32 @@ button.link.tiny { min-width: 24px; min-height: 24px; padding: 0 0.25rem; font-s
   .paper-term { break-after: avoid; }
 }
 
-/* The assistant: a conversation that grows with the page */
+/* The assistant: a round button in the corner of a student's pages, and the window above it */
 .pre-line { white-space: pre-wrap; overflow-wrap: anywhere; }
-.assistant { display: grid; gap: 0.75rem; margin-bottom: 1rem; }
-.assistant .bubbles { overflow: visible; }
+.with-assistant .page { padding-bottom: 6rem; }
+.assistant { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 9; }
+.assistant-button { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; padding: 0; border-radius: 50%;
+  box-shadow: 0 2px 6px rgb(20 22 28 / 20%), 0 8px 24px rgb(20 22 28 / 25%); }
+.assistant-window { position: absolute; right: 0; bottom: 4.25rem; display: flex; flex-direction: column; width: 25rem;
+  height: min(38rem, calc(100dvh - 11rem)); overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-card);
+  background: var(--surface); box-shadow: 0 4px 12px rgb(20 22 28 / 12%), 0 16px 48px rgb(20 22 28 / 25%); }
+.assistant-window[hidden] { display: none; }
+.assistant-head { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.75rem 0.6rem 1rem; background: var(--nav); color: var(--nav-strong); }
+.assistant-head .icon-btn { margin-left: auto; }
+.assistant-body { display: flex; flex: 1; flex-direction: column; min-height: 0; gap: 0.5rem; padding: 0.75rem 1rem; }
+.assistant-log { flex: 1; min-height: 0; overflow-y: auto; }
+.assistant-log > p { margin-top: 0; }
+.assistant-log .bubbles { overflow: visible; padding: 0.75rem 0; }
+.assistant-link { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 600; }
 .exchange { display: grid; gap: 0.5rem; }
-.exchange .bubble { margin: 0; justify-self: start; }
+.exchange .bubble { max-width: 90%; margin: 0; justify-self: start; }
+.exchange .bubble p { margin: 0; }
 .exchange .bubble.mine { justify-self: end; }
-.suggestions { flex-wrap: wrap; }
+.suggestions { display: grid; gap: 0.4rem; justify-items: start; }
+.suggestions button { padding: 0.4rem 0.75rem; text-align: left; font-size: 0.92rem; }
+.assistant .composer { margin: 0; }
 .assistant .composer textarea { flex: 1; min-width: 0; }
+@media (max-width: 700px) {
+  .assistant { right: 0.75rem; bottom: 0.75rem; }
+  .assistant-window { position: fixed; inset: 4rem 0.5rem 4.9rem; width: auto; height: auto; }
+}

@@ -27,6 +27,10 @@ public final class AssistantViews {
     public record AskRequest(String question, List<Exchange> earlier) {
     }
 
-    public record Answer(String answer, int left) {
+    /**
+     * page: the page of the app the answer is about (one of AssistantModel.PAGES), or null; open: the student asked to
+     * go there, so it opens by itself. Otherwise the page is offered as a link.
+     */
+    public record Answer(String answer, String page, boolean open, int left) {
     }
 }

@@ -63,7 +63,7 @@ class AssistantDbTest {
         f.assessment(mine, "Essay", "100");
         f.flushAndClear();
         when(model.enabled()).thenReturn(true);
-        when(model.answer(any(), any(), any(), any())).thenReturn("You need 60 points.");
+        when(model.answer(any(), any(), any(), any())).thenReturn(new AssistantModel.Reply("You need 60 points.", "attendance", true));
     }
 
     private ResultActions as(User u, MockHttpServletRequestBuilder request) throws Exception {
@@ -90,7 +90,8 @@ class AssistantDbTest {
 
         ask(Map.of("question", " How do I pass? ", "earlier", List.of(Map.of("question", "Hi", "answer", "Hello"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.answer").value("You need 60 points.")).andExpect(jsonPath("$.left").value(1));
+                .andExpect(jsonPath("$.answer").value("You need 60 points."))
+                .andExpect(jsonPath("$.page").value("attendance")).andExpect(jsonPath("$.open").value(true)).andExpect(jsonPath("$.left").value(1));
 
         ArgumentCaptor<String> rules = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> facts = ArgumentCaptor.forClass(String.class);
@@ -106,7 +107,7 @@ class AssistantDbTest {
     void limitsTheQuestionsOfADayAndDoesNotCountFailures() throws Exception {
         when(model.answer(any(), any(), any(), any())).thenThrow(new AssistantUnavailableException("The assistant is not available right now. Try again later."));
         ask(Map.of("question", "One")).andExpect(status().isServiceUnavailable());
-        org.mockito.Mockito.doReturn("Yes").when(model).answer(any(), any(), any(), any());
+        org.mockito.Mockito.doReturn(new AssistantModel.Reply("Yes", null, false)).when(model).answer(any(), any(), any(), any());
         ask(Map.of("question", "One")).andExpect(status().isOk());
         ask(Map.of("question", "Two")).andExpect(jsonPath("$.left").value(0));
         ask(Map.of("question", "Three")).andExpect(status().isConflict()).andExpect(jsonPath("$.error", containsString("(2)")));

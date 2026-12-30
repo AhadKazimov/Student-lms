@@ -1,5 +1,5 @@
 import {
-  Bell, BookOpen, Bot, Building2, CalendarDays, CalendarRange, ChevronLeft, ChevronRight, CirclePlus, CircleUser, ClipboardCheck,
+  Bell, BookOpen, Building2, CalendarDays, CalendarRange, ChevronLeft, ChevronRight, CirclePlus, CircleUser, ClipboardCheck,
   FileText, Flag, GraduationCap, History, Landmark, Layers, LayoutDashboard, ListChecks, LogOut, Mail, Menu, MessageSquare,
   Moon, ScrollText, Star, Sun, Upload, Users, X,
 } from 'lucide-react'
@@ -14,6 +14,7 @@ import { apiDay, clockTime, dayName, shortDate } from '../lib/format'
 import { useNow } from '../lib/useNow'
 import { usePageFocus } from '../lib/usePageFocus'
 import { usePageTitle } from '../lib/usePageTitle'
+import { AssistantChat } from './AssistantChat'
 import { LanguagePicker } from './LanguagePicker'
 import { SessionWarning } from './SessionWarning'
 
@@ -25,7 +26,6 @@ const STUDENT_MENU = [
   { to: '/study-plan', icon: ListChecks, label: 'menu.studyPlan' as Key },
   { to: '/attendance', icon: ClipboardCheck, label: 'menu.attendance' as Key },
   { to: '/transcript', icon: GraduationCap, label: 'menu.transcript' as Key },
-  { to: '/assistant', icon: Bot, label: 'menu.assistant' as Key },
   { to: '/messages', icon: MessageSquare, label: 'menu.messages' as Key },
 ]
 
@@ -147,7 +147,7 @@ export function Layout() {
   const ThemeIcon = nextTheme === 'dark' ? Moon : Sun
 
   return (
-    <div className="shell">
+    <div className={user?.role === 'STUDENT' ? 'shell with-assistant' : 'shell'}>
       <a href="#page" className="skip-link" onClick={(e) => { e.preventDefault(); page.current?.focus() }}>{t('layout.skip')}</a>
       <header className="topbar">
         <button type="button" className="icon-btn menu-toggle" aria-expanded={open} aria-controls="main-menu"
@@ -204,6 +204,7 @@ export function Layout() {
         <SessionWarning />
         <Outlet />
       </main>
+      {user?.role === 'STUDENT' && <AssistantChat />}
     </div>
   )
 }
