@@ -44,6 +44,11 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, e.getMessage());
     }
 
+    @ExceptionHandler(com.educationalproject.studentlms.service.assistant.AssistantUnavailableException.class)
+    public ResponseEntity<Map<String, String>> handleNoAssistant(RuntimeException e) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
+
     @ExceptionHandler(SecurityException.class)
     public ResponseEntity<Map<String, String>> handleForbidden(SecurityException e) {
         return build(HttpStatus.FORBIDDEN, e.getMessage());

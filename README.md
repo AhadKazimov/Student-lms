@@ -639,6 +639,13 @@ When adding screens: use `ConfirmButton`, `RadioButtons` and `Tabs`, which do th
 - **Prerequisites:** a course can require others, set by admins and registrars when editing the course. All of them must be passed (D or better), or be under way in an earlier semester, since students enroll before those grades are in. If such a course is failed or dropped in the end, nobody is taken out of the next one automatically: the staff dashboard says so, and **Failed prerequisites** lists these students, to drop or let stay. Someone staff enrolled despite the warning is not listed.
 - **Staff** get these as a warning when they enroll a student, and may go ahead. Reinstating a dropped student warns in the same way.
 
+### University rules and the assistant
+- Admins and registrars write the **university's rules** (passing, excused absences, second exams, ...) as one text under **University rules**. Students read it on the **Assistant** page. Changes are in the audit log (`UNIVERSITY_RULES_CHANGED`).
+- **The assistant** answers students' questions with Claude, Anthropic's AI model: from that text, the rules this app enforces, and the student's own courses, scores, absences and exam retakes. What the texts do not say, it is told not to guess, but to send the student to the registrar's office. It can only answer: it changes nothing.
+- **What is sent to Anthropic** with each question: the rules, those figures (no name, email or number, no feedback, no teacher's name) and the last six questions and answers. The conversation is kept only in the student's browser tab until they log out. The default model needs the API's 30-day data retention, so tell your students before turning it on.
+- **Turning it on:** it is off, and only the rules are shown, until there is a key: `app.assistant.api-key` in `application-local.properties`, or `ANTHROPIC_API_KEY` in the environment or Docker's `.env`. On your own computer, `app.assistant.enabled=true` uses a sign-in instead: `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`.
+- **Costs:** every question is a paid request. A student has 20 a day (`app.assistant.questions-per-day`; the count is in memory and starts again when the server restarts). `app.assistant.model` picks another model.
+
 ### Timetable
 A new class schedule is rejected with 409 when, on the same day and at an overlapping time:
 - the **room** is already booked in the same semester,

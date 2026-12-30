@@ -49,3 +49,27 @@ INSERT INTO class_schedules (course_section_id, classroom_id, day_of_week, start
   JOIN courses c ON c.id = next_s.course_id AND c.description LIKE 'Sample data%'
   WHERE next_s.semester_id = @next
     AND NOT EXISTS (SELECT 1 FROM class_schedules x WHERE x.course_section_id = next_s.id);
+
+-- Sample university rules for the assistant, unless somebody has written some.
+UPDATE university_rules SET text = 'SAMPLE RULES, written for trying this app. They are not the rules of any real university: replace them with your own.
+
+Passing a course
+- A student passes with at least 60 points out of 100.
+- A student who is absent without an excuse from more than 25% of a course''s classes is not admitted to its final exam.
+
+Excused absences
+- An absence is excused for: illness, with a medical certificate, a death or serious illness in the close family, taking part in a competition or event for the university, and an official summons, such as to court or the military office.
+- The student brings the document to the dean''s office within 5 working days after returning. The dean''s office decides, and the teacher then marks the class as excused.
+- Work, travel, traffic and oversleeping are not accepted as reasons.
+
+Second exam
+- Missed exam: a student who missed the final exam for an excused reason can take it on another day. They apply to the dean''s office with the document within 3 working days after the exam.
+- Failed course: a student who took the final exam and failed the course can take the exam again once. They apply to the registrar''s office within 5 working days after the final grades are published.
+- A student who was not admitted to the final exam because of absences has no second exam and must take the course again.
+
+Disagreeing with a grade
+- First talk to the teacher. A written appeal goes to the dean''s office within 3 working days after the grade is published.
+
+Low grades during the semester
+- A student at risk of failing should talk to the teacher or their academic advisor as early as possible.', updated_at = NOW()
+  WHERE id = 1 AND text = '';

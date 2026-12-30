@@ -34,6 +34,8 @@ export const useUsers = (role: string, q: string, page = 0) =>
 export const useUser = (id: number | null) => useRead<UserAccount>(['user', id], `${A}/users/${id}`, id != null)
 export const useAcademicYears = () => useRead<AcademicYear[]>(['years'], `${A}/academic-years`)
 export const useSemesters = () => useRead<Semester[]>(['semesters'], `${A}/semesters`)
+export interface UniversityRules { text: string; updatedAt: string | null; version: number }
+export const useUniversityRules = () => useRead<UniversityRules>(['university-rules'], `${A}/university-rules`)
 export const useDepartments = () => useRead<Department[]>(['departments'], `${A}/departments`)
 export const useSpecializations = () => useRead<Specialization[]>(['specializations'], `${A}/specializations`)
 export const useCourses = (q = '', page = 0) =>

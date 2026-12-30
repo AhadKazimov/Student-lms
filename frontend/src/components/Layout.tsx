@@ -1,7 +1,7 @@
 import {
-  Bell, BookOpen, Building2, CalendarDays, CalendarRange, ChevronLeft, ChevronRight, CirclePlus, CircleUser, ClipboardCheck,
+  Bell, BookOpen, Bot, Building2, CalendarDays, CalendarRange, ChevronLeft, ChevronRight, CirclePlus, CircleUser, ClipboardCheck,
   FileText, Flag, GraduationCap, History, Landmark, Layers, LayoutDashboard, ListChecks, LogOut, Mail, Menu, MessageSquare,
-  Moon, Star, Sun, Upload, Users, X,
+  Moon, ScrollText, Star, Sun, Upload, Users, X,
 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
@@ -25,6 +25,7 @@ const STUDENT_MENU = [
   { to: '/study-plan', icon: ListChecks, label: 'menu.studyPlan' as Key },
   { to: '/attendance', icon: ClipboardCheck, label: 'menu.attendance' as Key },
   { to: '/transcript', icon: GraduationCap, label: 'menu.transcript' as Key },
+  { to: '/assistant', icon: Bot, label: 'menu.assistant' as Key },
   { to: '/messages', icon: MessageSquare, label: 'menu.messages' as Key },
 ]
 
@@ -46,6 +47,7 @@ const ADMIN_MENU = [
   { to: '/admin/sections', icon: Layers, label: 'menu.sections' as Key },
   { to: '/admin/timetable', icon: CalendarDays, label: 'menu.timetable' as Key },
   { to: '/admin/rooms', icon: Building2, label: 'menu.rooms' as Key },
+  { to: '/admin/rules', icon: ScrollText, label: 'menu.rules' as Key },
   { to: '/admin/semesters', icon: CalendarRange, label: 'menu.semesters' as Key },
   { to: '/admin/exams', icon: FileText, label: 'menu.examPapers' as Key },
   { to: '/admin/import', icon: Upload, label: 'menu.import' as Key },
@@ -65,6 +67,7 @@ const REGISTRAR_MENU = [
   { to: '/admin/sections', icon: Layers, label: 'menu.sections' as Key },
   { to: '/admin/timetable', icon: CalendarDays, label: 'menu.timetable' as Key },
   { to: '/admin/rooms', icon: Building2, label: 'menu.rooms' as Key },
+  { to: '/admin/rules', icon: ScrollText, label: 'menu.rules' as Key },
   { to: '/admin/import', icon: Upload, label: 'menu.import' as Key },
   { to: '/messages', icon: MessageSquare, label: 'menu.messages' as Key },
 ]

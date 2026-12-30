@@ -15,6 +15,7 @@ import { SsoReturnPage } from './pages/SsoReturnPage'
 import { MessagesPage } from './pages/MessagesPage'
 import { TimetablePage } from './pages/TimetablePage'
 import { StudyPlanPage } from './pages/StudyPlanPage'
+import { AssistantPage } from './pages/AssistantPage'
 import { TranscriptPage } from './pages/TranscriptPage'
 import { MyTranscriptPrintPage, StudentTranscriptPrintPage } from './pages/TranscriptPrintPages'
 import { AdminDashboard } from './pages/admin/AdminDashboard'
@@ -32,6 +33,7 @@ import { FailedPrerequisitesPage } from './pages/admin/FailedPrerequisitesPage'
 import { ReadyToGraduatePage } from './pages/admin/ReadyToGraduatePage'
 import { ProofOfStudyPage } from './pages/admin/ProofOfStudyPage'
 import { DepartmentsPage } from './pages/admin/DepartmentsPage'
+import { UniversityRulesPage } from './pages/admin/UniversityRulesPage'
 import { RoomsPage } from './pages/admin/RoomsPage'
 import { SectionsPage } from './pages/admin/SectionsPage'
 import { SemestersPage } from './pages/admin/SemestersPage'
@@ -80,6 +82,7 @@ export default function App() {
         <Route path="study-plan" element={student(<StudyPlanPage />)} />
         <Route path="attendance" element={student(<AttendancePage />)} />
         <Route path="transcript" element={student(<TranscriptPage />)} />
+        <Route path="assistant" element={student(<AssistantPage />)} />
         <Route path="transcript/print" element={student(<MyTranscriptPrintPage />)} />
         {/* teacher */}
         <Route path="sections" element={teacher(<TeacherSectionsPage />)} />
@@ -101,6 +104,7 @@ export default function App() {
         <Route path="admin/sections/:sectionId" element={office(<AdminSectionPage />)} />
         <Route path="admin/timetable" element={office(<AdminTimetablePage />)} />
         <Route path="admin/departments" element={office(<DepartmentsPage />)} />
+        <Route path="admin/rules" element={office(<UniversityRulesPage />)} />
         <Route path="admin/rooms" element={office(<RoomsPage />)} />
         <Route path="admin/semesters" element={adminOnly(<SemestersPage />)} />
         <Route path="admin/exams" element={adminOnly(<AdminExamsPage />)} />

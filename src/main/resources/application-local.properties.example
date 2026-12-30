@@ -22,3 +22,6 @@ app.admin.password=
 #app.sso.client-secret=
 # Once it works, password login can be kept for admins only:
 #app.sso.password-login=admins
+
+# The students' assistant (optional; off without a key). A key from https://platform.claude.com:
+#app.assistant.api-key=
