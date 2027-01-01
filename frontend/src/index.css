@@ -333,9 +333,9 @@ a.stat:hover { border-color: var(--accent); transform: translateY(-2px); }
 .stat .big { line-height: 1.25; }
 @media (max-width: 700px) {
   .stats:has(.stat-icon) { display: grid; grid-template-columns: 1fr 1fr; }
-  .stats:has(.stat-icon) .stat { min-width: 0; padding: 0.8rem; gap: 0.6rem; }
+  .stats:has(.stat-icon) .stat { min-width: 0; padding: 0.75rem 0.65rem; gap: 0.5rem; }
   .stat-icon { width: 2rem; height: 2rem; }
-  .stat-text { min-width: 0; overflow-wrap: anywhere; font-size: 0.9rem; }
+  .stat-text { min-width: 0; overflow-wrap: anywhere; font-size: 0.8rem; }
   .stat-text .big { font-size: 1.45rem; }
 }
 .stats + .grid-2 { margin-top: 1rem; }
