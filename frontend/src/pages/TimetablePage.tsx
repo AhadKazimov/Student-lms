@@ -26,8 +26,8 @@ export function TimetablePage() {
     <section>
       <h1>{t('menu.timetable')}</h1>
       <QueryState query={query} empty={(d) => d.length === 0}
-                  emptyText={t('timetable.empty')}>
-        {(entries) => <WeekView entries={entries} card={(e) => <ClassCard entry={e} />} />}
+                  emptyText={t('timetable.empty')} emptyAction={<Link to="/enroll">{t('courses.findSection')}</Link>}>
+        {(entries) => <WeekView entries={entries} code={(e) => e.courseCode} card={(e) => <ClassCard entry={e} />} />}
       </QueryState>
     </section>
   )

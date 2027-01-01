@@ -65,7 +65,7 @@ describe('enroll with a study plan', () => {
         section(6, 'CMS 205', { suggestion: 'OTHER', prerequisites: [{ courseCode: 'CMS 140', courseName: 'Programming', met: true }] }),
       ] }),
     })
-    renderApp('/enroll')
+    renderApp('/enroll?joinable=0')
 
     expect(await screen.findByRole('heading', { name: 'Fall 2026 · In your study plan now' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Fall 2026 · To take again' })).toBeInTheDocument()
@@ -253,7 +253,7 @@ describe('staff', () => {
 
 it('tells a student on leave that they cannot enroll', async () => {
   const server = studentBackend({ 'GET /api/account/me': () => ok({ ...ali, studentStatus: 'ON_LEAVE' }) })
-  renderApp('/enroll')
+  renderApp('/enroll?joinable=0')
   expect(await screen.findByText(/You can't enroll in courses now. Your status: On leave/)).toBeInTheDocument()
   expect(server.calls.some((c) => c.path.startsWith('/api/student/sections/open?'))).toBe(false)
 })

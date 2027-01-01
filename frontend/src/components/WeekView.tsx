@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { dayIndex, dayName, isoDate, minutes } from '../lib/format'
+import { ClassSlot } from './ClassSlot'
+import { apiDay, dayIndex, dayName, isoDate, minutes } from '../lib/format'
 import { currentSemester } from '../lib/semesters'
 import { useNow } from '../lib/useNow'
 import { t } from '../i18n'
@@ -10,6 +11,7 @@ export interface WeekEntry {
   scheduleId: number
   dayOfWeek: string
   startTime: string
+  endTime: string
   semester: string
   semesterStart?: string | null
   semesterEnd?: string | null
@@ -19,14 +21,18 @@ export interface WeekEntry {
  * A week of classes, a column per day. One semester at a time: classes of two semesters never meet in the same week.
  * It opens on the semester running now, else the next one.
  */
-export function WeekView<T extends WeekEntry>({ entries, card }: { entries: T[]; card: (entry: T) => ReactNode }) {
-  const today = isoDate(useNow())
+export function WeekView<T extends WeekEntry>({ entries, code, card }: { entries: T[]; code: (entry: T) => string; card: (entry: T) => ReactNode }) {
+  const now = useNow()
+  const today = isoDate(now)
   const [chosen, setChosen] = useState<string | null>(null)
   const semesters = [...new Map(entries.map((e) =>
     [e.semester, { name: e.semester, startDate: e.semesterStart ?? null, endDate: e.semesterEnd ?? null }])).values()]
     .sort((a, b) => (a.startDate ?? '').localeCompare(b.startDate ?? ''))
   // The newest is the fallback when every semester is over.
   const semester = semesters.find((s) => s.name === chosen)?.name ?? currentSemester([...semesters].reverse(), today)?.name
+  const running = semesters.find((s) => s.name === semester)
+  // Today is marked only in a semester that is on: another one's Monday is not this Monday.
+  const todayName = (running?.startDate ?? today) <= today && (running?.endDate ?? today) >= today ? apiDay(now) : null
   const shown = entries.filter((e) => e.semester === semester)
   // Weekdays always show; Saturday and Sunday only when there are classes then.
   const days = [...new Set([...WEEKDAYS, ...shown.map((e) => e.dayOfWeek.toUpperCase())])]
@@ -48,10 +54,12 @@ export function WeekView<T extends WeekEntry>({ entries, card }: { entries: T[];
             .filter((e) => e.dayOfWeek.toUpperCase() === day)
             .sort((a, b) => minutes(a.startTime) - minutes(b.startTime))
           return (
-            <div key={day} className="day" role="group" aria-label={dayName(day)}>
-              <h2>{dayName(day)}</h2>
+            <div key={day} className={day === todayName ? 'day today' : 'day'} role="group" aria-label={dayName(day)}>
+              <h2>{dayName(day)}{day === todayName && <> <span className="chip">{t('due.today')}</span></>}</h2>
               {list.length === 0 ? <p className="muted small">{t('timetable.noClasses')}</p>
-                : list.map((e) => <div key={e.scheduleId}>{card(e)}</div>)}
+                : list.map((e) => (
+                  <ClassSlot key={e.scheduleId} code={code(e)} startTime={e.startTime} endTime={e.endTime} now={day === todayName ? now : undefined}>{card(e)}</ClassSlot>
+                ))}
             </div>
           )
         })}

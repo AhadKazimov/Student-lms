@@ -1,12 +1,13 @@
 import {
   Bell, BookOpen, Building2, CalendarDays, CalendarRange, ChevronLeft, ChevronRight, CirclePlus, CircleUser, ClipboardCheck,
   FileText, Flag, GraduationCap, History, Landmark, Layers, LayoutDashboard, ListChecks, LogOut, Mail, Menu, MessageSquare,
-  Moon, ScrollText, Star, Sun, Upload, Users, X,
+  Moon, ScrollText, Star, Sun, Upload, Users, X, type LucideIcon,
 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useUnreadNotifications } from '../api/notificationsApi'
 import { useUnread } from '../api/queries'
+import type { Role } from '../api/types'
 import { useAuth } from '../auth/useAuth'
 import { currentTheme, setTheme, type Theme } from '../theme'
 import { t, type Key } from '../i18n'
@@ -38,41 +39,40 @@ const TEACHER_MENU = [
   { to: '/messages', icon: MessageSquare, label: 'menu.messages' as Key },
 ]
 
-const ADMIN_MENU = [
+/**
+ * Office staff. The groups keep a long menu easy to scan; what only admins may open is marked.
+ */
+const OFFICE_MENU = [
   { to: '/', icon: LayoutDashboard, label: 'menu.dashboard' as Key, end: true },
-  { to: '/admin/users', icon: Users, label: 'menu.users' as Key },
-  { to: '/admin/departments', icon: Landmark, label: 'menu.departments' as Key },
-  { to: '/admin/courses', icon: BookOpen, label: 'menu.courses' as Key },
-  { to: '/admin/study-plans', icon: ListChecks, label: 'menu.studyPlans' as Key },
-  { to: '/admin/sections', icon: Layers, label: 'menu.sections' as Key },
-  { to: '/admin/timetable', icon: CalendarDays, label: 'menu.timetable' as Key },
-  { to: '/admin/rooms', icon: Building2, label: 'menu.rooms' as Key },
-  { to: '/admin/rules', icon: ScrollText, label: 'menu.rules' as Key },
-  { to: '/admin/semesters', icon: CalendarRange, label: 'menu.semesters' as Key },
-  { to: '/admin/exams', icon: FileText, label: 'menu.examPapers' as Key },
-  { to: '/admin/import', icon: Upload, label: 'menu.import' as Key },
-  { to: '/admin/audit', icon: History, label: 'menu.audit' as Key },
-  { to: '/admin/email', icon: Mail, label: 'menu.email' as Key },
-  { to: '/admin/messages', icon: Flag, label: 'menu.messageReports' as Key },
   { to: '/messages', icon: MessageSquare, label: 'menu.messages' as Key },
+  { to: '/admin/users', icon: Users, label: 'menu.users' as Key, group: 'menu.group.people' as Key },
+  { to: '/admin/import', icon: Upload, label: 'menu.import' as Key, group: 'menu.group.people' as Key },
+  { to: '/admin/departments', icon: Landmark, label: 'menu.departments' as Key, group: 'menu.group.studies' as Key },
+  { to: '/admin/courses', icon: BookOpen, label: 'menu.courses' as Key, group: 'menu.group.studies' as Key },
+  { to: '/admin/study-plans', icon: ListChecks, label: 'menu.studyPlans' as Key, group: 'menu.group.studies' as Key },
+  { to: '/admin/rules', icon: ScrollText, label: 'menu.rules' as Key, group: 'menu.group.studies' as Key },
+  { to: '/admin/semesters', icon: CalendarRange, label: 'menu.semesters' as Key, group: 'menu.group.semester' as Key, adminOnly: true },
+  { to: '/admin/sections', icon: Layers, label: 'menu.sections' as Key, group: 'menu.group.semester' as Key },
+  { to: '/admin/timetable', icon: CalendarDays, label: 'menu.timetable' as Key, group: 'menu.group.semester' as Key },
+  { to: '/admin/rooms', icon: Building2, label: 'menu.rooms' as Key, group: 'menu.group.semester' as Key },
+  { to: '/admin/exams', icon: FileText, label: 'menu.examPapers' as Key, group: 'menu.group.semester' as Key, adminOnly: true },
+  { to: '/admin/audit', icon: History, label: 'menu.audit' as Key, group: 'menu.group.system' as Key, adminOnly: true },
+  { to: '/admin/email', icon: Mail, label: 'menu.email' as Key, group: 'menu.group.system' as Key, adminOnly: true },
+  { to: '/admin/messages', icon: Flag, label: 'menu.messageReports' as Key, group: 'menu.group.system' as Key, adminOnly: true },
 ]
 
-/** Office staff: the admin screens for students, courses, sections, timetable and rooms. */
-const REGISTRAR_MENU = [
-  { to: '/', icon: LayoutDashboard, label: 'menu.dashboard' as Key, end: true },
-  { to: '/admin/users', icon: Users, label: 'menu.users' as Key },
-  { to: '/admin/departments', icon: Landmark, label: 'menu.departments' as Key },
-  { to: '/admin/courses', icon: BookOpen, label: 'menu.courses' as Key },
-  { to: '/admin/study-plans', icon: ListChecks, label: 'menu.studyPlans' as Key },
-  { to: '/admin/sections', icon: Layers, label: 'menu.sections' as Key },
-  { to: '/admin/timetable', icon: CalendarDays, label: 'menu.timetable' as Key },
-  { to: '/admin/rooms', icon: Building2, label: 'menu.rooms' as Key },
-  { to: '/admin/rules', icon: ScrollText, label: 'menu.rules' as Key },
-  { to: '/admin/import', icon: Upload, label: 'menu.import' as Key },
-  { to: '/messages', icon: MessageSquare, label: 'menu.messages' as Key },
-]
+interface MenuItem { to: string; icon: LucideIcon; label: Key; end?: boolean; group?: Key; adminOnly?: boolean }
 
-const MENUS = { STUDENT: STUDENT_MENU, TEACHER: TEACHER_MENU, ADMIN: ADMIN_MENU, REGISTRAR: REGISTRAR_MENU }
+const MENUS: Record<Role, MenuItem[]> = {
+  STUDENT: STUDENT_MENU, TEACHER: TEACHER_MENU, ADMIN: OFFICE_MENU, REGISTRAR: OFFICE_MENU.filter((item) => !('adminOnly' in item)),
+}
+
+/** Pages that are not in the menu, for the title in the bar. */
+const OTHER_PAGES: MenuItem[] = [
+  { to: '/notifications', icon: Bell, label: 'notif.title' },
+  { to: '/account', icon: CircleUser, label: 'account.title' },
+  { to: '/rules', icon: ScrollText, label: 'menu.rules' },
+]
 
 const FOLDED_KEY = 'lms.sidebar'
 
@@ -141,7 +141,7 @@ export function Layout() {
     setFolded(!folded)
   }
 
-  const here = menu.find((item) => (item.to === '/' ? pathname === '/' : pathname === item.to || pathname.startsWith(`${item.to}/`)))
+  const here = [...menu, ...OTHER_PAGES].find((item) => (item.to === '/' ? pathname === '/' : pathname === item.to || pathname.startsWith(`${item.to}/`)))
   const HereIcon = here?.icon ?? CircleUser
   const themeLabel = t(nextTheme === 'dark' ? 'layout.toDark' : 'layout.toLight')
   const ThemeIcon = nextTheme === 'dark' ? Moon : Sun
@@ -189,14 +189,18 @@ export function Layout() {
           {folded ? <ChevronRight size={16} aria-hidden="true" /> : <ChevronLeft size={16} aria-hidden="true" />}
         </button>
         <nav id="main-menu" aria-label={t('layout.mainMenu')} className="menu">
-          {menu.map((item) => (
-            <NavLink key={item.to} to={item.to} end={'end' in item} title={folded ? t(item.label) : undefined}>
+          {menu.map((item, i) => (
+            <Fragment key={item.to}>
+            {/* For the eye: a screen reader reads the links as one list. */}
+            {item.group && item.group !== menu[i - 1]?.group && <span className="menu-group" aria-hidden="true" data-text={t(item.group)} />}
+            <NavLink to={item.to} end={item.end} title={folded ? t(item.label) : undefined}>
               <item.icon size={18} aria-hidden="true" />
               <span className="menu-text">{t(item.label)}</span>
               {item.to === '/messages' && unread > 0 && (
                 <> <span className="badge" aria-label={t('msg.unread', { n: unread })}>{unread}</span></>
               )}
             </NavLink>
+            </Fragment>
           ))}
         </nav>
       </aside>

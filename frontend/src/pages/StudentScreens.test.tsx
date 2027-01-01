@@ -261,7 +261,7 @@ describe('enroll', () => {
       'GET /api/student/sections/open': () => paged([section(1, 'CS101')], 0, 1, 2),
       'GET /api/student/sections/open?page=1': () => paged([section(2, 'MA201')], 1, 1, 2),
     })
-    renderApp('/enroll')
+    renderApp('/enroll?joinable=0')
     const user = userEvent.setup()
 
     expect(await screen.findByText('1–1 of 2')).toBeInTheDocument()
@@ -284,7 +284,7 @@ describe('enroll', () => {
           classes: [{ dayOfWeek: 'MONDAY', startTime: '09:00:00', endTime: '10:30:00', building: 'B', roomNumber: '2' }] }),
       ]),
     })
-    renderApp('/enroll')
+    renderApp('/enroll?joinable=0')
 
     expect(within(await screen.findByRole('article', { name: 'CS101 Section A' })).getByText(/Enrolled/)).toBeInTheDocument()
     expect(within(screen.getByRole('article', { name: 'MA201 Section A' })).getByText('Full')).toBeInTheDocument()
@@ -310,7 +310,7 @@ describe('enroll', () => {
         return ok({ enrollmentId: 2 })
       },
     })
-    renderApp('/enroll')
+    renderApp('/enroll?joinable=0')
     const user = userEvent.setup()
 
     await user.click(await screen.findByRole('button', { name: /^Enroll(:|$)/ }))
@@ -336,7 +336,7 @@ describe('enroll', () => {
         return { status: 204 }
       },
     })
-    renderApp('/enroll')
+    renderApp('/enroll?joinable=0')
     const user = userEvent.setup()
 
     const card = await screen.findByRole('article', { name: 'CS201 Section A' })
@@ -361,7 +361,7 @@ describe('enroll', () => {
     studentBackend({
       'GET /api/student/sections/open': () => paged([section(2, 'CS101', { sectionCode: 'B', inOtherSection: 'A' })]),
     })
-    renderApp('/enroll')
+    renderApp('/enroll?joinable=0')
     const card = await screen.findByRole('article', { name: 'CS101 Section B' })
     expect(within(card).getByText('In Section A')).toBeInTheDocument()
     expect(within(card).getByText('You are already in CS101 Section A this semester. Only one section of a course at a time.')).toBeInTheDocument()
@@ -376,7 +376,7 @@ describe('enroll', () => {
           classes: [{ dayOfWeek: 'MONDAY', startTime: '10:00:00', endTime: '11:00:00', building: 'B', roomNumber: '2' }] }),
       ]),
     })
-    renderApp('/enroll')
+    renderApp('/enroll?joinable=0')
     const ph = await screen.findByRole('article', { name: 'PH101 Section A' })
     expect(within(ph).getByText('Time clash')).toBeInTheDocument()
     expect(within(ph).queryByRole('button', { name: /^Join waitlist(:|$)/ })).not.toBeInTheDocument()
@@ -384,7 +384,7 @@ describe('enroll', () => {
 
   it('says before enrolling when the drop deadline has already passed', async () => {
     studentBackend({ 'GET /api/student/sections/open': () => paged([section(5, 'CS201', { dropUntil: '2020-09-15' })]) })
-    renderApp('/enroll')
+    renderApp('/enroll?joinable=0')
     const user = userEvent.setup()
 
     await user.click(await screen.findByRole('button', { name: /^Enroll(:|$)/ }))
@@ -431,7 +431,7 @@ describe('enroll', () => {
       'GET /api/student/sections/open?semesterId=2&joinable=true': () => paged(open),
       'POST /api/student/enroll': () => { open = []; return ok({ enrollmentId: 2 }) },
     })
-    renderApp('/enroll')
+    renderApp('/enroll?joinable=0')
     const user = userEvent.setup()
 
     await user.selectOptions(await screen.findByLabelText('Semester'), 'Spring 2027')
@@ -442,8 +442,26 @@ describe('enroll', () => {
     await user.click(screen.getByRole('button', { name: /^Enroll(:|$)/ }))
 
     // The section leaves the list, so the page confirms it.
-    expect(await screen.findByText('Enrolled in CS201 Section A.')).toBeInTheDocument()
-    expect(await screen.findByText('No sections match.')).toBeInTheDocument()
+    const done = await screen.findByText(/Enrolled in CS201 Section A\./)
+    expect(done).toHaveFocus()
+    expect(await screen.findByText('There is no section here you can join right now.')).toBeInTheDocument()
+  })
+
+  it('opens on the sections the student can join, with all of them one click away', async () => {
+    const server = studentBackend({
+      'GET /api/student/sections/open?joinable=true': () => paged([]),
+      'GET /api/student/sections/open': () => paged([section(5, 'CS201', { seatsLeft: 0 })]),
+    })
+    renderApp('/enroll')
+    const user = userEvent.setup()
+
+    expect(await screen.findByText('There is no section here you can join right now.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Only sections I can join')).toBeChecked()
+    expect(server.calls.some((c) => c.path === '/api/student/sections/open')).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Show all sections' }))
+
+    expect(await screen.findByRole('article', { name: 'CS201 Section A' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Only sections I can join')).not.toBeChecked()
   })
 
   it('filters by search text', async () => {
@@ -452,7 +470,7 @@ describe('enroll', () => {
       'GET /api/student/sections/open': () => paged([section(1, 'CS101'), section(2, 'MA201')]),
       'GET /api/student/sections/open?q=ma2': () => paged([section(2, 'MA201')]),
     })
-    renderApp('/enroll')
+    renderApp('/enroll?joinable=0')
     const user = userEvent.setup()
 
     await user.click(await screen.findByLabelText('Search'))
@@ -534,6 +552,9 @@ describe('courses and dashboard', () => {
 
   it('shows upcoming work and the latest grade', async () => {
     studentBackend({
+      'GET /api/student/attendance': () => ok([{ courseSectionId: 1, courseCode: 'CS101', courseName: 'Intro', sectionCode: 'A',
+        present: 3, late: 1, excused: 0, absent: 1, total: 5, attendanceRate: 80, records: [] }]),
+      'GET /api/student/transcript': () => ok({ studentId: 1, cumulativeGpa: 0, totalCreditsCompleted: 0, courses: [] }),
       'GET /api/student/assessments/1': () => ok([
         assessment(1, 'Essay'),
         assessment(2, 'Quiz', { submission: { submissionId: 1, status: 'GRADED', submittedAt: '2026-09-11T12:00:00',
@@ -544,6 +565,10 @@ describe('courses and dashboard', () => {
 
     expect(await screen.findByRole('link', { name: 'CS101: Essay' })).toBeInTheDocument()
     expect(screen.getByText('18 / 20')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Work to hand in 1' })).toHaveAttribute('href', '/courses')
+    expect(screen.getByRole('link', { name: 'Attendance 80%' })).toHaveAttribute('href', '/attendance')
+    // Nothing graded for good yet: a dash, not a GPA of 0.
+    expect(screen.getByRole('link', { name: 'Cumulative GPA –' })).toBeInTheDocument()
     // Not on any waitlist: no waitlist card.
     expect(screen.queryByRole('heading', { name: 'Waitlists' })).not.toBeInTheDocument()
   })
@@ -557,7 +582,7 @@ describe('courses and dashboard', () => {
     renderApp('/')
 
     expect(await screen.findByRole('heading', { name: 'Waitlists' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'CS201 Section A' })).toHaveAttribute('href', '/enroll')
+    expect(screen.getByRole('link', { name: 'CS201 Section A' })).toHaveAttribute('href', '/enroll?joinable=0')
     expect(screen.getByText(/#2 of 5 in line/)).toBeInTheDocument()
   })
 })

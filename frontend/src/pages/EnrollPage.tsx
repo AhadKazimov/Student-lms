@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { enroll, joinWaitlist, leaveWaitlist } from '../api/endpoints'
 import { keys, useOpenSections, useOpenSemesters, useSchedule } from '../api/queries'
@@ -37,7 +37,8 @@ function OpenSections() {
   const setFilter = useSetFilter()
   const { search, setSearch, q } = useSearch()
   const semesterId = Number(params.get('semester')) || null
-  const joinable = params.get('joinable') === '1'
+  // What the student can join, unless they ask for everything: full, clashing and locked sections are many.
+  const joinable = params.get('joinable') !== '0'
   const semesters = useOpenSemesters().data ?? []
   // A section just joined leaves the "can join" list, so that list says it worked.
   const [joined, setJoined] = useState<string | null>(null)
@@ -65,7 +66,7 @@ function OpenSections() {
           </label>
         )}
         <label className="inline">
-          <input type="checkbox" checked={joinable} onChange={(e) => { setJoined(null); setFilter('joinable', e.target.checked ? '1' : '') }} />
+          <input type="checkbox" checked={joinable} onChange={(e) => { setJoined(null); setFilter('joinable', e.target.checked ? '' : '0') }} />
           {t('enroll.joinableOnly')}
         </label>
       </div>
@@ -75,15 +76,16 @@ function OpenSections() {
           s.creditLimit != null && t('enroll.credits', { n: s.credits ?? 0, limit: s.creditLimit }),
         ].filter(Boolean).join(' · ')}</p>
       ))}
-      {joinable && joined && <p className="ok-text" role="status">{t('asp.enrolledIn', { name: joined })}</p>}
+      {joinable && joined && <Joined key={joined} name={joined} />}
       <QueryState query={sections} empty={(d) => d.total === 0}
-                  emptyText={q || semesterId !== null || joinable ? t('enroll.noMatch') : t('enroll.noneOpen')}>
+                  emptyText={q || semesterId !== null || joinable ? t(joinable ? 'enroll.noneToJoin' : 'enroll.noMatch') : t('enroll.noneOpen')}
+                  emptyAction={joinable && <button type="button" className="secondary" onClick={() => setFilter('joinable', '0')}>{t('enroll.showAll')}</button>}>
         {({ items, total, size }) => {
           // Without a study plan (and nothing to repeat) every course is just a course.
           const headed = items.some((s) => (s.suggestion ?? 'OTHER') !== 'OTHER')
           return (
           <>
-            <div className="stack">
+            <div className="section-cards">
               {items.map((s, i) => {
                 // A heading where the semester or the reason to take the course changes.
                 const before = items[i - 1]
@@ -102,6 +104,17 @@ function OpenSections() {
         }}
       </QueryState>
     </section>
+  )
+}
+
+/** The card that was used has left the list, so the focus comes here instead of being lost. */
+function Joined({ name }: { name: string }) {
+  const ref = useRef<HTMLParagraphElement>(null)
+  useEffect(() => ref.current?.focus(), [])
+  return (
+    <p ref={ref} tabIndex={-1} className="done-note" role="status">
+      {t('asp.enrolledIn', { name })} <Link to="/courses">{t('menu.myCourses')}</Link>
+    </p>
   )
 }
 

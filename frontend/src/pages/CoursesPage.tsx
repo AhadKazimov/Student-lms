@@ -14,7 +14,8 @@ export function CoursesPage() {
         <h1>{t('menu.myCourses')}</h1>
         <Link to="/enroll">{t('courses.findSection')}</Link>
       </div>
-      <QueryState query={query} empty={(d) => d.length === 0} emptyText={t('courses.empty')}>
+      <QueryState query={query} empty={(d) => d.length === 0} emptyText={t('courses.empty')}
+                  emptyAction={<Link to="/enroll">{t('courses.findSection')}</Link>}>
         {(list) => {
           const semesters = [...new Set(list.map((e) => e.semester))]
           return semesters.map((sem) => (

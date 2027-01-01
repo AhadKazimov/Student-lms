@@ -1062,5 +1062,19 @@
   "assist.left_one": "{n} question left today",
   "assist.left_other": "{n} questions left today",
   "assist.askOpen": "Open my transcript",
-  "assist.close": "Close the assistant"
+  "assist.close": "Close the assistant",
+  "due.today": "Today",
+  "due.tomorrow": "Tomorrow",
+  "due.in_one": "In {n} day",
+  "due.in_other": "In {n} days",
+  "dash.toHandIn": "Work to hand in",
+  "timetable.now": "Now",
+  "enroll.noneToJoin": "There is no section here you can join right now.",
+  "enroll.showAll": "Show all sections",
+  "login.showPassword": "Show the password",
+  "login.hidePassword": "Hide the password",
+  "menu.group.people": "People",
+  "menu.group.studies": "Studies",
+  "menu.group.semester": "Semester",
+  "menu.group.system": "System"
 }

@@ -4,15 +4,13 @@ test('a student enrolls in a course of the next semester and drops it again', as
   const student = await as(people.student)
   await openMenu(student, 'Enroll')
   // This semester's CS201-A is full, so only next semester's is left.
-  // The filter lives in the address, so the tick follows a moment after the click.
-  const joinable = student.getByLabel('Only sections I can join')
-  await joinable.click()
-  await expect(joinable).toBeChecked()
+  await expect(student.getByLabel('Only sections I can join')).toBeChecked()
   const card = student.getByRole('article', { name: 'CS201 Section A' })
   await expect(card).toHaveCount(1)
   await card.getByRole('button', { name: /^Enroll/ }).click()
   await card.getByRole('group', { name: /^Enroll in CS201 Section A\?/ }).getByRole('button', { name: 'Enroll', exact: true }).click()
 
+  await expect(student.getByText('Enrolled in CS201 Section A.')).toBeVisible()
   await openMenu(student, 'My courses')
   await student.getByRole('link', { name: /CS201/ }).click()
   await student.getByRole('button', { name: 'Drop course' }).click()

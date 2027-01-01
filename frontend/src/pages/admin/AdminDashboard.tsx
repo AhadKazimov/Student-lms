@@ -1,6 +1,8 @@
+import { GraduationCap, Layers, Users } from 'lucide-react'
 import { Link } from 'react-router'
 import { useAdminExams, useDashboard, useSemesters } from '../../api/adminApi'
 import { useIsAdmin } from '../../auth/useAuth'
+import { StatTile } from '../../components/StatTile'
 import { UnreadNotice } from '../../components/UnreadNotice'
 import { QueryState } from '../../components/QueryState'
 import { isoDate, label } from '../../lib/format'
@@ -33,12 +35,10 @@ export function AdminDashboard() {
         <p className="notice">{tn('grad.notice', d.readyToGraduateCount)} <Link to="/admin/ready-to-graduate">{t('grad.review')}</Link></p>
       )}
       <div className="stats">
-        <div className="card stat"><span className="muted">{t('tab.students')}</span><span className="big">{d ? d.activeStudents.toLocaleString(locale()) : '…'}</span></div>
-        <div className="card stat"><span className="muted">{t('tab.teachers')}</span><span className="big">{d ? d.activeTeachers.toLocaleString(locale()) : '…'}</span></div>
-        <div className="card stat">
-          <span className="muted">{current ? t('adash.sectionsIn', { name: current.name }) : t('menu.sections')}</span>
-          <span className="big">{d ? d.sections.toLocaleString(locale()) : '…'}</span>
-        </div>
+        <StatTile icon={GraduationCap} label={t('tab.students')} value={d ? d.activeStudents.toLocaleString(locale()) : '…'} to="/admin/users?role=STUDENT" />
+        <StatTile icon={Users} label={t('tab.teachers')} value={d ? d.activeTeachers.toLocaleString(locale()) : '…'} to="/admin/users?role=TEACHER" />
+        <StatTile icon={Layers} label={current ? t('adash.sectionsIn', { name: current.name }) : t('menu.sections')}
+                  value={d ? d.sections.toLocaleString(locale()) : '…'} to="/admin/sections" />
       </div>
       <div className="grid-2">
         {isAdmin && (
@@ -46,7 +46,7 @@ export function AdminDashboard() {
             <h2>{t('adash.examsToReview')}</h2>
             <QueryState query={exams} empty={() => pending.length === 0} emptyText={t('adash.nothingWaiting')}>
               {() => (
-                <ul className="list">
+                <ul className="rows">
                   {pending.map((e) => <li key={e.examId}>{e.courseCode}: {label(e.examType)}</li>)}
                   <li><Link to="/admin/exams">{t('adash.reviewThem')}</Link></li>
                 </ul>
@@ -58,7 +58,7 @@ export function AdminDashboard() {
           <h2>{t('adash.noTeacher')}</h2>
           <QueryState query={dash} empty={(x) => x.withoutTeacherCount === 0} emptyText={t('adash.allHaveTeacher')}>
             {(x) => (
-              <ul className="list">
+              <ul className="rows">
                 {x.withoutTeacher.map((s) => <li key={s.id}><Link to={`/admin/sections/${s.id}`}>{s.courseCode} {t('common.sectionCode', { code: s.sectionCode })}</Link></li>)}
                 {more(x.withoutTeacher.length, x.withoutTeacherCount)}
               </ul>
@@ -69,11 +69,11 @@ export function AdminDashboard() {
           <h2>{t('adash.nearlyFull')}</h2>
           <QueryState query={dash} empty={(x) => x.nearlyFullCount === 0} emptyText={t('adash.noneFull')}>
             {(x) => (
-              <ul className="list">
+              <ul className="rows">
                 {x.nearlyFull.map((s) => (
                   <li key={s.id}>
                     <Link to={`/admin/sections/${s.id}`}>{s.courseCode} {t('common.sectionCode', { code: s.sectionCode })}</Link>{' '}
-                    <span className="muted">{t('adash.ofCapacity', { n: s.enrolled, capacity: s.capacity ?? '–' })}</span>
+                    <span className="chip warn">{t('adash.ofCapacity', { n: s.enrolled, capacity: s.capacity ?? '–' })}</span>
                   </li>
                 ))}
                 {more(x.nearlyFull.length, x.nearlyFullCount)}

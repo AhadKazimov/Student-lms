@@ -22,6 +22,12 @@ export function AttendancePage() {
                 {s.overAbsenceLimit && (
                   <p className="error" role="alert">{t('attendance.overLimit', { n: s.absent, total: s.total, percent: s.warnPercent ?? '' })}</p>
                 )}
+                {s.total > 0 && (
+                  <div className="share-bar" aria-hidden="true">
+                    <span className="ok" style={{ flexGrow: s.present }} /><span className="warn" style={{ flexGrow: s.late }} />
+                    <span className="info" style={{ flexGrow: s.excused }} /><span className="bad" style={{ flexGrow: s.absent }} />
+                  </div>
+                )}
                 <p className="chips">
                   <span className="chip ok">{t('attendance.present', { n: s.present })}</span>
                   <span className="chip warn">{t('attendance.late', { n: s.late })}</span>

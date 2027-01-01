@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Eye, EyeOff } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { fetchSsoInfo } from '../api/endpoints'
@@ -17,6 +18,7 @@ export function LoginPage() {
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [shown, setShown] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [params] = useSearchParams()
@@ -67,11 +69,17 @@ export function LoginPage() {
           <input type="email" autoComplete="username" value={email} required autoFocus
                  onChange={(e) => setEmail(e.target.value)} />
         </label>
-        <label>
-          {t('login.password')}
-          <input type="password" autoComplete="current-password" value={password} required
-                 onChange={(e) => setPassword(e.target.value)} />
-        </label>
+        <div className="password-field">
+          <label>
+            {t('login.password')}
+            <input type={shown ? 'text' : 'password'} autoComplete="current-password" value={password} required
+                   spellCheck={false} autoCapitalize="none" onChange={(e) => setPassword(e.target.value)} />
+          </label>
+          <button type="button" className="link" onClick={() => setShown(!shown)} title={t(shown ? 'login.hidePassword' : 'login.showPassword')}>
+            {shown ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+            <span className="sr-only">{t(shown ? 'login.hidePassword' : 'login.showPassword')}</span>
+          </button>
+        </div>
         <p className="muted small">{t('login.codeHint')}</p>
         {error && <p className="error" role="alert">{error}</p>}
         <button type="submit" disabled={busy || !email.trim() || !password}>

@@ -1,3 +1,4 @@
+import { MessageSquare } from 'lucide-react'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -72,7 +73,7 @@ export function MessagesPage() {
           </QueryState>
         </aside>
         <div className="card thread">
-          {open ? <Thread key={open} conversationId={open} /> : <p className="muted">{t('msg.choose')}</p>}
+          {open ? <Thread key={open} conversationId={open} /> : <div className="empty"><MessageSquare size={26} aria-hidden="true" /><p>{t('msg.choose')}</p></div>}
         </div>
       </div>
     </section>

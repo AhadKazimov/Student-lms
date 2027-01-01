@@ -19,7 +19,7 @@ export function TeacherTimetablePage() {
       <h1>{t('menu.timetable')}</h1>
       <QueryState query={query} empty={(d) => classesOf(d).length === 0} emptyText={t('timetable.emptyTeacher')}>
         {(sections) => (
-          <WeekView entries={classesOf(sections)} card={({ section: s, ...c }) => (
+          <WeekView entries={classesOf(sections)} code={(e) => e.section.courseCode} card={({ section: s, ...c }) => (
             <Link to={`/sections/${s.courseSectionId}`} className="class-card">
               <span className="class-time">{time(c.startTime)}–{time(c.endTime)}</span>
               <strong>{s.courseCode}</strong> <span className="muted">{t('common.sectionCode', { code: s.sectionCode })}</span>

@@ -1104,5 +1104,21 @@
   "assist.left_many": "Сегодня осталось {n} вопросов",
   "assist.left_other": "Сегодня осталось {n} вопроса",
   "assist.askOpen": "Открой мою выписку оценок",
-  "assist.close": "Закрыть помощника"
+  "assist.close": "Закрыть помощника",
+  "due.today": "Сегодня",
+  "due.tomorrow": "Завтра",
+  "due.in_one": "Через {n} день",
+  "due.in_few": "Через {n} дня",
+  "due.in_many": "Через {n} дней",
+  "due.in_other": "Через {n} дня",
+  "dash.toHandIn": "Работы к сдаче",
+  "timetable.now": "Сейчас",
+  "enroll.noneToJoin": "Сейчас здесь нет групп, в которые вы можете записаться.",
+  "enroll.showAll": "Показать все группы",
+  "login.showPassword": "Показать пароль",
+  "login.hidePassword": "Скрыть пароль",
+  "menu.group.people": "Люди",
+  "menu.group.studies": "Обучение",
+  "menu.group.semester": "Семестр",
+  "menu.group.system": "Система"
 }

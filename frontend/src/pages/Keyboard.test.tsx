@@ -46,7 +46,7 @@ describe('opening a page', () => {
 describe('confirm questions', () => {
   it('take the focus, confirm nothing on a second Enter, and give it back on Escape and Cancel', async () => {
     const server = studentBackend({ 'GET /api/student/sections/open': () => paged([section(5, 'CS201')]) })
-    renderApp('/enroll')
+    renderApp('/enroll?joinable=0')
     const user = userEvent.setup()
     const button = () => screen.getByRole('button', { name: 'Enroll: CS201 Section A' });
     (await screen.findByRole('button', { name: 'Enroll: CS201 Section A' })).focus()
@@ -75,7 +75,7 @@ describe('confirm questions', () => {
         return ok({ enrollmentId: 2 })
       },
     })
-    renderApp('/enroll')
+    renderApp('/enroll?joinable=0')
     const user = userEvent.setup();
     (await screen.findByRole('button', { name: 'Enroll: CS201 Section A' })).focus()
 

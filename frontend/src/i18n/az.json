@@ -1062,5 +1062,19 @@
   "assist.left_one": "Bu gün {n} sual qalıb",
   "assist.left_other": "Bu gün {n} sual qalıb",
   "assist.askOpen": "Transkriptimi aç",
-  "assist.close": "Köməkçini bağla"
+  "assist.close": "Köməkçini bağla",
+  "due.today": "Bu gün",
+  "due.tomorrow": "Sabah",
+  "due.in_one": "{n} gün qalıb",
+  "due.in_other": "{n} gün qalıb",
+  "dash.toHandIn": "Təhvil veriləcək işlər",
+  "timetable.now": "İndi",
+  "enroll.noneToJoin": "Hazırda burada qoşula biləcəyiniz qrup yoxdur.",
+  "enroll.showAll": "Bütün qrupları göstər",
+  "login.showPassword": "Şifrəni göstər",
+  "login.hidePassword": "Şifrəni gizlət",
+  "menu.group.people": "İnsanlar",
+  "menu.group.studies": "Tədris",
+  "menu.group.semester": "Semestr",
+  "menu.group.system": "Sistem"
 }

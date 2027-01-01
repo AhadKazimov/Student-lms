@@ -51,6 +51,12 @@ export function noClassesText(entries: (WeeklyClass & { courseCode: string; sect
   })}`
 }
 
+/** Whole days from today to a date: 0 is today, 1 tomorrow, whatever the hour. */
+export function daysUntil(value: string, now: Date): number {
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+  return Math.round((day(parseLocal(value)) - day(now)) / 86_400_000)
+}
+
 /** Work not yet submitted whose due date has not passed, soonest first. */
 export function upcomingDue(items: DueItem[], now: Date, limit = 5): DueItem[] {
   return items
